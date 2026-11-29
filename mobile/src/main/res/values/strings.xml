@@ -23,7 +23,7 @@
     <string name="baseline_hc_only">Resting base %1$d bpm</string>
 
     <string name="motion_still">Still 3m+</string>
-    <string name="motion_moving">Post-walk</string>
+    <string name="motion_moving">Rest not confirmed</string>
     <string name="motion_off">Off wrist</string>
 
     <string name="cta_breathe_phone">1-min Breath</string>
@@ -281,4 +281,6 @@
     <string name="feeling_health_period_day">Day %1$d from the last recorded period start</string>
     <string name="feeling_health_pressure">Air pressure · %1$.1f hPa at %2$s</string>
     <string name="feeling_health_moon">Moon age · about %1$.1f days</string>
+    <string name="feeling_delete_record">Delete this feeling record</string>
+    <string name="feeling_delete_record_detail">This removes the feeling and its saved health observations from this phone.</string>
 </resources>

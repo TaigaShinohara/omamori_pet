@@ -5,7 +5,7 @@
     <string name="complication_heart_label">Calm Heart Rate</string>
     <string name="tile_label">Omamori Calm</string>
 
-    <string name="comp_moving_bpm">Moving %1$d</string>
+    <string name="comp_moving_bpm">%1$d bpm</string>
     <string name="comp_still_elevated_bpm">Still %1$d (+%2$d)</string>
     <string name="comp_calm_bpm">Calm %1$d (%2$s)</string>
 
@@ -52,12 +52,16 @@
 
     <string name="calibration_running">Measuring baseline… %1$ds</string>
     <string name="calibration_running_sub">Sit comfortably and stay still</string>
-    <string name="calibration_done">Resting baseline updated (%1$d bpm)</string>
-    <string name="calibration_failed">No heart rate reading. Snug your watch and try again.</string>
+    <string name="calibration_done">Readings: %1$d. Current baseline: %2$d bpm (%3$s).</string>
+    <string name="calibration_failed">Resting readings: %1$d / %2$d. Keep your wrist still and try again.</string>
+    <string name="calibration_save_failed">Could not save the readings. Try again.</string>
+    <string name="baseline_health_connect">Health Connect</string>
+    <string name="baseline_watch">watch</string>
+    <string name="baseline_default">default</string>
 
     <string name="baseline_label">Base %1$d bpm</string>
     <string name="still_confirmed">Still 3m+</string>
-    <string name="recent_movement">Post-walk</string>
+    <string name="recent_movement">Rest unconfirmed</string>
     <string name="off_body">Off wrist</string>
     <string name="waiting_for_reading">Waiting for reading</string>
     <string name="demo_badge">DEMO</string>
@@ -87,9 +91,11 @@
     <string name="feeling_context_save_failed">Couldn’t save the setting.</string>
     <string name="complication_heart_detail_label">Heart Rate &amp; Context</string>
     <string name="comp_context_waiting">Waiting</string>
-    <string name="comp_context_moving">Moving</string>
+    <string name="comp_context_moving">Rest unknown</string>
     <string name="comp_context_breathing">Breath</string>
     <string name="comp_context_still">Still</string>
     <string name="comp_context_calm">Calm</string>
     <string name="comp_heart_description">Heart rate %1$s bpm, %2$s</string>
+    <string name="background_monitoring">Monitor while the app is closed</string>
+    <string name="background_monitoring_permission">Allow background heart rate access for periodic readings.</string>
 </resources>

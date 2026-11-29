@@ -2,6 +2,7 @@ package com.omamoripet.mobile.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -38,9 +39,12 @@ import com.omamoripet.shared.model.resolvePetVisualState
 import com.omamoripet.shared.model.visibleForRemainingTime
 import com.omamoripet.shared.sync.OmamoriJson
 import com.omamoripet.shared.sync.PhoneBaselinePayload
+import com.omamoripet.shared.sync.PreferenceSync
 import com.omamoripet.shared.sync.PreferencesSyncPayload
 import com.omamoripet.shared.sync.WatchLivePayload
+import com.omamoripet.shared.sync.initialPreferences
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -127,6 +131,7 @@ class MobileRepository(
     private val wearSyncClient: PhoneWearSyncClient = PhoneWearSyncClient(context)
 ) {
     private object Keys {
+        val PREFERENCE_SYNC = stringPreferencesKey("alert_preferences_sync_v2")
         val ALERT_PREFS = stringPreferencesKey("mobile_alert_prefs")
         val HC_RESTING_BPM = stringPreferencesKey("hc_resting_bpm")
         val HC_MEASURED_AT = stringPreferencesKey("hc_measured_at")
@@ -152,7 +157,7 @@ class MobileRepository(
 
     private var aiRefreshJob: Job? = null
     private var lastPushedSignature: BaselinePushSignature? = null
-    private var lastRealWatchPayload: WatchLivePayload? = null
+    @Volatile private var lastRealWatchPayload: WatchLivePayload? = null
     private var hasConnectedWearNode: Boolean = false
     private val historyStore = MobileHistoryStore(context.mobileDataStore)
     private val feelingHistory = FeelingHistoryStore(
@@ -166,6 +171,41 @@ class MobileRepository(
     private val feelingHealthAttempts = linkedMapOf<String, Long>()
     private val healthConnectMutex = Mutex()
     private val baselineSyncMutex = Mutex()
+    private val preferenceSync = PreferenceSync(
+        writer = "phone",
+        read = {
+            val stored = context.mobileDataStore.data.first()
+            OmamoriJson.decodeOrNull<PreferencesSyncPayload>(stored[Keys.PREFERENCE_SYNC])
+                ?: initialPreferences(OmamoriJson.decodeOrNull<AlertPreferences>(stored[Keys.ALERT_PREFS]) ?: AlertPreferences(), "phone")
+        },
+        save = { savePreferences(it) },
+        applied = { updated -> _uiState.update { it.copy(preferences = updated) } },
+        publish = wearSyncClient::pushPreferences
+    )
+
+    private suspend fun savePreferences(
+        snapshot: PreferencesSyncPayload,
+        extra: (MutablePreferences) -> Unit = {}
+    ) {
+        context.mobileDataStore.edit { prefs ->
+            prefs[Keys.PREFERENCE_SYNC] = OmamoriJson.encode(snapshot)
+            prefs[Keys.ALERT_PREFS] = OmamoriJson.encode(snapshot.preferences)
+            extra(prefs)
+        }
+    }
+
+    suspend fun receivePreferences(snapshot: PreferencesSyncPayload) {
+        awaitInitialized()
+        preferenceSync.receive(snapshot)
+    }
+
+    fun updatePreferences(before: AlertPreferences, after: AlertPreferences) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            awaitInitialized()
+            preferenceSync.edit(before, after)
+        }
+    }
+
     private val initialLoadJob = scope.launch { restoreFromDisk() }
     private val feelingLoadJob = scope.launch {
         val records = try {
@@ -182,6 +222,7 @@ class MobileRepository(
         scope.launch { syncCurrentFeelingFace() }
         scope.launch {
             awaitInitialized()
+            preferenceSync.republish()
             refreshWatchConnection()
             refreshHealthConnect()
             refreshAiAdvice()
@@ -238,7 +279,7 @@ class MobileRepository(
 
     suspend fun refreshWatchConnection() {
         awaitInitialized()
-        hasConnectedWearNode = wearSyncClient.hasConnectedWatch()
+        hasConnectedWearNode = wearSyncClient.hasConnectedWatch(isFreshWatchPayload(lastRealWatchPayload))
         val now = System.currentTimeMillis()
         if (!hasConnectedWearNode || (!_uiState.value.isSimulated && !isFreshWatchPayload(lastRealWatchPayload, now))) {
             invalidateWatchData()
@@ -490,60 +531,50 @@ class MobileRepository(
         refreshAiAdvice()
     }
 
-    fun updatePreferences(updated: AlertPreferences, syncToWatch: Boolean = true) {
-        _uiState.update { it.copy(preferences = updated) }
-        scope.launch {
-            context.mobileDataStore.edit { it[Keys.ALERT_PREFS] = OmamoriJson.encode(updated) }
-            if (syncToWatch) {
-                wearSyncClient.pushPreferences(PreferencesSyncPayload(updated, System.currentTimeMillis()))
-            }
-        }
-    }
-
     fun completeOnboarding(answers: OnboardingAnswers, version: Int = CURRENT_ONBOARDING_VERSION) {
         val hapticsEnabled = when (answers.hapticChoice) {
             OnboardingHapticChoice.VISUAL_ONLY -> false
             OnboardingHapticChoice.WITH_HAPTICS, OnboardingHapticChoice.UNDECIDED -> true
         }
-        val updatedPrefs = _uiState.value.preferences.copy(breathingHapticsEnabled = hapticsEnabled)
+        val before = _uiState.value.preferences
+        val updatedPrefs = before.copy(breathingHapticsEnabled = hapticsEnabled)
         _uiState.update { state ->
             state.copy(
                 completedOnboardingVersion = version,
                 onboardingAnswers = answers,
-                preferences = updatedPrefs,
                 watchGuideDismissedOnHome = false
             )
         }
-        scope.launch {
-            context.mobileDataStore.edit { prefs ->
-                prefs[Keys.ONBOARDING_VERSION] = version
-                prefs[Keys.ONBOARDING_ANSWERS] = OmamoriJson.encode(answers)
-                prefs[Keys.ALERT_PREFS] = OmamoriJson.encode(updatedPrefs)
-                prefs[Keys.WATCH_GUIDE_DISMISSED] = false
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            preferenceSync.edit(before, updatedPrefs) { snapshot ->
+                savePreferences(snapshot) { prefs ->
+                    prefs[Keys.ONBOARDING_VERSION] = version
+                    prefs[Keys.ONBOARDING_ANSWERS] = OmamoriJson.encode(answers)
+                    prefs[Keys.WATCH_GUIDE_DISMISSED] = false
+                }
             }
-            wearSyncClient.pushPreferences(PreferencesSyncPayload(updatedPrefs, System.currentTimeMillis()))
         }
     }
 
     fun resetOnboardingAndAnswers() {
         val defaultAnswers = OnboardingAnswers()
-        val updatedPrefs = _uiState.value.preferences.copy(breathingHapticsEnabled = true)
+        val before = _uiState.value.preferences
+        val updatedPrefs = before.copy(breathingHapticsEnabled = true)
         _uiState.update { state ->
             state.copy(
                 onboardingAnswers = defaultAnswers,
                 hcDismissedOnHome = false,
                 watchGuideDismissedOnHome = false,
-                preferences = updatedPrefs
             )
         }
-        scope.launch {
-            context.mobileDataStore.edit { prefs ->
-                prefs.remove(Keys.ONBOARDING_ANSWERS)
-                prefs.remove(Keys.HC_DISMISSED_HOME)
-                prefs.remove(Keys.WATCH_GUIDE_DISMISSED)
-                prefs[Keys.ALERT_PREFS] = OmamoriJson.encode(updatedPrefs)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            preferenceSync.edit(before, updatedPrefs) { snapshot ->
+                savePreferences(snapshot) { prefs ->
+                    prefs.remove(Keys.ONBOARDING_ANSWERS)
+                    prefs.remove(Keys.HC_DISMISSED_HOME)
+                    prefs.remove(Keys.WATCH_GUIDE_DISMISSED)
+                }
             }
-            wearSyncClient.pushPreferences(PreferencesSyncPayload(updatedPrefs, System.currentTimeMillis()))
         }
     }
 
@@ -636,6 +667,14 @@ class MobileRepository(
         }
     }
 
+    suspend fun deleteFeeling(id: String) {
+        feelingLoadJob.join()
+        feelingHistoryMutex.withLock {
+            val records = feelingHistory.delete(id)
+            _uiState.update { it.copy(feelingRecords = records) }
+        }
+    }
+
     suspend fun updateFeelingContext(id: String, context: FeelingContext?) {
         feelingLoadJob.join()
         feelingHistoryMutex.withLock {
@@ -660,18 +699,16 @@ class MobileRepository(
         }
     }
 
-    fun addLocalBreathingCompletion(id: String, startedAtEpochMs: Long, durationSec: Int) {
-        val state = _uiState.value
-        val measuredPreBpm = if (!state.isSimulated && isFreshWatchPayload(lastRealWatchPayload)) state.currentHeartRateBpm else null
-        val record = BreathingSessionRecord(
-            id = id,
-            startedAtEpochMs = startedAtEpochMs,
-            durationSeconds = durationSec,
-            preBpm = measuredPreBpm,
-            postBpm = null,
-            triggeredByAlert = false,
-            isSimulated = state.isSimulated
-        )
+    fun liveBpmAt(endpointMs: Long): Int? {
+        val state = uiState.value
+        val measuredAt = state.lastWatchSyncMs ?: return null
+        return state.currentHeartRateBpm?.takeIf {
+            !state.isSimulated && state.isWatchConnected &&
+                MeasurementFreshness.isFresh(measuredAt, endpointMs, MeasurementFreshness.HEART_RATE_MAX_AGE_MS)
+        }
+    }
+
+    fun addLocalBreathingCompletion(record: BreathingSessionRecord) {
         scope.launch { recordBreathingSession(record) }
     }
 

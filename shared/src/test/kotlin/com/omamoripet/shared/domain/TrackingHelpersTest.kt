@@ -11,6 +11,18 @@ import org.junit.Test
 
 class TrackingHelpersTest {
     @Test
+    fun missingAccelerationRequiresANewContinuousStillPeriod() {
+        val tracker = MotionStillnessTracker()
+        for (second in 0L..270L step 5) {
+            assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(second * 1000, null))
+        }
+        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(275_000, 0.0))
+        assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(455_000, 0.0))
+        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(460_000, null))
+        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(465_000, 0.0))
+    }
+
+    @Test
     fun `elevation timers reset independently after a drop or signal loss`() {
         val pet = SustainedElevationTracker()
         val alert = SustainedElevationTracker()

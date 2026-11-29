@@ -18,6 +18,7 @@ object DataLayerPaths {
     const val BREATHING_SESSION = "/omamori/breathing_session"
     const val CALM_EVENT = "/omamori/calm_event"
     const val ALERT_PREFERENCES = "/omamori/alert_preferences"
+    const val BREATHING_CAPABILITY = "omamori_breathing_v2"
     const val COMMAND_START_BREATHING = "/omamori/command/start_breathing"
     const val COMMAND_EXIT_DEMO = "/omamori/command/exit_demo"
     const val KEY_PAYLOAD = "payload_json"
@@ -68,7 +69,8 @@ data class PhoneBaselinePayload(
 @Serializable
 data class PreferencesSyncPayload(
     val preferences: AlertPreferences,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val revisions: Map<String, PreferenceRevision>? = null
 )
 
 object OmamoriJson {

@@ -3,6 +3,7 @@ package com.omamoripet.wear.data
 import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -28,7 +29,9 @@ import com.omamoripet.shared.model.FeelingFace
 import com.omamoripet.shared.model.resolvePetVisualState
 import com.omamoripet.shared.sync.OmamoriJson
 import com.omamoripet.shared.sync.PhoneBaselinePayload
+import com.omamoripet.shared.sync.PreferenceSync
 import com.omamoripet.shared.sync.PreferencesSyncPayload
+import com.omamoripet.shared.sync.initialPreferences
 import com.omamoripet.shared.sync.toWatchLivePayload
 import com.omamoripet.wear.complication.HeartRateComplicationService
 import com.omamoripet.wear.complication.PetStateComplicationService
@@ -36,6 +39,7 @@ import com.omamoripet.wear.complication.WatchFaceHeartRateComplicationService
 import com.omamoripet.wear.sync.WatchSyncClient
 import com.omamoripet.wear.tile.OmamoriTileService
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +49,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalTime
 
 private val Context.watchDataStore: DataStore<Preferences> by preferencesDataStore(name = "omamori_watch_prefs")
@@ -60,7 +66,8 @@ enum class SimulationScenario {
 enum class CalibrationResult {
     NONE,
     SUCCESS,
-    NO_SIGNAL
+    NO_SIGNAL,
+    SAVE_FAILED
 }
 
 data class WatchUiState(
@@ -89,6 +96,7 @@ data class WatchUiState(
     val lastAlertEpochMs: Long = 0L,
     val isCalibrating: Boolean = false,
     val calibrationRemainingSeconds: Int = 0,
+    val calibrationSampleCount: Int = 0,
     val calibrationResult: CalibrationResult = CalibrationResult.NONE,
     val phoneFeelingFace: FeelingFace? = null
 ) {
@@ -98,6 +106,24 @@ data class WatchUiState(
             petHeartRateColor = evaluation.petHeartRateColor,
             isBreathingActive = isBreathingActive
         )
+}
+
+internal val WatchUiState.readingExpiresAt: Long?
+    get() = if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null) null
+    else snapshot.sampledAtEpochMs + MeasurementFreshness.HEART_RATE_MAX_AGE_MS
+
+internal fun WatchUiState.forDisplay(now: Long = System.currentTimeMillis()): WatchUiState {
+    if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null ||
+        MeasurementFreshness.isFresh(snapshot.sampledAtEpochMs, now, MeasurementFreshness.HEART_RATE_MAX_AGE_MS)
+    ) return this
+    return withoutReading()
+}
+
+internal fun WatchUiState.withoutReading(): WatchUiState {
+    val missing = snapshot.copy(currentHeartRateBpm = null, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
+    return copy(snapshot = missing, evaluation = CalmStateEvaluator.evaluate(
+        missing, isBreathingActive, lastAlertEpochMs, LocalTime.now().hour, preferences
+    ))
 }
 
 internal fun WatchUiState.withPhoneFeelingFace(face: FeelingFace, nowEpochMs: Long): WatchUiState {
@@ -117,6 +143,7 @@ class WatchStateRepository(
         val LEARNED_SAMPLES = stringPreferencesKey("learned_hr_samples")
         val HC_BASELINE_BPM = stringPreferencesKey("hc_baseline_bpm")
         val HC_MEASURED_AT = longPreferencesKey("hc_measured_at")
+        val PREFERENCE_SYNC = stringPreferencesKey("alert_preferences_sync_v2")
         val ALERT_PREFS = stringPreferencesKey("alert_prefs_json")
         val LAST_ALERT_MS = longPreferencesKey("last_alert_epoch_ms")
         val LATEST_AI_ADVICE = stringPreferencesKey("latest_ai_advice")
@@ -164,6 +191,8 @@ class WatchStateRepository(
     private val _uiState = MutableStateFlow(WatchUiState())
     val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
 
+    private val sampleWriteMutex = Mutex()
+    private val faceRefreshMutex = Mutex()
     @Volatile
     private var samplesDirty = false
     @Volatile
@@ -187,23 +216,84 @@ class WatchStateRepository(
     @Volatile
     private var lastPersistedSustainedPetSec: Int = 0
 
+    private var lastDisplayRenewalMs = 0L
     private var updateTracker = ComplicationUpdateTracker()
+
+    private val preferenceSync = PreferenceSync(
+        writer = "watch",
+        read = {
+            val stored = context.watchDataStore.data.first()
+            OmamoriJson.decodeOrNull<PreferencesSyncPayload>(stored[Keys.PREFERENCE_SYNC])
+                ?: initialPreferences(OmamoriJson.decodeOrNull<AlertPreferences>(stored[Keys.ALERT_PREFS]) ?: AlertPreferences(), "watch")
+        },
+        save = { savePreferences(it) },
+        applied = ::applyAlertPreferences,
+        publish = syncClient::pushPreferences
+    )
+
+    private suspend fun savePreferences(
+        snapshot: PreferencesSyncPayload,
+        extra: (MutablePreferences) -> Unit = {}
+    ) {
+        context.watchDataStore.edit { prefs ->
+            prefs[Keys.PREFERENCE_SYNC] = OmamoriJson.encode(snapshot)
+            prefs[Keys.ALERT_PREFS] = OmamoriJson.encode(snapshot.preferences)
+            extra(prefs)
+        }
+    }
+
+    suspend fun receivePreferences(snapshot: PreferencesSyncPayload) {
+        awaitInitialized()
+        preferenceSync.receive(snapshot)
+    }
+
+    fun updatePreferences(before: AlertPreferences, after: AlertPreferences) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            awaitInitialized()
+            preferenceSync.edit(before, after)
+        }
+    }
 
     private val initialLoadJob: Job = scope.launch {
         restorePersistedState()
+    }
+
+    init {
+        scope.launch {
+            awaitInitialized()
+            preferenceSync.republish()
+        }
     }
 
     suspend fun awaitInitialized() {
         initialLoadJob.join()
     }
 
-    suspend fun refreshPhoneFeelingFace() {
-        syncClient.readPhoneFeelingFace()?.let(::applyPhoneFeelingFace)
+    suspend fun refreshPhoneFeelingFace() = faceRefreshMutex.withLock {
+        val face = try {
+            syncClient.readPhoneFeelingFace()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return@withLock
+        }
+        _uiState.update { it.copy(phoneFeelingFace = face) }
+        if (face != null) captureFeelingContext(face)
     }
 
-    fun applyPhoneFeelingFace(face: FeelingFace) {
-        val now = System.currentTimeMillis()
-        _uiState.update { it.withPhoneFeelingFace(face, now) }
+    suspend fun applyPhoneFeelingFace(face: FeelingFace) {
+        val current = _uiState.value.phoneFeelingFace
+        if (current != null && current.recordedAtEpochMs > face.recordedAtEpochMs) {
+            refreshPhoneFeelingFace()
+            return
+        }
+        faceRefreshMutex.withLock {
+            _uiState.update { it.withPhoneFeelingFace(face, System.currentTimeMillis()) }
+        }
+        captureFeelingContext(face)
+    }
+
+    private fun captureFeelingContext(face: FeelingFace) {
         if (_uiState.value.simulationScenario == SimulationScenario.LIVE_SENSORS) {
             val baseline = resolveCurrentBaseline()
             feelingContext.capture(face.recordedAtEpochMs, baseline.bpm, baseline.source)
@@ -281,33 +371,40 @@ class WatchStateRepository(
 
     fun recordStillHeartRateSample(bpm: Int) {
         val now = System.currentTimeMillis()
-        val snapshotToPersist: List<Int>? = synchronized(baselineLock) {
+        val shouldFlush = synchronized(baselineLock) {
             baselineLearner.recordStillSample(bpm)
             samplesDirty = true
-            if (now - lastSamplesPersistMs >= MIN_SAMPLE_PERSIST_INTERVAL_MS) {
-                lastSamplesPersistMs = now
-                samplesDirty = false
-                baselineLearner.getCurrentSamples()
-            } else {
-                null
+            (now - lastSamplesPersistMs >= MIN_SAMPLE_PERSIST_INTERVAL_MS).also {
+                if (it) lastSamplesPersistMs = now
             }
         }
-        if (snapshotToPersist != null) {
-            scope.launch {
-                context.watchDataStore.edit { it[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(snapshotToPersist) }
-            }
-        }
+        if (shouldFlush) scope.launch { flushLearnedSamples() }
     }
 
-    suspend fun flushLearnedSamples() {
-        val snapshotToPersist: List<Int>? = synchronized(baselineLock) {
-            if (!samplesDirty) return@synchronized null
-            samplesDirty = false
-            lastSamplesPersistMs = System.currentTimeMillis()
-            baselineLearner.getCurrentSamples()
+    suspend fun recordCalibration(samples: List<Int>): Boolean {
+        synchronized(baselineLock) {
+            samples.forEach(baselineLearner::recordStillSample)
+            samplesDirty = true
         }
-        if (snapshotToPersist != null) {
-            context.watchDataStore.edit { it[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(snapshotToPersist) }
+        return flushLearnedSamples()
+    }
+
+    suspend fun flushLearnedSamples(): Boolean = sampleWriteMutex.withLock {
+        if (!samplesDirty) return@withLock true
+        try {
+            context.watchDataStore.edit { prefs ->
+                synchronized(baselineLock) {
+                    if (samplesDirty) {
+                        prefs[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(baselineLearner.getCurrentSamples())
+                        samplesDirty = false
+                        lastSamplesPersistMs = System.currentTimeMillis()
+                    }
+                }
+            }
+            true
+        } catch (_: java.io.IOException) {
+            samplesDirty = true
+            false
         }
     }
 
@@ -399,11 +496,11 @@ class WatchStateRepository(
     }
 
     fun snoozeAlertsForMinutes(minutes: Int, nowEpochMs: Long = System.currentTimeMillis()) {
-        val updated = _uiState.value.preferences.copy(snoozedUntilEpochMs = nowEpochMs + minutes * 60_000L)
-        updatePreferences(updated)
+        val before = _uiState.value.preferences
+        updatePreferences(before, before.copy(snoozedUntilEpochMs = nowEpochMs + minutes * 60_000L))
     }
 
-    fun updatePreferences(preferences: AlertPreferences, syncToPhone: Boolean = true) {
+    private fun applyAlertPreferences(preferences: AlertPreferences) {
         val hour = LocalTime.now().hour
         var updatedSnap: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
@@ -431,14 +528,7 @@ class WatchStateRepository(
                 nowMs = System.currentTimeMillis()
             )
         }
-        scope.launch {
-            context.watchDataStore.edit { it[Keys.ALERT_PREFS] = OmamoriJson.encode(preferences) }
-            if (syncToPhone) {
-                syncClient.pushPreferences(
-                    com.omamoripet.shared.sync.PreferencesSyncPayload(preferences, System.currentTimeMillis())
-                )
-            }
-        }
+
     }
 
     fun setSimulationScenario(scenario: SimulationScenario) {
@@ -494,12 +584,18 @@ class WatchStateRepository(
     fun setCalibrationProgress(
         active: Boolean,
         remainingSeconds: Int,
-        result: CalibrationResult = CalibrationResult.NONE
+        result: CalibrationResult = CalibrationResult.NONE,
+        sampleCount: Int = 0
     ) {
+        val baseline = if (result == CalibrationResult.SUCCESS) resolveCurrentBaseline() else null
         _uiState.update {
             it.copy(
+                snapshot = baseline?.let { value ->
+                    it.snapshot.copy(restingBaselineBpm = value.bpm, baselineSource = value.source)
+                } ?: it.snapshot,
                 isCalibrating = active,
                 calibrationRemainingSeconds = remainingSeconds,
+                calibrationSampleCount = sampleCount,
                 calibrationResult = result
             )
         }
@@ -654,8 +750,11 @@ class WatchStateRepository(
             nowMs = nowMs,
             petHeartRateColor = petHeartRateColor
         )
-        if (targets.any) {
-            refreshTargetsAsync(targets)
+        // Renew the display deadline while fresh, unchanged samples continue arriving.
+        val renew = bpm != null && nowMs - lastDisplayRenewalMs >= MeasurementFreshness.HEART_RATE_MAX_AGE_MS / 2
+        if (renew) lastDisplayRenewalMs = nowMs
+        if (targets.any || renew) {
+            refreshTargetsAsync(if (renew) ComplicationRefreshTargets(true, true, true) else targets)
         }
     }
 

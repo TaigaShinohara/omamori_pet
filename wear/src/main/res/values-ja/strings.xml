@@ -5,7 +5,7 @@
     <string name="complication_heart_label">落ち着き心拍</string>
     <string name="tile_label">お守りペット</string>
 
-    <string name="comp_moving_bpm">移動後 %1$d</string>
+    <string name="comp_moving_bpm">%1$d 拍</string>
     <string name="comp_still_elevated_bpm">静止 %1$d (+%2$d)</string>
     <string name="comp_calm_bpm">安静 %1$d (%2$s)</string>
 
@@ -52,12 +52,16 @@
 
     <string name="calibration_running">基準を計測中… あと %1$d秒</string>
     <string name="calibration_running_sub">楽な姿勢でじっとお待ちください</string>
-    <string name="calibration_done">落ち着き基準を更新しました（%1$d bpm）</string>
-    <string name="calibration_failed">心拍を取得できませんでした。手首に密着させてお試しください</string>
+    <string name="calibration_done">%1$d件を採用。現在の基準は %2$d bpm（%3$s）です。</string>
+    <string name="calibration_failed">静止時の心拍は%1$d件でした（必要数%2$d件）。手首を静かにしてもう一度お試しください。</string>
+    <string name="calibration_save_failed">計測結果を保存できませんでした。もう一度お試しください。</string>
+    <string name="baseline_health_connect">ヘルスコネクト</string>
+    <string name="baseline_watch">時計で学習</string>
+    <string name="baseline_default">初期値</string>
 
     <string name="baseline_label">目安 %1$d bpm</string>
     <string name="still_confirmed">静止 3分+</string>
-    <string name="recent_movement">歩行後（除外）</string>
+    <string name="recent_movement">静止未確認</string>
     <string name="off_body">未装着</string>
     <string name="waiting_for_reading">計測を待っています</string>
     <string name="demo_badge">デモ中</string>
@@ -87,9 +91,11 @@
     <string name="feeling_context_save_failed">設定を保存できませんでした。</string>
     <string name="complication_heart_detail_label">心拍と状況</string>
     <string name="comp_context_waiting">待機中</string>
-    <string name="comp_context_moving">移動後</string>
+    <string name="comp_context_moving">静止未確認</string>
     <string name="comp_context_breathing">深呼吸</string>
     <string name="comp_context_still">静止</string>
     <string name="comp_context_calm">安静</string>
     <string name="comp_heart_description">心拍数 %1$s bpm、%2$s</string>
+    <string name="background_monitoring">アプリを閉じて見守る</string>
+    <string name="background_monitoring_permission">画面を閉じても定期的に計測するには、心拍のバックグラウンド利用を許可してください。</string>
 </resources>

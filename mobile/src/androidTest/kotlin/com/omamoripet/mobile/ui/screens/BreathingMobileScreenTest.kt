@@ -19,6 +19,8 @@ class BreathingMobileScreenTest {
         override val scaleFactor: Float get() = animationScale
     })
     private var nowMs = 0L
+    private val endpoints = mutableListOf<Pair<Int?, Int?>>()
+    private var liveBpm: Int? = 80
     private val completedIds = mutableListOf<String>()
 
     private fun show(): StateRestorationTester {
@@ -29,7 +31,11 @@ class BreathingMobileScreenTest {
                     BreathingMobileScreen(
                         hapticsEnabled = false,
                         onBack = {},
-                        onCompleted = { id, _, _ -> completedIds += id },
+                        readBpmAt = { liveBpm },
+                        onCompleted = {
+                            completedIds += it.id
+                            endpoints += it.preBpm to it.postBpm
+                        },
                         elapsedRealtimeMs = { nowMs }
                     )
                 }
@@ -48,6 +54,7 @@ class BreathingMobileScreenTest {
     fun restoringDuringAndAfterBreathingKeepsProgressAndRecordsOnlyOnce() {
         val tester = show()
         advanceTo(40_500L)
+        liveBpm = 66
         tester.emulateSavedInstanceStateRestore()
         compose.mainClock.advanceTimeBy(500L)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -55,6 +62,7 @@ class BreathingMobileScreenTest {
         compose.runOnIdle { assertEquals(0, completedIds.size) }
         advanceTo(60_000L)
         compose.runOnIdle { assertEquals(1, completedIds.size) }
+        assertEquals(listOf(80 to 66), endpoints)
         tester.emulateSavedInstanceStateRestore()
         advanceTo(90_000L)
         compose.runOnIdle { assertEquals(1, completedIds.size) }

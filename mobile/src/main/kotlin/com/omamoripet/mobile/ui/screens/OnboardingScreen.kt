@@ -63,6 +63,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +102,7 @@ import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
 import com.omamoripet.shared.model.computeWindowDotsState
 import com.omamoripet.shared.model.resolveValuePriority
+import com.omamoripet.shared.sync.OmamoriJson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -120,11 +123,13 @@ fun OnboardingScreen(
     val view = LocalView.current
     val animationsEnabled = LocalAnimationsEnabled.current
 
-    var answers by remember(initialAnswers) { mutableStateOf(initialAnswers) }
-    var concernAnswered by remember { mutableStateOf(false) }
-    var deviceAnswered by remember { mutableStateOf(false) }
-    var hapticsAnswered by remember { mutableStateOf(false) }
-    var tryItCompleted by remember { mutableStateOf(false) }
+    var answers by rememberSaveable(stateSaver = Saver<OnboardingAnswers, String>(
+        save = { OmamoriJson.encode(it) }, restore = { OmamoriJson.decodeOrNull<OnboardingAnswers>(it) }
+    )) { mutableStateOf(initialAnswers) }
+    var concernAnswered by rememberSaveable { mutableStateOf(false) }
+    var deviceAnswered by rememberSaveable { mutableStateOf(false) }
+    var hapticsAnswered by rememberSaveable { mutableStateOf(false) }
+    var tryItCompleted by rememberSaveable { mutableStateOf(false) }
     var isAutoTransitioning by remember { mutableStateOf(false) }
     var finishedCleanly by remember { mutableStateOf(false) }
     val praiseSelector = remember { PraiseSelector() }

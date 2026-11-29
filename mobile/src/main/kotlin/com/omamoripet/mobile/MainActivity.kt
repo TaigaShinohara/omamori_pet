@@ -137,7 +137,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val animationsEnabled = LocalAnimationsEnabled.current
-    var forceShowOnboarding by remember { mutableStateOf(false) }
+    var forceShowOnboarding by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var pendingOpenBreathing by remember { mutableStateOf(false) }
     var pendingTryLaterMessage by remember { mutableStateOf(false) }
 
@@ -417,13 +417,17 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             pendingActivity = record?.let { uiState.pendingFeelingActivity(it) } ?: PendingFeelingActivity(),
                             breathingSessions = uiState.breathingSessions,
                             onBack = { navController.popBackStack() },
-                            onSaveContext = repository::updateFeelingContext
+                            onSaveContext = repository::updateFeelingContext,
+                            onDeleteRecord = { id ->
+                                repository.deleteFeeling(id)
+                                navController.popBackStack()
+                            }
                         )
                     }
                     composable(TopDestination.SETTINGS.route) {
                         SettingsMobileScreen(
                             uiState = uiState,
-                            onUpdatePreferences = { repository.updatePreferences(it) },
+                            onUpdatePreferences = { repository.updatePreferences(uiState.preferences, it) },
                             onRequestHealthConnect = {
                                 hcLauncher.launch(repository.healthConnectManager.requiredPermissions)
                             },
@@ -456,9 +460,9 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             hapticsEnabled = uiState.preferences.breathingHapticsEnabled,
                             isFirstBreathing = !uiState.hasCompletedFirstBreathing,
                             onBack = { navController.popBackStack() },
-                            onCompleted = { id, startedAt, duration ->
-                                repository.addLocalBreathingCompletion(id, startedAt, duration)
-                            },
+                            onCompleted = repository::addLocalBreathingCompletion,
+                            readBpmAt = repository::liveBpmAt,
+                            simulated = uiState.isSimulated,
                             visualState = uiState.petVisualState
                         )
                     }

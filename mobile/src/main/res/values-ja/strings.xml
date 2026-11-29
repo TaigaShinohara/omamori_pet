@@ -23,7 +23,7 @@
     <string name="baseline_hc_only">安静時目安 %1$d bpm</string>
 
     <string name="motion_still">静止 3分+</string>
-    <string name="motion_moving">歩行後（除外）</string>
+    <string name="motion_moving">静止を確認中</string>
     <string name="motion_off">未装着</string>
 
     <string name="cta_breathe_phone">1分間の深呼吸</string>
@@ -281,4 +281,6 @@
     <string name="feeling_health_period_day">最終月経開始日から %1$d日目</string>
     <string name="feeling_health_pressure">気圧 · %1$.1f hPa（%2$s）</string>
     <string name="feeling_health_moon">月齢 · 約%1$.1f日</string>
+    <string name="feeling_delete_record">この気持ちの記録を削除</string>
+    <string name="feeling_delete_record_detail">このスマホに保存した気持ちと、その記録に添えた健康データを削除します。</string>
 </resources>

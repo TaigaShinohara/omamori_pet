@@ -73,10 +73,10 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
                 "肩の力を抜いて、吐く息を長めに。"
             }
             OmamoriState.CALM -> when {
+                input.motionState == MotionState.RECENT_MOVEMENT ->
+                    "今の心拍は ${bpm ?: "--"} bpm です。静止が続くと、普段の目安と比べられます。"
                 input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
                     "深呼吸で ${-input.lastBreathingDeltaBpm} bpm 落ち着きました。安定したリズムです。"
-                input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "歩いたあとの自然な変化です。心配いりません。"
                 else ->
                     "目安（${input.restingBaselineBpm} bpm）と調和した穏やかなペースです。"
             }
@@ -99,10 +99,10 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
             OmamoriState.BREATHING ->
                 "Drop your shoulders and lengthen each exhale."
             OmamoriState.CALM -> when {
+                input.motionState == MotionState.RECENT_MOVEMENT ->
+                    "Current heart rate: ${bpm ?: "--"} bpm. A resting comparison is available after a period of stillness."
                 input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
                     "Your breath eased heart rate by ${-input.lastBreathingDeltaBpm} bpm. Steady and calm."
-                input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "Post-walk rise is completely natural right now."
                 else ->
                     "Steady around your ${input.restingBaselineBpm} bpm baseline."
             }
@@ -150,7 +150,7 @@ class GeminiNanoAdvisorEngine(
 
     override suspend fun generateReflection(input: AdvisorInput): AdvisorOutput = withContext(Dispatchers.IO) {
         val status = checkBackendStatus()
-        if (status != AiBackendStatus.GEMINI_NANO_AVAILABLE) {
+        if (status != AiBackendStatus.GEMINI_NANO_AVAILABLE || input.motionState == MotionState.RECENT_MOVEMENT) {
             return@withContext fallback.generateReflection(input).copy(backendStatus = status)
         }
 
