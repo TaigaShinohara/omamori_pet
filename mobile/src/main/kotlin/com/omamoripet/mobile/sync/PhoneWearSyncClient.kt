@@ -2,11 +2,13 @@ package com.omamoripet.mobile.sync
 
 import android.content.Context
 import android.net.Uri
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -22,6 +24,7 @@ import com.omamoripet.shared.sync.WatchLivePayload
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 class PhoneWearSyncClient(private val context: Context) {
     private val dataClient by lazy { Wearable.getDataClient(context) }
@@ -108,21 +111,28 @@ class PhoneWearSyncClient(private val context: Context) {
         }
     }
 
-    suspend fun hasConnectedWatch(): Boolean {
-        return runCatching {
-            nodeClient.connectedNodes.await().isNotEmpty()
-        }.getOrDefault(false)
+    private suspend fun breathingNode() = Wearable.getCapabilityClient(context)
+        .getCapability(DataLayerPaths.BREATHING_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await()
+        .nodes.sortedWith(compareByDescending<Node> { it.isNearby }.thenBy { it.id }).firstOrNull()
+
+    suspend fun hasConnectedWatch(hasRecentWatchData: Boolean): Boolean = try {
+        breathingNode() != null || (hasRecentWatchData && nodeClient.connectedNodes.await().isNotEmpty())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
     }
 
-    suspend fun sendStartBreathingToWatch(): Boolean {
-        return runCatching {
-            val nodes = nodeClient.connectedNodes.await()
-            if (nodes.isEmpty()) return false
-            nodes.forEach { node ->
-                messageClient.sendMessage(node.id, DataLayerPaths.COMMAND_START_BREATHING, ByteArray(0)).await()
-            }
-            true
-        }.getOrDefault(false)
+    suspend fun sendStartBreathingToWatch(): Boolean = try {
+        withTimeoutOrNull(10_000L) {
+            val node = breathingNode() ?: return@withTimeoutOrNull false
+            val reply = messageClient.sendRequest(node.id, DataLayerPaths.COMMAND_START_BREATHING, byteArrayOf()).await()
+            reply.contentEquals(byteArrayOf(1))
+        } ?: false
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
     }
 
     suspend fun sendExitDemoToWatch() {
@@ -154,7 +164,7 @@ class PhoneWearSyncListenerService : WearableListenerService() {
                     }
                     DataLayerPaths.ALERT_PREFERENCES -> {
                         OmamoriJson.decodeOrNull<PreferencesSyncPayload>(raw)?.let {
-                            repo.updatePreferences(it.preferences, syncToWatch = false)
+                            repo.receivePreferences(it)
                         }
                     }
                 }

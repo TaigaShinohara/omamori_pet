@@ -9,6 +9,17 @@ import org.junit.Test
 
 class TemplateCalmAdvisorEngineTest {
 
+    @Test
+    fun unconfirmedRestReportsTheReadingWithoutAssumingWalking() = runBlocking {
+        val input = AdvisorInput(OmamoriState.CALM, 145, 65, MotionState.RECENT_MOVEMENT, 0, 1, -7)
+        for (japanese in listOf(true, false)) {
+            val result = engine.generateReflection(input.copy(isJapanese = japanese))
+            assertTrue(result.text.contains("145"))
+            assertFalse(result.text.contains("歩いた") || result.text.contains("心配いりません"))
+            assertFalse(result.text.contains("walk", ignoreCase = true))
+        }
+    }
+
     private val engine = TemplateCalmAdvisorEngine()
 
     @Test

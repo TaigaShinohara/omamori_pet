@@ -22,6 +22,8 @@ class OmamoriWearApplication : Application() {
         val OUTBOX_BACKOFF_MS = longArrayOf(60_000L, 120_000L, 300_000L, 900_000L)
     }
 
+    internal val uiVisible = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val syncClient: WatchSyncClient by lazy { WatchSyncClient(applicationContext) }
     lateinit var repository: WatchStateRepository

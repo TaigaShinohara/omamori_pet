@@ -93,7 +93,8 @@ internal fun FeelingDetailScreen(
     pendingActivity: PendingFeelingActivity,
     breathingSessions: List<BreathingSessionRecord>,
     onBack: () -> Unit,
-    onSaveContext: suspend (String, FeelingContext?) -> Unit
+    onSaveContext: suspend (String, FeelingContext?) -> Unit,
+    onDeleteRecord: suspend (String) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -112,7 +113,7 @@ internal fun FeelingDetailScreen(
     ) { padding ->
         if (record != null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                FeelingDetail(record, pendingActivity, breathingSessions, onSaveContext)
+                FeelingDetail(record, pendingActivity, breathingSessions, onSaveContext, onDeleteRecord)
             }
         }
     }
@@ -123,7 +124,8 @@ private fun FeelingDetail(
     record: FeelingRecord,
     pendingActivity: PendingFeelingActivity,
     breathingSessions: List<BreathingSessionRecord>,
-    onSaveContext: suspend (String, FeelingContext?) -> Unit
+    onSaveContext: suspend (String, FeelingContext?) -> Unit,
+    onDeleteRecord: suspend (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -139,6 +141,7 @@ private fun FeelingDetail(
     var feedback by rememberSaveable { mutableStateOf<Int?>(null) }
     var watchImportExpanded by rememberSaveable { mutableStateOf(false) }
     var showMinutes by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteRecord by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     val expandedLabel = stringResource(R.string.section_expanded)
@@ -418,7 +421,37 @@ private fun FeelingDetail(
                 }
             }
         }
+        item(key = "delete_record") {
+            TextButton(enabled = !saving, onClick = { confirmDeleteRecord = true }) {
+                Text(stringResource(R.string.feeling_delete_record), color = MaterialTheme.colorScheme.error)
+            }
+        }
         item(key = "bottom_spacer") { Box(Modifier.height(16.dp)) }
+    }
+    if (confirmDeleteRecord) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteRecord = false },
+            title = { Text(stringResource(R.string.feeling_delete_record)) },
+            text = { Text(stringResource(R.string.feeling_delete_record_detail)) },
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    saving = true
+                    scope.launch {
+                        try {
+                            onDeleteRecord(record.id)
+                        } catch (_: IOException) {
+                            feedback = R.string.feeling_save_failed
+                        } finally {
+                            saving = false
+                            confirmDeleteRecord = false
+                        }
+                    }
+                }) { Text(stringResource(R.string.feeling_detail_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteRecord = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
     }
     if (confirmDelete) {
         AlertDialog(

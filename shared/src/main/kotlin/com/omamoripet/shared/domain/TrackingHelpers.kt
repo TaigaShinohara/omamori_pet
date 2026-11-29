@@ -34,9 +34,13 @@ class MotionStillnessTracker(
 
     fun recordSample(
         epochMs: Long,
-        accelMagnitudeVariance: Double,
+        accelMagnitudeVariance: Double?,
         cumulativeSteps: Long? = null
     ): MotionState {
+        if (accelMagnitudeVariance == null) {
+            reset()
+            return MotionState.RECENT_MOVEMENT
+        }
         if (firstSampleEpochMs == null) {
             firstSampleEpochMs = epochMs
         }
@@ -81,8 +85,10 @@ data class ResolvedBaseline(
 class RestingBaselineLearner(
     private val defaultFallbackBpm: Int = 65,
     private val maxSamples: Int = 60,
-    private val minSamplesForLearned: Int = 5
+    private val minSamplesForLearned: Int = MIN_LEARNED_SAMPLES
 ) {
+    companion object { const val MIN_LEARNED_SAMPLES = 5 }
+
     private val stillHrSamples = ArrayDeque<Int>()
     private var healthConnectBaselineBpm: Int? = null
     private var healthConnectMeasuredAtMs: Long? = null

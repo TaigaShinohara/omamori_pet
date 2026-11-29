@@ -20,6 +20,13 @@ internal class FeelingHistoryStore(private val dataStore: DataStore<Preferences>
         return read(updated)
     }
 
+    suspend fun delete(id: String): List<FeelingRecord> {
+        val updated = dataStore.edit { prefs ->
+            prefs[RECORDS] = OmamoriJson.encode(read(prefs).filterNot { it.id == id })
+        }
+        return read(updated)
+    }
+
     suspend fun updateContext(id: String, context: FeelingContext?): List<FeelingRecord> {
         return updateRecord(id) { target ->
             if (context == null || context.recordedAtEpochMs == target.recordedAtEpochMs) {

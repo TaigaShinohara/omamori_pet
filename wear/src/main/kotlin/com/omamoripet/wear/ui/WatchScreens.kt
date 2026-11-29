@@ -72,6 +72,7 @@ import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.omamoripet.shared.model.Feeling
+import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetExpressionMode
@@ -215,9 +216,17 @@ fun HomeWatchScreen(
                     ) {
                         Text(
                             text = if (isSuccess) {
-                                stringResource(R.string.calibration_done, baselineBpm)
+                                val source = when (uiState.snapshot.baselineSource) {
+                                    BaselineSource.HEALTH_CONNECT -> R.string.baseline_health_connect
+                                    BaselineSource.WATCH_LEARNED -> R.string.baseline_watch
+                                    BaselineSource.DEFAULT_FALLBACK -> R.string.baseline_default
+                                }
+                                stringResource(R.string.calibration_done, uiState.calibrationSampleCount, baselineBpm, stringResource(source))
+                            } else if (showCalibrationBanner == CalibrationResult.SAVE_FAILED) {
+                                stringResource(R.string.calibration_save_failed)
                             } else {
-                                stringResource(R.string.calibration_failed)
+                                stringResource(R.string.calibration_failed, uiState.calibrationSampleCount,
+                                    com.omamoripet.shared.domain.RestingBaselineLearner.MIN_LEARNED_SAMPLES)
                             },
                             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                             color = if (isSuccess) {
@@ -753,6 +762,8 @@ fun DemoSettingsWatchScreen(
     settingsState: DemoSettingsUiState,
     hasSensorPermission: Boolean,
     hasNotificationPermission: Boolean,
+    hasBackgroundPermission: Boolean,
+    onRequestBackgroundPermission: () -> Unit,
     onRequestOrOpenNotificationSettings: () -> Unit,
     onSelectScenario: (SimulationScenario) -> Unit,
     onToggleAlerts: () -> Unit,
@@ -819,6 +830,16 @@ fun DemoSettingsWatchScreen(
                         .fillMaxWidth()
                         .transformedHeight(this, spec)
                 )
+            }
+            if (hasSensorPermission && !hasBackgroundPermission) {
+                item(key = "background_permission") {
+                    OutlinedButton(
+                        onClick = onRequestBackgroundPermission,
+                        label = { Text(stringResource(R.string.background_monitoring)) },
+                        secondaryLabel = { Text(stringResource(R.string.background_monitoring_permission)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             if (settingsState.alertsEnabled && !hasNotificationPermission) {
                 item(key = "notif_perm_recovery") {

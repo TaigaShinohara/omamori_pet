@@ -34,6 +34,18 @@ class FeelingHistoryStoreTest {
     @After fun closeStore() = runBlocking { job.cancelAndJoin() }
 
     @Test
+    fun deletingARecordRemovesAllObservationsAndLateArrivalsCannotRestoreIt() = runBlocking {
+        val store = FeelingHistoryStore(dataStore)
+        val first = FeelingRecord("one", Feeling.ANXIOUS, 1_000L, health = FeelingHealth(periodDay = 3))
+        val other = FeelingRecord("two", Feeling.LOW, 2_000L)
+        store.record(first)
+        store.record(other)
+        store.delete(first.id)
+        store.updateHealth(first.id, FeelingHealth(periodDay = 4))
+        assertEquals(listOf(other), FeelingHistoryStore(dataStore).records.first())
+    }
+
+    @Test
     fun `records are durably saved in time order without losing concurrent entries`() = runBlocking {
         val store = FeelingHistoryStore(dataStore)
         assertEquals(emptyList<FeelingRecord>(), store.records.first())

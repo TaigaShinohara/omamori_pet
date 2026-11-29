@@ -1,8 +1,7 @@
 package com.omamoripet.wear.sync
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -21,7 +20,6 @@ import com.omamoripet.shared.sync.PendingHistoryItem
 import com.omamoripet.shared.sync.PhoneBaselinePayload
 import com.omamoripet.shared.sync.PreferencesSyncPayload
 import com.omamoripet.shared.sync.WatchLivePayload
-import com.omamoripet.wear.MainActivity
 import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.data.PHONE_FEELING_CLOCK_TOLERANCE_MS
 import kotlinx.coroutines.CancellationException
@@ -89,24 +87,18 @@ class WatchSyncClient(private val context: Context) {
     suspend fun hasPendingHistory(): Boolean = outboxStore.pending().isNotEmpty()
 
     suspend fun readPhoneFeelingFace(): FeelingFace? {
-        val uri = Uri.parse("wear://*${DataLayerPaths.PHONE_FEELING_FACE}")
+        val uri = "wear://*${DataLayerPaths.PHONE_FEELING_FACE}".toUri()
+        val items = dataClient.getDataItems(uri, DataClient.FILTER_LITERAL).await()
         return try {
-            val items = dataClient.getDataItems(uri, DataClient.FILTER_LITERAL).await()
-            try {
-                val now = System.currentTimeMillis()
-                items.mapNotNull { item ->
-                    val json = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
-                    OmamoriJson.decodeOrNull<FeelingFace>(json)?.takeIf {
-                        it.remainingMs(now, PHONE_FEELING_CLOCK_TOLERANCE_MS) > 0L
-                    }
-                }.maxByOrNull { it.recordedAtEpochMs }
-            } finally {
-                items.release()
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+            val now = System.currentTimeMillis()
+            items.mapNotNull { item ->
+                val json = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
+                OmamoriJson.decodeOrNull<FeelingFace>(json)?.takeIf {
+                    it.remainingMs(now, PHONE_FEELING_CLOCK_TOLERANCE_MS) > 0L
+                }
+            }.maxByOrNull { it.recordedAtEpochMs }
+        } finally {
+            items.release()
         }
     }
 }
@@ -117,7 +109,9 @@ class WatchDataSyncListenerService : WearableListenerService() {
         val repo = (application as OmamoriWearApplication).repository
         repo.awaitInitialized()
         dataEvents.forEach { event ->
-            if (event.type == DataEvent.TYPE_CHANGED) {
+            if (event.type == DataEvent.TYPE_DELETED && event.dataItem.uri.path == DataLayerPaths.PHONE_FEELING_FACE) {
+                repo.refreshPhoneFeelingFace()
+            } else if (event.type == DataEvent.TYPE_CHANGED) {
                 val path = event.dataItem.uri.path ?: return@forEach
                 val json = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
                 when (path) {
@@ -131,7 +125,7 @@ class WatchDataSyncListenerService : WearableListenerService() {
                     }
                     DataLayerPaths.ALERT_PREFERENCES -> {
                         OmamoriJson.decodeOrNull<PreferencesSyncPayload>(json)?.let {
-                            repo.updatePreferences(it.preferences, syncToPhone = false)
+                            repo.receivePreferences(it)
                         }
                     }
                 }
@@ -139,14 +133,14 @@ class WatchDataSyncListenerService : WearableListenerService() {
         }
     }
 
+    override fun onRequest(nodeId: String, path: String, data: ByteArray): com.google.android.gms.tasks.Task<ByteArray>? =
+        if (path == DataLayerPaths.COMMAND_START_BREATHING) WatchBreathingLaunch.open(this)
+        else super.onRequest(nodeId, path, data)
+
     override fun onMessageReceived(messageEvent: MessageEvent) {
         when (messageEvent.path) {
             DataLayerPaths.COMMAND_START_BREATHING -> {
-                val intent = Intent(this, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    putExtra(MainActivity.EXTRA_OPEN_BREATHING, true)
-                }
-                startActivity(intent)
+                WatchBreathingLaunch.openActivity(this)
             }
             DataLayerPaths.COMMAND_EXIT_DEMO -> {
                 val repo = (application as OmamoriWearApplication).repository

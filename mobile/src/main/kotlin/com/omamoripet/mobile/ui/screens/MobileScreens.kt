@@ -893,7 +893,9 @@ fun BreathingMobileScreen(
     hapticsEnabled: Boolean = true,
     isFirstBreathing: Boolean = false,
     onBack: () -> Unit,
-    onCompleted: (String, Long, Int) -> Unit,
+    onCompleted: (BreathingSessionRecord) -> Unit,
+    readBpmAt: (Long) -> Int? = { null },
+    simulated: Boolean = false,
     modifier: Modifier = Modifier,
     visualState: PetVisualState = PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM),
     elapsedRealtimeMs: () -> Long = { SystemClock.elapsedRealtime() }
@@ -924,6 +926,9 @@ fun BreathingMobileScreen(
     var sessionId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var startedElapsedMs by rememberSaveable { mutableStateOf(elapsedRealtimeMs()) }
     var startedAtEpochMs by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
+    var startedInDemo by rememberSaveable { mutableStateOf(simulated) }
+    var preBpm by rememberSaveable { mutableStateOf(if (startedInDemo) null else readBpmAt(startedAtEpochMs)) }
+    val latestReadBpm by rememberUpdatedState(readBpmAt)
     var running by rememberSaveable { mutableStateOf(true) }
     var completed by rememberSaveable { mutableStateOf(false) }
     var lastCuedPhase by rememberSaveable { mutableIntStateOf(-1) }
@@ -948,7 +953,13 @@ fun BreathingMobileScreen(
             if (position.completed) {
                 running = false
                 completed = true
-                latestOnCompleted(sessionId, startedAtEpochMs, BreathingTimeline.DURATION_SECONDS)
+                val duration = BreathingTimeline.DURATION_SECONDS
+                latestOnCompleted(BreathingSessionRecord(
+                    id = sessionId, startedAtEpochMs = startedAtEpochMs, durationSeconds = duration,
+                    preBpm = preBpm,
+                    postBpm = if (startedInDemo) null else latestReadBpm(startedAtEpochMs + duration * 1_000L),
+                    triggeredByAlert = false, isSimulated = startedInDemo
+                ))
                 if (latestHapticsEnabled) vibrateMobileCompletion(vibrator)
                 break
             }
@@ -1111,6 +1122,8 @@ fun BreathingMobileScreen(
                                 sessionId = UUID.randomUUID().toString()
                                 startedElapsedMs = elapsedRealtimeMs()
                                 startedAtEpochMs = System.currentTimeMillis()
+                                startedInDemo = simulated
+                                preBpm = if (simulated) null else readBpmAt(startedAtEpochMs)
                                 lastCuedPhase = -1
                                 completed = false
                                 running = true

@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.core.content.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -33,6 +34,7 @@ import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.wear.breathing.HapticBreathingController
 import com.omamoripet.wear.data.SimulationScenario
 import com.omamoripet.wear.sensor.BiometricMonitorService
+import com.omamoripet.wear.sync.WatchBreathingLaunch
 import com.omamoripet.wear.sync.WatchSyncClient
 import com.omamoripet.wear.ui.BreathingWatchScreen
 import com.omamoripet.wear.ui.DemoSettingsUiState
@@ -59,7 +61,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var breathingController: HapticBreathingController
     private lateinit var syncClient: WatchSyncClient
 
-    private val openBreathingRequests = MutableStateFlow<Pair<Int, Boolean>?>(null)
+    private val openBreathingRequests = MutableStateFlow<BreathingRequest?>(null)
+    private data class BreathingRequest(val nonce: Int, val fromAlert: Boolean, val remoteId: String?)
     private var breathingRequestNonce = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +93,7 @@ class MainActivity : ComponentActivity() {
         }
         if (intent?.getBooleanExtra(EXTRA_OPEN_BREATHING, false) == true) {
             val byAlert = intent.getBooleanExtra(EXTRA_TRIGGERED_BY_ALERT, false)
-            openBreathingRequests.value = (++breathingRequestNonce) to byAlert
+            openBreathingRequests.value = BreathingRequest(++breathingRequestNonce, byAlert, intent.getStringExtra(WatchBreathingLaunch.EXTRA_REQUEST))
         }
 
         setContent {
@@ -100,6 +103,12 @@ class MainActivity : ComponentActivity() {
             val uiPrefs = remember { getSharedPreferences(PREFS_UI, MODE_PRIVATE) }
 
             var hasSensorPermission by remember { mutableStateOf(checkRequiredPermissions()) }
+            var hasBackgroundPermission by remember {
+                mutableStateOf(BiometricMonitorService.hasBackgroundHeartRatePermission(this@MainActivity))
+            }
+            val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                hasBackgroundPermission = BiometricMonitorService.hasBackgroundHeartRatePermission(this@MainActivity)
+            }
             var hasNotificationPermission by remember { mutableStateOf(checkNotificationPermission()) }
             var permissionDeniedBefore by remember {
                 mutableStateOf(uiPrefs.getBoolean(KEY_SENSOR_PERM_REQUESTED, false) && !hasSensorPermission)
@@ -113,6 +122,7 @@ class MainActivity : ComponentActivity() {
                     if (event == Lifecycle.Event.ON_RESUME) {
                         lifecycleScope.launch { repository.refreshPhoneFeelingFace() }
                         lifecycleScope.launch { repository.feelingContext.updateWindows() }
+                        hasBackgroundPermission = BiometricMonitorService.hasBackgroundHeartRatePermission(this@MainActivity)
                         val sensorNow = checkRequiredPermissions()
                         val notifNow = checkNotificationPermission()
                         hasSensorPermission = sensorNow
@@ -169,10 +179,11 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(openRequest) {
                 val req = openRequest ?: return@LaunchedEffect
-                breathingController.start(triggeredByAlert = req.second)
-                navController.navigate("breathing") {
-                    launchSingleTop = true
+                WatchBreathingLaunch.consume(req.remoteId) {
+                    breathingController.start(triggeredByAlert = req.fromAlert)
+                    navController.navigate("breathing") { launchSingleTop = true }
                 }
+                intent.removeExtra(EXTRA_OPEN_BREATHING)
                 openBreathingRequests.value = null
             }
 
@@ -238,12 +249,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("breathing") {
                             val breathingState by breathingController.state.collectAsStateWithLifecycle()
-                            val visualStateFlow = remember(repository) {
-                                repository.uiState.map { it.petVisualState }.distinctUntilChanged()
-                            }
-                            val visualState by visualStateFlow.collectAsStateWithLifecycle(
-                                initialValue = repository.uiState.value.petVisualState
-                            )
+                            val watchState by repository.uiState.collectAsStateWithLifecycle()
                             DisposableEffect(Unit) {
                                 onDispose {
                                     breathingController.stop()
@@ -251,7 +257,7 @@ class MainActivity : ComponentActivity() {
                             }
                             BreathingWatchScreen(
                                 breathingState = breathingState,
-                                visualState = visualState,
+                                visualState = watchState.petVisualState,
                                 onStop = {
                                     breathingController.stop()
                                     navController.popBackStack()
@@ -292,6 +298,16 @@ class MainActivity : ComponentActivity() {
                                 settingsState = settingsState,
                                 hasSensorPermission = hasSensorPermission,
                                 hasNotificationPermission = hasNotificationPermission,
+                                hasBackgroundPermission = hasBackgroundPermission,
+                                onRequestBackgroundPermission = {
+                                    val permission = BiometricMonitorService.backgroundHeartRatePermission()
+                                    if (uiPrefs.getBoolean("background_permission_requested", false) &&
+                                        !shouldShowRequestPermissionRationale(permission)
+                                    ) openAppSettings() else {
+                                        uiPrefs.edit { putBoolean("background_permission_requested", true) }
+                                        backgroundLauncher.launch(permission)
+                                    }
+                                },
                                 onRequestOrOpenNotificationSettings = {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifDeniedBefore) {
                                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -302,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 onSelectScenario = { repository.setSimulationScenario(it) },
                                 onToggleAlerts = {
                                     val cur = repository.uiState.value.preferences
-                                    repository.updatePreferences(cur.copy(alertsEnabled = !cur.alertsEnabled))
+                                    repository.updatePreferences(cur, cur.copy(alertsEnabled = !cur.alertsEnabled))
                                 },
                                 onSnooze1h = { repository.snoozeAlertsForMinutes(60) },
                                 onOpenFeelingContext = { navController.navigate("feeling_context") },
@@ -330,12 +346,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as OmamoriWearApplication).uiVisible.value = true
+    }
+
+    override fun onStop() {
+        (application as OmamoriWearApplication).uiVisible.value = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_BREATHING, false)) {
             val byAlert = intent.getBooleanExtra(EXTRA_TRIGGERED_BY_ALERT, false)
-            openBreathingRequests.value = (++breathingRequestNonce) to byAlert
+            openBreathingRequests.value = BreathingRequest(++breathingRequestNonce, byAlert, intent.getStringExtra(WatchBreathingLaunch.EXTRA_REQUEST))
         }
     }
 

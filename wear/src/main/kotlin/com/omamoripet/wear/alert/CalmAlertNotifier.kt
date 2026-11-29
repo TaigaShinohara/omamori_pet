@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.ActivityCompat
@@ -45,17 +44,18 @@ object CalmAlertNotifier {
         manager.createNotificationChannel(alertChannel)
     }
 
-    fun notifyGentleElevation(context: Context, currentBpm: Int, deltaBpm: Int) {
+    fun notifyGentleElevation(context: Context, currentBpm: Int, deltaBpm: Int): Boolean {
         ensureChannels(context)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             // 通知権限がないまま振動だけ鳴ると利用者が理由不明で不安になるため、振動も抑止する
-            return
+            return false
         }
-
-        vibrateSoftTwoBeats(context)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (!manager.areNotificationsEnabled() ||
+            manager.getNotificationChannel(CHANNEL_ALERT)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return false
 
         val breatheIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -99,7 +99,13 @@ object CalmAlertNotifier {
             )
             .build()
 
-        NotificationManagerCompat.from(context).notify(NOTIF_ID_ALERT, notification)
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIF_ID_ALERT, notification)
+        } catch (_: SecurityException) {
+            return false
+        }
+        vibrateSoftTwoBeats(context)
+        return true
     }
 
     /**
