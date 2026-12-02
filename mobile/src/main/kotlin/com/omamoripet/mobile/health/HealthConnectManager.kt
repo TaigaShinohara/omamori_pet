@@ -56,12 +56,15 @@ class HealthConnectManager(private val context: Context) {
         return grantedPermissions().containsAll(requiredPermissions)
     }
 
-    suspend fun grantedPermissions(): Set<String> {
+    suspend fun grantedPermissions(): Set<String> = grantedPermissionsOrNull() ?: emptySet()
+
+    /** 権限の問い合わせ自体に失敗したときは null（「権限なし」と区別する）。 */
+    suspend fun grantedPermissionsOrNull(): Set<String>? {
         if (checkAvailability() != HealthConnectAvailability.AVAILABLE) return emptySet()
         return runCatching {
             val client = HealthConnectClient.getOrCreate(context)
             client.permissionController.getGrantedPermissions()
-        }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptySet())
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
     }
 
     internal suspend fun readFeelingHealth(

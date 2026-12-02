@@ -78,6 +78,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         private const val EVAL_TICK_IDLE_MS = 15_000L
         private const val EVAL_TICK_OFF_BODY_MS = 60_000L
         private const val EVAL_TICK_PAUSED_MS = 60_000L
+        /** 静止時心拍の学習は1分に1件まで（60件で約1時間分になり、数分の緊張で基準が動かない）。 */
+        private const val BASELINE_LEARNING_INTERVAL_MS = 60_000L
         private const val SYNC_MIN_BPM_DELTA_INTERACTIVE_MS = 15_000L
         private const val SYNC_MIN_BPM_DELTA_SCREEN_OFF_MS = 45_000L
         private const val SYNC_BPM_DELTA_INTERACTIVE = 2
@@ -248,7 +250,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             val prevOnBody = isWatchOnBody
             val state = bodyStateTracker.onHeartRateSample(sampleElapsedMs, nowElapsedMs)
             if (state.isOnBody) {
-                heartRates.record(bpm, sampleElapsedMs)
+                // passive ではまとめて届くため、最新の1件だけでなく全サンプルを古い順に残す
+                points.sortedBy { it.timeDurationFromBoot }.forEach { sample ->
+                    heartRates.record(sample.value.toInt(), sample.timeDurationFromBoot.toMillis())
+                }
             }
             applyBodyState(state, prevOnBody)
         }
@@ -559,6 +564,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         lastEvaluationElapsedMs = nowElapsed
 
         if (!isWatchOnBody) {
+            heartRates.drainNew()
             unregisterAccelerometer()
             stillnessTracker.reset()
             alertElevationTracker.reset()
@@ -616,23 +622,22 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             variance != null && isWatchOnBody ->
                 repository.feelingContext.movement(now, latestMotionState)
         }
+        val newReadings = heartRates.drainNew()
         val reading = heartRates.current(nowElapsed)
         val bpm = reading?.bpm
-        if (!currentState.isCalibrating && bpm != null && isWatchOnBody && latestMotionState == MotionState.STILL_CONFIRMED) {
-            if (bpm < baseline.bpm + currentState.preferences.elevationThresholdBpm) {
-                heartRates.takeForLearning(nowElapsed)?.let { repository.recordStillHeartRateSample(it.bpm) }
+        val isStillOnBody = isWatchOnBody && latestMotionState == MotionState.STILL_CONFIRMED
+        if (!currentState.isCalibrating && bpm != null && isStillOnBody) {
+            // ペットが「高め」と示す値より低いときだけ、1分に1件まで学習する（基準のずり上がりを防ぐ）
+            if (bpm < baseline.bpm + CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM) {
+                heartRates.takeForLearning(nowElapsed, BASELINE_LEARNING_INTERVAL_MS)
+                    ?.let { repository.recordStillHeartRateSample(it.bpm) }
             }
         }
-        val restingDelta = bpm?.minus(baseline.bpm)?.takeIf {
-            isWatchOnBody && latestMotionState == MotionState.STILL_CONFIRMED
-        }
-        val sustainedSec = alertElevationTracker.record(
-            aboveThreshold = restingDelta != null && restingDelta >= currentState.preferences.elevationThresholdBpm,
-            nowMs = nowElapsed
+        val sustainedSec = alertElevationTracker.recordReadings(
+            newReadings, isStillOnBody, baseline.bpm, currentState.preferences.elevationThresholdBpm, nowElapsed
         )
-        val sustainedPetSec = petElevationTracker.record(
-            aboveThreshold = restingDelta != null && restingDelta >= CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM,
-            nowMs = nowElapsed
+        val sustainedPetSec = petElevationTracker.recordReadings(
+            newReadings, isStillOnBody, baseline.bpm, CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM, nowElapsed
         )
 
         val effectiveMotion = if (isWatchOnBody) latestMotionState else MotionState.OFF_BODY

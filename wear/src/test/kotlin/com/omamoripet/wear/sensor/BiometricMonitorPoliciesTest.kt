@@ -158,7 +158,7 @@ class BiometricMonitorPoliciesTest {
         assertFalse(d3.resetElevation)
         lastEval = now
         assertEquals(MotionState.STILL_CONFIRMED, stillness.recordSample(now, 0.05))
-        assertEquals(0, elevation.record(aboveThreshold = true, nowMs = now))
+        assertEquals(0, elevation.record(aboveThreshold = true, observedAtMs = now))
 
         // t=235_000: 45s Doze jitter while elevated -> sustained elevation reaches 45s instead of resetting
         now = 235_000L
@@ -167,7 +167,7 @@ class BiometricMonitorPoliciesTest {
         assertFalse(d4.resetElevation)
         lastEval = now
         assertEquals(MotionState.STILL_CONFIRMED, stillness.recordSample(now, 0.05))
-        assertEquals(45, elevation.record(aboveThreshold = true, nowMs = now))
+        assertEquals(45, elevation.record(aboveThreshold = true, observedAtMs = now))
 
         // t=600_000: >5m unobserved gap -> both trackers reset
         now = 600_000L
@@ -177,6 +177,6 @@ class BiometricMonitorPoliciesTest {
         if (d5.resetStillness) stillness.reset()
         if (d5.resetElevation) elevation.reset()
         assertEquals(MotionState.RECENT_MOVEMENT, stillness.recordSample(now, 0.05))
-        assertEquals(0, elevation.record(aboveThreshold = true, nowMs = now))
+        assertEquals(0, elevation.record(aboveThreshold = true, observedAtMs = now))
     }
 }

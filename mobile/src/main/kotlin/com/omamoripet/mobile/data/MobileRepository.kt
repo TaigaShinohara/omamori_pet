@@ -17,7 +17,7 @@ import com.omamoripet.mobile.ai.GeminiNanoAdvisorEngine
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.HealthConnectManager
 import com.omamoripet.mobile.health.readFeelingPressure
-import com.omamoripet.mobile.health.RestingHeartRateBaseline
+import com.omamoripet.mobile.health.resolveHealthConnectRefresh
 import com.omamoripet.mobile.sync.PhoneWearSyncClient
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
@@ -362,18 +362,25 @@ class MobileRepository(
         awaitInitialized()
         healthConnectMutex.withLock {
             val availability = healthConnectManager.checkAvailability()
-            val granted = healthConnectManager.grantedPermissions()
-            var hasPerm = granted.containsAll(healthConnectManager.requiredPermissions)
-            val result = if (hasPerm) healthConnectManager.readLatestRestingHeartRate() else Result.success(null)
-            if (result.exceptionOrNull() is SecurityException) hasPerm = false
-            val cached = _uiState.value
-            val baseline = if (result.isSuccess) result.getOrNull() else {
-                if (hasPerm && MeasurementFreshness.isFresh(
-                        cached.healthConnectMeasuredAtMs, System.currentTimeMillis(), MeasurementFreshness.HEALTH_CONNECT_MAX_AGE_MS
-                    )) cached.healthConnectRestingBpm?.let {
-                    RestingHeartRateBaseline(it, cached.healthConnectMeasuredAtMs!!)
-                } else null
+            // 問い合わせ自体が失敗したら（Watch に起こされたバックグラウンド起動など）何も変えない
+            val granted = healthConnectManager.grantedPermissionsOrNull() ?: return@withLock
+            val required = healthConnectManager.requiredPermissions
+            val result = if (granted.containsAll(required)) {
+                healthConnectManager.readLatestRestingHeartRate()
+            } else {
+                Result.success(null)
             }
+            val cached = _uiState.value
+            val outcome = resolveHealthConnectRefresh(
+                grantedPermissions = granted,
+                requiredPermissions = required,
+                readResult = result,
+                cachedBpm = cached.healthConnectRestingBpm,
+                cachedMeasuredAtMs = cached.healthConnectMeasuredAtMs,
+                nowMs = System.currentTimeMillis()
+            )
+            val hasPerm = outcome.hasPermission
+            val baseline = outcome.baseline
             val watch = lastRealWatchPayload?.takeIf { isFreshWatchPayload(it) && it.baselineSource != BaselineSource.HEALTH_CONNECT }
             _uiState.update { state ->
                 state.withHealthConnectSnapshot(
@@ -387,6 +394,8 @@ class MobileRepository(
                     fallbackWatchPayload = watch
                 )
             }
+            // 読み取りに失敗しただけなら、保存済みの基準値を消さず Watch にも送らない
+            if (!outcome.shouldPersist) return@withLock
             context.mobileDataStore.edit { prefs ->
                 if (baseline != null) {
                     prefs[Keys.HC_RESTING_BPM] = baseline.bpm.toString()
