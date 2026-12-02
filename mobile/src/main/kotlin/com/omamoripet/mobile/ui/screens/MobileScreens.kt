@@ -101,6 +101,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.data.MobileDemoMode
@@ -1235,10 +1238,21 @@ fun HistoryMobileScreen(
     onOpenFeeling: (FeelingRecord) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                today = LocalDate.now()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     val timeOnlyFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-    val prepared = remember(uiState.breathingSessions, uiState.calmEvents, uiState.feelingRecords, formatter, timeOnlyFormatter) {
-        val todayCutoff = LocalDate.now()
+    val prepared = remember(uiState.breathingSessions, uiState.calmEvents, uiState.feelingRecords, today, formatter, timeOnlyFormatter) {
+        val todayCutoff = today
             .atStartOfDay(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()

@@ -14,7 +14,10 @@ internal class FeelingHistoryStore(private val dataStore: DataStore<Preferences>
 
     suspend fun record(entry: FeelingRecord): List<FeelingRecord> {
         val updated = dataStore.edit { prefs ->
-            val records = (listOf(entry) + read(prefs)).distinctBy { it.id }.sortedByDescending { it.recordedAtEpochMs }
+            val records = (listOf(entry) + read(prefs))
+                .distinctBy { it.id }
+                .sortedByDescending { it.recordedAtEpochMs }
+                .take(MAX_RECORDS)
             prefs[RECORDS] = OmamoriJson.encode(records)
         }
         return read(updated)
@@ -61,7 +64,8 @@ internal class FeelingHistoryStore(private val dataStore: DataStore<Preferences>
         return OmamoriJson.decodeOrNull<List<FeelingRecord>>(saved) ?: throw IOException("Invalid feeling records")
     }
 
-    private companion object {
-        val RECORDS = stringPreferencesKey("feeling_records")
+    companion object {
+        const val MAX_RECORDS = 200
+        private val RECORDS = stringPreferencesKey("feeling_records")
     }
 }

@@ -123,4 +123,17 @@ class FeelingHistoryStoreTest {
             .pendingFeelingActivity(stepsArrived, now))
         assertEquals(PendingFeelingActivity(), permissions.pendingFeelingActivity(record, now.plus(14, ChronoUnit.DAYS)))
     }
+
+    @Test
+    fun `records are capped at MAX_RECORDS keeping the newest entries`() = runBlocking {
+        val store = FeelingHistoryStore(dataStore)
+        val total = FeelingHistoryStore.MAX_RECORDS + 5
+        for (index in 1..total) {
+            store.record(FeelingRecord("rec-$index", Feeling.ANXIOUS, index * 1_000L))
+        }
+        val saved = FeelingHistoryStore(dataStore).records.first()
+        assertEquals(FeelingHistoryStore.MAX_RECORDS, saved.size)
+        assertEquals("rec-$total", saved.first().id)
+        assertEquals("rec-6", saved.last().id)
+    }
 }
