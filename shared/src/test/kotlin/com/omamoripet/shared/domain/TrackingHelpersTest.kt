@@ -11,15 +11,87 @@ import org.junit.Test
 
 class TrackingHelpersTest {
     @Test
-    fun missingAccelerationRequiresANewContinuousStillPeriod() {
+    fun missingAccelerationNeverConfirmsStillnessOnItsOwn() {
         val tracker = MotionStillnessTracker()
         for (second in 0L..270L step 5) {
             assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(second * 1000, null))
         }
         assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(275_000, 0.0))
         assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(455_000, 0.0))
-        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(460_000, null))
-        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(465_000, 0.0))
+    }
+
+    @Test
+    fun `short acceleration gaps keep stillness but long gaps restart the quiet window`() {
+        val tracker = MotionStillnessTracker(requiredStillMs = 180_000L, maxSampleGapMs = 300_000L)
+        tracker.recordSample(0L, 0.0)
+        assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(180_000L, 0.0))
+        // passive の画面オフで加速度が届かないティックが続いても、確定した静止は保つ
+        for (t in 195_000L..300_000L step 15_000L) {
+            assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(t, null))
+        }
+        assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(315_000L, 0.0))
+        // 5分を超える欠測のあとは、観測していない時間を静止に数えず確認し直す
+        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(700_000L, null))
+        assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(705_000L, 0.0))
+        assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(885_000L, 0.0))
+    }
+
+    @Test
+    fun `elevation keeps counting across ticks without new samples`() {
+        val tracker = SustainedElevationTracker()
+        // passive: 心拍は約20秒ごとに届き、評価ティック（15秒）とずれる
+        var sustained = 0
+        var nextSample = 0L
+        for (tick in 0L..120_000L step 15_000L) {
+            val readings = mutableListOf<HeartRateReading>()
+            while (nextSample <= tick) {
+                readings += HeartRateReading(95, nextSample)
+                nextSample += 20_000L
+            }
+            sustained = tracker.recordReadings(readings, isStillOnBody = true, baselineBpm = 65, thresholdBpm = 15, nowMs = tick)
+        }
+        assertEquals(120, sustained)
+    }
+
+    @Test
+    fun `batched samples count from their own timestamps not from delivery time`() {
+        val tracker = SustainedElevationTracker()
+        val batch = (0L..100_000L step 20_000L).map { HeartRateReading(95, it) }
+        assertEquals(0, tracker.recordReadings(emptyList(), true, 65, 15, 0L))
+        assertEquals(100, tracker.recordReadings(batch, true, 65, 15, 105_000L))
+    }
+
+    @Test
+    fun `unobserved gaps are not counted as sustained elevation`() {
+        val tracker = SustainedElevationTracker(maxObservationGapMs = 75_000L)
+        assertEquals(0, tracker.record(true, 0L))
+        // Doze で170秒空いたあとの1件だけでは、継続とみなさない
+        assertEquals(0, tracker.record(true, 170_000L))
+        assertEquals(20, tracker.record(true, 190_000L))
+        // 最後の超過サンプルから75秒を過ぎたら途切れ
+        assertEquals(20, tracker.current(265_000L))
+        assertEquals(0, tracker.current(265_001L))
+    }
+
+    @Test
+    fun `movement or a normal reading breaks the elevation`() {
+        val tracker = SustainedElevationTracker()
+        tracker.recordReadings(listOf(HeartRateReading(95, 0L), HeartRateReading(95, 30_000L)), true, 65, 15, 30_000L)
+        assertEquals(0, tracker.recordReadings(emptyList(), isStillOnBody = false, 65, 15, 35_000L))
+        tracker.recordReadings(listOf(HeartRateReading(95, 40_000L), HeartRateReading(95, 60_000L)), true, 65, 15, 60_000L)
+        assertEquals(0, tracker.recordReadings(listOf(HeartRateReading(70, 70_000L)), true, 65, 15, 70_000L))
+    }
+
+    @Test
+    fun `sustained mild elevation cannot ratchet the learned baseline upward`() {
+        val learner = RestingBaselineLearner(minSamplesForLearned = 5)
+        repeat(10) { learner.recordStillSample(62) }
+        assertEquals(62, learner.resolveBaseline().bpm)
+        // 基準+5 を超える静止時の値は学習しない
+        repeat(60) { assertEquals(false, learner.recordStillSample(72)) }
+        assertEquals(62, learner.resolveBaseline().bpm)
+        // 基準+5 以内の値は学習する
+        assertEquals(true, learner.recordStillSample(66))
     }
 
     @Test

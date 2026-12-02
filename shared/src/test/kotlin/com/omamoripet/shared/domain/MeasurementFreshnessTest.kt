@@ -28,6 +28,30 @@ class MeasurementFreshnessTest {
     }
 
     @Test
+    fun `learning takes at most one reading per interval`() {
+        val tracker = FreshHeartRateTracker()
+        tracker.record(60, 1_000L)
+        assertNotNull(tracker.takeForLearning(1_000L, minIntervalMs = 60_000L))
+        tracker.record(61, 30_000L)
+        assertNull(tracker.takeForLearning(30_000L, minIntervalMs = 60_000L))
+        tracker.record(62, 61_000L)
+        assertEquals(62, tracker.takeForLearning(61_000L, minIntervalMs = 60_000L)?.bpm)
+    }
+
+    @Test
+    fun `every new sample in a batch is drained once in order`() {
+        val tracker = FreshHeartRateTracker()
+        tracker.record(70, 1_000L)
+        tracker.record(80, 2_000L)
+        tracker.record(75, 1_500L) // 古いサンプルは採用しない
+        assertEquals(listOf(70, 80), tracker.drainNew().map { it.bpm })
+        assertTrue(tracker.drainNew().isEmpty())
+        tracker.record(90, 3_000L)
+        tracker.clear()
+        assertTrue(tracker.drainNew().isEmpty())
+    }
+
+    @Test
     fun `late batches retain original age and cannot replace a newer sample`() {
         val tracker = FreshHeartRateTracker()
         tracker.record(95, 1_000L)

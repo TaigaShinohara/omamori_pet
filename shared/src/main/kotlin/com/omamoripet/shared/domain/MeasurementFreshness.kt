@@ -12,16 +12,29 @@ object MeasurementFreshness {
 data class HeartRateReading(val bpm: Int, val measuredAtElapsedMs: Long)
 
 /** Uses sensor timestamps, so a delayed batch or a repeated tick cannot renew a reading. */
-class FreshHeartRateTracker {
+class FreshHeartRateTracker(
+    private val maxPendingReadings: Int = 120
+) {
     private var latest: HeartRateReading? = null
     private var lastLearnedAtElapsedMs: Long? = null
+    private val pending = ArrayDeque<HeartRateReading>()
 
     @Synchronized
     fun record(bpm: Int, measuredAtElapsedMs: Long) {
         if (bpm !in 35..220 || measuredAtElapsedMs < 0L) return
         if (latest?.let { measuredAtElapsedMs <= it.measuredAtElapsedMs } == true) return
-        latest = HeartRateReading(bpm, measuredAtElapsedMs)
+        val reading = HeartRateReading(bpm, measuredAtElapsedMs)
+        latest = reading
+        if (pending.size >= maxPendingReadings) pending.removeFirst()
+        pending.addLast(reading)
     }
+
+    /**
+     * 前回の呼び出し以降に記録した実測サンプルを古い順にすべて返す。
+     * passive でまとめて届いた分も1件ずつ継続判定に使えるようにする。
+     */
+    @Synchronized
+    fun drainNew(): List<HeartRateReading> = pending.toList().also { pending.clear() }
 
     @Synchronized
     fun current(nowElapsedMs: Long): HeartRateReading? = latest?.takeIf {
@@ -29,9 +42,13 @@ class FreshHeartRateTracker {
     }
 
     @Synchronized
-    fun takeForLearning(nowElapsedMs: Long): HeartRateReading? {
+    fun takeForLearning(nowElapsedMs: Long, minIntervalMs: Long = 0L): HeartRateReading? {
         val reading = current(nowElapsedMs) ?: return null
-        if (reading.measuredAtElapsedMs == lastLearnedAtElapsedMs) return null
+        val lastLearned = lastLearnedAtElapsedMs
+        if (reading.measuredAtElapsedMs == lastLearned) return null
+        if (lastLearned != null && reading.measuredAtElapsedMs > lastLearned &&
+            reading.measuredAtElapsedMs - lastLearned < minIntervalMs
+        ) return null
         lastLearnedAtElapsedMs = reading.measuredAtElapsedMs
         return reading
     }
@@ -39,5 +56,6 @@ class FreshHeartRateTracker {
     @Synchronized
     fun clear() {
         latest = null
+        pending.clear()
     }
 }
