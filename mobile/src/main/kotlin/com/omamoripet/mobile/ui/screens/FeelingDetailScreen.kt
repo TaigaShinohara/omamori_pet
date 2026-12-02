@@ -83,6 +83,7 @@ import com.omamoripet.shared.model.MotionState
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
+import java.util.TimeZone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -192,8 +193,16 @@ private fun FeelingDetail(
         }.sortedBy { it.startedAtEpochMs }
     }
     val context = record.context
-    val dateFormatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-    val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    val dateFormatter = remember(record.recordedZoneId) {
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply {
+            record.recordedZoneId?.let { timeZone = TimeZone.getTimeZone(it) }
+        }
+    }
+    val timeFormatter = remember(record.recordedZoneId) {
+        DateFormat.getTimeInstance(DateFormat.SHORT).apply {
+            record.recordedZoneId?.let { timeZone = TimeZone.getTimeZone(it) }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 24.dp),
@@ -229,7 +238,7 @@ private fun FeelingDetail(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (context != null || breaths.isNotEmpty()) {
-                        FeelingTimeline(context, start, breaths)
+                        FeelingTimeline(context, start, breaths, record.recordedZoneId)
                     }
                     if (context != null) {
                         val minutesMeasured = context.minutes.count { it.medianBpm != null }
@@ -479,9 +488,18 @@ private fun FeelingDetail(
 }
 
 @Composable
-private fun FeelingTimeline(context: FeelingContext?, start: Long, breaths: List<BreathingSessionRecord>) {
+private fun FeelingTimeline(
+    context: FeelingContext?,
+    start: Long,
+    breaths: List<BreathingSessionRecord>,
+    recordedZoneId: String? = null
+) {
     val colors = MaterialTheme.colorScheme
-    val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    val timeFormatter = remember(recordedZoneId) {
+        DateFormat.getTimeInstance(DateFormat.SHORT).apply {
+            recordedZoneId?.let { timeZone = TimeZone.getTimeZone(it) }
+        }
+    }
     val end = start + FEELING_MINUTE_COUNT * FEELING_MINUTE_MS
     val minutes = context?.minutes.orEmpty()
     val minutesMeasured = minutes.count { it.medianBpm != null }

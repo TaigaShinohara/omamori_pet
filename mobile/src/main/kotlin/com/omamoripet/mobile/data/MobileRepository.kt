@@ -323,13 +323,24 @@ class MobileRepository(
 
     suspend fun refreshWatchConnection() {
         awaitInitialized()
-        hasConnectedWearNode = wearSyncClient.hasConnectedWatch(isFreshWatchPayload(lastRealWatchPayload))
+        val latestWatchPayload = wearSyncClient.syncExistingData(
+            onPreferences = ::receivePreferences,
+            onSession = ::recordBreathingSession,
+            onEvent = ::recordCalmEvent
+        )
+        val hasFreshData = isFreshWatchPayload(latestWatchPayload) || isFreshWatchPayload(lastRealWatchPayload)
+        hasConnectedWearNode = wearSyncClient.hasConnectedWatch(hasFreshData)
+        val currentSyncMs = _uiState.value.lastWatchSyncMs
+        if (hasConnectedWearNode && latestWatchPayload != null &&
+            (currentSyncMs == null || latestWatchPayload.updatedAtEpochMs >= currentSyncMs)
+        ) {
+            applyWatchLivePayload(latestWatchPayload)
+        }
         val now = System.currentTimeMillis()
         if (!hasConnectedWearNode || (!_uiState.value.isSimulated && !isFreshWatchPayload(lastRealWatchPayload, now))) {
             invalidateWatchData()
         }
         _uiState.update { it.copy(isWatchConnected = hasConnectedWearNode) }
-        wearSyncClient.drainHistory(::recordBreathingSession, ::recordCalmEvent)
     }
 
     private fun isFreshWatchPayload(payload: WatchLivePayload?, nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -364,33 +375,16 @@ class MobileRepository(
                 } else null
             }
             val watch = lastRealWatchPayload?.takeIf { isFreshWatchPayload(it) && it.baselineSource != BaselineSource.HEALTH_CONNECT }
-            val restingBaselineBpm = baseline?.bpm ?: watch?.restingBaselineBpm ?: 65
             _uiState.update { state ->
-                val updatedPetHeartRateColor = when {
-                    state.restingBaselineBpm == restingBaselineBpm -> state.petHeartRateColor
-                    state.currentHeartRateBpm != null &&
-                        (state.omamoriState == OmamoriState.ELEVATED_AT_REST || state.omamoriState == OmamoriState.BREATHING) ->
-                        CalmStateEvaluator.resolvePetHeartRateColor(
-                            delta = state.currentHeartRateBpm - restingBaselineBpm,
-                            alertElevationReached = state.petHeartRateColor == PetHeartRateColor.RED ||
-                                state.petHeartRateColor == PetHeartRateColor.PURPLE,
-                            petElevationReached = true,
-                            elevationThresholdBpm = state.preferences.elevationThresholdBpm
-                        )
-                    else -> null
-                }
-                state.copy(
-                    healthConnectAvailability = availability,
+                state.withHealthConnectSnapshot(
+                    availability = availability,
                     hasHealthConnectPermission = hasPerm,
                     feelingHealthPermissionsGranted = healthConnectManager.feelingPermissions.count { it in granted },
                     hasFeelingStepsPermission = healthConnectManager.feelingStepsPermission in granted,
                     hasFeelingHeartPermission = healthConnectManager.feelingHeartPermission in granted,
                     hasPeriodPermission = granted.containsAll(healthConnectManager.periodPermissions),
-                    healthConnectRestingBpm = baseline?.bpm,
-                    healthConnectMeasuredAtMs = baseline?.measuredAtEpochMs,
-                    restingBaselineBpm = restingBaselineBpm,
-                    petHeartRateColor = updatedPetHeartRateColor,
-                    baselineSource = if (baseline != null) BaselineSource.HEALTH_CONNECT else watch?.baselineSource ?: BaselineSource.DEFAULT_FALLBACK
+                    baseline = baseline,
+                    fallbackWatchPayload = watch
                 )
             }
             context.mobileDataStore.edit { prefs ->

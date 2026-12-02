@@ -71,17 +71,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OmamoriWearApplication
         val repository = app.repository
         syncClient = app.syncClient
-        breathingController = HapticBreathingController(
-            context = this,
-            scope = lifecycleScope,
-            readCurrentBpm = { repository.uiState.value.snapshot.currentHeartRateBpm },
-            isSimulatedMode = { repository.uiState.value.snapshot.isSimulated },
-            isHapticsEnabled = { repository.uiState.value.preferences.breathingHapticsEnabled },
-            onActiveChanged = { active -> repository.setBreathingActive(active) },
-            onSessionCompleted = { record ->
-                app.recordBreathingSession(record)
-            }
-        )
+        breathingController = app.breathingController
 
         if (BiometricMonitorService.canStartHealthForegroundService(this)) {
             // 初回フレーム描画とメインスレッドで競合しないよう描画ポスト後にサービス起動
@@ -252,7 +242,9 @@ class MainActivity : ComponentActivity() {
                             val watchState by repository.uiState.collectAsStateWithLifecycle()
                             DisposableEffect(Unit) {
                                 onDispose {
-                                    breathingController.stop()
+                                    if (!isChangingConfigurations) {
+                                        breathingController.stop()
+                                    }
                                 }
                             }
                             BreathingWatchScreen(

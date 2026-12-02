@@ -84,21 +84,53 @@ class PhoneWearSyncClient(private val context: Context) {
             .onFailure { if (it is CancellationException) throw it }
     }
 
-    suspend fun drainHistory(
+    suspend fun syncExistingData(
+        onPreferences: suspend (PreferencesSyncPayload) -> Unit,
         onSession: suspend (BreathingSessionRecord) -> Unit,
         onEvent: suspend (CalmEventRecord) -> Unit
-    ) {
-        try {
+    ): WatchLivePayload? {
+        return try {
             val items = dataClient.dataItems.await()
+            var latestWatchPayload: WatchLivePayload? = null
+            val preferencePayloads = mutableListOf<PreferencesSyncPayload>()
             try {
-                items.forEach { receiveHistory(it, onSession, onEvent) }
+                items.forEach { item ->
+                    try {
+                        val path = item.uri.path ?: return@forEach
+                        when (path) {
+                            DataLayerPaths.WATCH_LIVE_STATE -> {
+                                val raw = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
+                                val payload = OmamoriJson.decodeOrNull<WatchLivePayload>(raw)
+                                if (payload != null &&
+                                    (latestWatchPayload == null || payload.updatedAtEpochMs > latestWatchPayload!!.updatedAtEpochMs)
+                                ) {
+                                    latestWatchPayload = payload
+                                }
+                            }
+                            DataLayerPaths.ALERT_PREFERENCES -> {
+                                val raw = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
+                                OmamoriJson.decodeOrNull<PreferencesSyncPayload>(raw)?.let {
+                                    preferencePayloads += it
+                                }
+                            }
+                            else -> receiveHistory(item, onSession, onEvent)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Skip malformed or unreadable DataItems without aborting the rest.
+                    }
+                }
             } finally {
                 items.release()
             }
+            preferencePayloads.forEach { onPreferences(it) }
+            latestWatchPayload
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             // Durable DataItems remain available for the next refresh.
+            null
         }
     }
 
@@ -152,7 +184,8 @@ class PhoneWearSyncListenerService : WearableListenerService() {
         repo.awaitInitialized()
         val syncClient = PhoneWearSyncClient(applicationContext)
         dataEvents.forEach { event ->
-            if (event.type == DataEvent.TYPE_CHANGED) {
+            if (event.type != DataEvent.TYPE_CHANGED) return@forEach
+            try {
                 val path = event.dataItem.uri.path ?: return@forEach
                 val raw = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
                 syncClient.receiveHistory(event.dataItem, repo::recordBreathingSession, repo::recordCalmEvent)
@@ -168,25 +201,35 @@ class PhoneWearSyncListenerService : WearableListenerService() {
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Ignore malformed DataItems or transient storage errors so remaining events are still processed.
             }
         }
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) = runBlocking {
-        val repo = (application as OmamoriMobileApplication).repository
-        repo.awaitInitialized()
-        val raw = messageEvent.data.toString(Charsets.UTF_8)
-        when (messageEvent.path) {
-            DataLayerPaths.BREATHING_SESSION -> {
-                OmamoriJson.decodeOrNull<BreathingSessionRecord>(raw)?.let {
-                    repo.recordBreathingSession(it)
+        try {
+            val repo = (application as OmamoriMobileApplication).repository
+            repo.awaitInitialized()
+            val raw = messageEvent.data.toString(Charsets.UTF_8)
+            when (messageEvent.path) {
+                DataLayerPaths.BREATHING_SESSION -> {
+                    OmamoriJson.decodeOrNull<BreathingSessionRecord>(raw)?.let {
+                        repo.recordBreathingSession(it)
+                    }
+                }
+                DataLayerPaths.CALM_EVENT -> {
+                    OmamoriJson.decodeOrNull<CalmEventRecord>(raw)?.let {
+                        repo.recordCalmEvent(it)
+                    }
                 }
             }
-            DataLayerPaths.CALM_EVENT -> {
-                OmamoriJson.decodeOrNull<CalmEventRecord>(raw)?.let {
-                    repo.recordCalmEvent(it)
-                }
-            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Ignore malformed messages or transient storage errors so the listener service stays alive.
         }
     }
 }

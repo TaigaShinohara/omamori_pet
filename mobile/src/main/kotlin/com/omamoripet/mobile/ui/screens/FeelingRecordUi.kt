@@ -50,7 +50,7 @@ internal val Feeling.faceRes: Int get() = when (this) {
 
 @Composable
 internal fun activeFeelingFace(latest: FeelingRecord?): Feeling? {
-    val visibleFace = remember(latest) { latest?.face.visibleForRemainingTime() }
+    val visibleFace = remember(latest?.face) { latest?.face.visibleForRemainingTime() }
     val active by visibleFace.collectAsStateWithLifecycle(initialValue = null, minActiveState = Lifecycle.State.RESUMED)
     return active?.feeling
 }

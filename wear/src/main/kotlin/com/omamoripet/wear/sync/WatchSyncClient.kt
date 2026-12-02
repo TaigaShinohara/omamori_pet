@@ -109,26 +109,32 @@ class WatchDataSyncListenerService : WearableListenerService() {
         val repo = (application as OmamoriWearApplication).repository
         repo.awaitInitialized()
         dataEvents.forEach { event ->
-            if (event.type == DataEvent.TYPE_DELETED && event.dataItem.uri.path == DataLayerPaths.PHONE_FEELING_FACE) {
-                repo.refreshPhoneFeelingFace()
-            } else if (event.type == DataEvent.TYPE_CHANGED) {
-                val path = event.dataItem.uri.path ?: return@forEach
-                val json = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
-                when (path) {
-                    DataLayerPaths.PHONE_FEELING_FACE -> OmamoriJson.decodeOrNull<FeelingFace>(json)?.let {
-                        repo.applyPhoneFeelingFace(it)
-                    }
-                    DataLayerPaths.PHONE_BASELINE_AND_ADVICE -> {
-                        OmamoriJson.decodeOrNull<PhoneBaselinePayload>(json)?.let {
-                            repo.applyPhoneBaselineAndAdvice(it)
+            try {
+                if (event.type == DataEvent.TYPE_DELETED && event.dataItem.uri.path == DataLayerPaths.PHONE_FEELING_FACE) {
+                    repo.refreshPhoneFeelingFace()
+                } else if (event.type == DataEvent.TYPE_CHANGED) {
+                    val path = event.dataItem.uri.path ?: return@forEach
+                    val json = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
+                    when (path) {
+                        DataLayerPaths.PHONE_FEELING_FACE -> OmamoriJson.decodeOrNull<FeelingFace>(json)?.let {
+                            repo.applyPhoneFeelingFace(it)
                         }
-                    }
-                    DataLayerPaths.ALERT_PREFERENCES -> {
-                        OmamoriJson.decodeOrNull<PreferencesSyncPayload>(json)?.let {
-                            repo.receivePreferences(it)
+                        DataLayerPaths.PHONE_BASELINE_AND_ADVICE -> {
+                            OmamoriJson.decodeOrNull<PhoneBaselinePayload>(json)?.let {
+                                repo.applyPhoneBaselineAndAdvice(it)
+                            }
+                        }
+                        DataLayerPaths.ALERT_PREFERENCES -> {
+                            OmamoriJson.decodeOrNull<PreferencesSyncPayload>(json)?.let {
+                                repo.receivePreferences(it)
+                            }
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Ignore malformed DataItems or transient IO failures so the listener service stays alive.
             }
         }
     }
@@ -142,8 +148,9 @@ class WatchDataSyncListenerService : WearableListenerService() {
             DataLayerPaths.COMMAND_START_BREATHING -> {
                 WatchBreathingLaunch.openActivity(this)
             }
-            DataLayerPaths.COMMAND_EXIT_DEMO -> {
+            DataLayerPaths.COMMAND_EXIT_DEMO -> runBlocking {
                 val repo = (application as OmamoriWearApplication).repository
+                repo.awaitInitialized()
                 repo.setSimulationScenario(com.omamoripet.wear.data.SimulationScenario.LIVE_SENSORS)
             }
         }

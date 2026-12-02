@@ -80,6 +80,24 @@ class TemplateCalmAdvisorEngineTest {
     }
 
     @Test
+    fun `english elevated advice formats negative delta without double sign`() = runBlocking {
+        val output = engine.generateReflection(
+            AdvisorInput(
+                omamoriState = OmamoriState.ELEVATED_AT_REST,
+                currentBpm = 60,
+                restingBaselineBpm = 65,
+                motionState = MotionState.STILL_CONFIRMED,
+                todayElevatedCount = 1,
+                todayBreathingCount = 0,
+                lastBreathingDeltaBpm = null,
+                isJapanese = false
+            )
+        )
+        assertTrue(output.text.contains("(-5)"))
+        assertFalse(output.text.contains("+-5"))
+    }
+
+    @Test
     fun `resting advice differs cleanly between phone-only and connected watch`() = runBlocking {
         val phoneOnly = engine.generateReflection(
             AdvisorInput(

@@ -257,7 +257,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private fun tryStartForeground(): Boolean {
         CalmAlertNotifier.ensureChannels(this)
         val ongoingNotification = NotificationCompat.Builder(this, CalmAlertNotifier.CHANNEL_MONITOR)
-            .setSmallIcon(R.drawable.pet_calm)
+            .setSmallIcon(R.drawable.pet_calm_mono)
             .setContentTitle(getString(R.string.notif_monitor_title))
             .setContentText(getString(R.string.notif_monitor_body))
             .setOngoing(true)
@@ -457,6 +457,14 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                             it.isCalibrating
                         )
                     }
+                    .distinctUntilChanged()
+                    .collectLatest {
+                        evalWakeup.trySend(Unit)
+                    }
+            }
+            launch {
+                repository.feelingContext.state
+                    .map { it.enabledSince != null }
                     .distinctUntilChanged()
                     .collectLatest {
                         evalWakeup.trySend(Unit)

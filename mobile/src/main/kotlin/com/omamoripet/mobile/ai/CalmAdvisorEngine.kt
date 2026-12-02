@@ -94,8 +94,10 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
         val bpm = input.currentBpm
         val delta = bpm?.minus(input.restingBaselineBpm)
         return when (input.omamoriState) {
-            OmamoriState.ELEVATED_AT_REST ->
-                "Still at ${bpm ?: "--"} bpm (+${delta ?: 0}). Drop your shoulders and lengthen each exhale."
+            OmamoriState.ELEVATED_AT_REST -> {
+                val deltaStr = delta?.let { if (it >= 0) "+$it" else "$it" } ?: "--"
+                "Still at ${bpm ?: "--"} bpm ($deltaStr). Drop your shoulders and lengthen each exhale."
+            }
             OmamoriState.BREATHING ->
                 "Drop your shoulders and lengthen each exhale."
             OmamoriState.CALM -> when {

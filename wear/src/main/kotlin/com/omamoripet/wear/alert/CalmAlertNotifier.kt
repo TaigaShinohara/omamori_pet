@@ -80,7 +80,7 @@ object CalmAlertNotifier {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERT)
-            .setSmallIcon(R.drawable.pet_elevated)
+            .setSmallIcon(R.drawable.pet_elevated_mono)
             .setContentTitle(context.getString(R.string.notif_alert_title))
             .setContentText(context.getString(R.string.notif_alert_body, currentBpm, deltaBpm))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -88,12 +88,12 @@ object CalmAlertNotifier {
             .setContentIntent(breathePending)
             .setAutoCancel(true)
             .addAction(
-                R.drawable.pet_breathing,
+                R.drawable.pet_breathing_mono,
                 context.getString(R.string.action_breathe_1m),
                 breathePending
             )
             .addAction(
-                R.drawable.pet_calm,
+                R.drawable.pet_calm_mono,
                 context.getString(R.string.action_snooze_1h),
                 snoozePending
             )
@@ -128,13 +128,13 @@ class AlertActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_SNOOZE_1H) {
             val app = context.applicationContext as? OmamoriWearApplication ?: return
-            app.repository.snoozeAlertsForMinutes(60)
             NotificationManagerCompat.from(context).cancel(CalmAlertNotifier.NOTIF_ID_ALERT)
-            val snap = app.repository.uiState.value.snapshot
-            if (!snap.isSimulated) {
-                val pendingResult = goAsync()
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    try {
+            val pendingResult = goAsync()
+            app.applicationScope.launch {
+                try {
+                    app.repository.snoozeAlertsForMinutesAndAwait(60)
+                    val snap = app.repository.uiState.value.snapshot
+                    if (!snap.isSimulated) {
                         app.syncClient.sendCalmEvent(
                             com.omamoripet.shared.model.CalmEventRecord(
                                 id = java.util.UUID.randomUUID().toString(),
@@ -145,9 +145,9 @@ class AlertActionReceiver : BroadcastReceiver() {
                                 actionTaken = com.omamoripet.shared.model.CalmEventAction.SNOOZED
                             )
                         )
-                    } finally {
-                        pendingResult.finish()
                     }
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }
