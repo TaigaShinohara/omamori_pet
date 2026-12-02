@@ -1,5 +1,7 @@
 package com.omamoripet.mobile.data
 
+import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.health.RestingHeartRateBaseline
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -93,5 +95,102 @@ class MobileWatchStateTest {
                 isSimulated = true
             ).petVisualState
         )
+    }
+
+    @Test
+    fun `health connect refresh preserves phone demo baseline and color while updating HC metadata`() {
+        val demo = MobileUiState(
+            demoMode = MobileDemoMode.DEMO_ELEVATED_AT_REST,
+            omamoriState = OmamoriState.ELEVATED_AT_REST,
+            currentHeartRateBpm = 94,
+            restingBaselineBpm = 64,
+            baselineSource = BaselineSource.DEFAULT_FALLBACK,
+            petHeartRateColor = PetHeartRateColor.PURPLE,
+            isSimulated = true
+        )
+
+        val updated = demo.withHealthConnectSnapshot(
+            availability = HealthConnectAvailability.AVAILABLE,
+            hasHealthConnectPermission = true,
+            feelingHealthPermissionsGranted = 3,
+            hasFeelingStepsPermission = true,
+            hasFeelingHeartPermission = true,
+            hasPeriodPermission = true,
+            baseline = RestingHeartRateBaseline(bpm = 78, measuredAtEpochMs = 123_456L),
+            fallbackWatchPayload = null
+        )
+
+        assertEquals(HealthConnectAvailability.AVAILABLE, updated.healthConnectAvailability)
+        assertTrue(updated.hasHealthConnectPermission)
+        assertEquals(3, updated.feelingHealthPermissionsGranted)
+        assertTrue(updated.hasFeelingStepsPermission)
+        assertTrue(updated.hasFeelingHeartPermission)
+        assertTrue(updated.hasPeriodPermission)
+        assertEquals(78, updated.healthConnectRestingBpm)
+        assertEquals(123_456L, updated.healthConnectMeasuredAtMs)
+        // Active demo state must not be overwritten
+        assertEquals(64, updated.restingBaselineBpm)
+        assertEquals(BaselineSource.DEFAULT_FALLBACK, updated.baselineSource)
+        assertEquals(PetHeartRateColor.PURPLE, updated.petHeartRateColor)
+    }
+
+    @Test
+    fun `health connect refresh preserves simulated watch state while updating HC cache`() {
+        val simulatedWatch = MobileUiState(
+            demoMode = MobileDemoMode.LIVE_WATCH,
+            omamoriState = OmamoriState.ELEVATED_AT_REST,
+            currentHeartRateBpm = 98,
+            restingBaselineBpm = 62,
+            baselineSource = BaselineSource.WATCH_LEARNED,
+            petHeartRateColor = PetHeartRateColor.RED,
+            isSimulated = true
+        )
+
+        val updated = simulatedWatch.withHealthConnectSnapshot(
+            availability = HealthConnectAvailability.AVAILABLE,
+            hasHealthConnectPermission = true,
+            feelingHealthPermissionsGranted = 1,
+            hasFeelingStepsPermission = true,
+            hasFeelingHeartPermission = false,
+            hasPeriodPermission = false,
+            baseline = RestingHeartRateBaseline(bpm = 75, measuredAtEpochMs = 999_000L),
+            fallbackWatchPayload = null
+        )
+
+        assertEquals(75, updated.healthConnectRestingBpm)
+        assertEquals(999_000L, updated.healthConnectMeasuredAtMs)
+        assertEquals(62, updated.restingBaselineBpm)
+        assertEquals(BaselineSource.WATCH_LEARNED, updated.baselineSource)
+        assertEquals(PetHeartRateColor.RED, updated.petHeartRateColor)
+    }
+
+    @Test
+    fun `health connect refresh updates live non-simulated baseline and recalculates color`() {
+        val live = MobileUiState(
+            demoMode = MobileDemoMode.LIVE_WATCH,
+            omamoriState = OmamoriState.ELEVATED_AT_REST,
+            currentHeartRateBpm = 90,
+            restingBaselineBpm = 65,
+            baselineSource = BaselineSource.WATCH_LEARNED,
+            petHeartRateColor = PetHeartRateColor.RED,
+            isSimulated = false
+        )
+
+        val updated = live.withHealthConnectSnapshot(
+            availability = HealthConnectAvailability.AVAILABLE,
+            hasHealthConnectPermission = true,
+            feelingHealthPermissionsGranted = 0,
+            hasFeelingStepsPermission = false,
+            hasFeelingHeartPermission = false,
+            hasPeriodPermission = false,
+            baseline = RestingHeartRateBaseline(bpm = 85, measuredAtEpochMs = 500_000L),
+            fallbackWatchPayload = null
+        )
+
+        assertEquals(85, updated.healthConnectRestingBpm)
+        assertEquals(500_000L, updated.healthConnectMeasuredAtMs)
+        assertEquals(85, updated.restingBaselineBpm)
+        assertEquals(BaselineSource.HEALTH_CONNECT, updated.baselineSource)
+        assertNull(updated.petHeartRateColor)
     }
 }

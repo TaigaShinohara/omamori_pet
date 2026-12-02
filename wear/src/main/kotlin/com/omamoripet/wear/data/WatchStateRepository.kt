@@ -500,6 +500,12 @@ class WatchStateRepository(
         updatePreferences(before, before.copy(snoozedUntilEpochMs = nowEpochMs + minutes * 60_000L))
     }
 
+    suspend fun snoozeAlertsForMinutesAndAwait(minutes: Int, nowEpochMs: Long = System.currentTimeMillis()) {
+        awaitInitialized()
+        val before = _uiState.value.preferences
+        preferenceSync.edit(before, before.copy(snoozedUntilEpochMs = nowEpochMs + minutes * 60_000L))
+    }
+
     private fun applyAlertPreferences(preferences: AlertPreferences) {
         val hour = LocalTime.now().hour
         var updatedSnap: BiometricSnapshot? = null

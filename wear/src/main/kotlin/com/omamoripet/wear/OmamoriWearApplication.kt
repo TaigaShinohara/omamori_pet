@@ -3,7 +3,9 @@ package com.omamoripet.wear
 import android.app.Application
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.FEELING_MINUTE_MS
+import com.omamoripet.wear.breathing.HapticBreathingController
 import com.omamoripet.wear.data.WatchStateRepository
+import com.omamoripet.wear.data.forDisplay
 import com.omamoripet.wear.sync.WatchSyncClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +30,17 @@ class OmamoriWearApplication : Application() {
     val syncClient: WatchSyncClient by lazy { WatchSyncClient(applicationContext) }
     lateinit var repository: WatchStateRepository
         private set
+    val breathingController: HapticBreathingController by lazy {
+        HapticBreathingController(
+            context = applicationContext,
+            scope = applicationScope,
+            readCurrentBpm = { repository.uiState.value.forDisplay().snapshot.currentHeartRateBpm },
+            isSimulatedMode = { repository.uiState.value.snapshot.isSimulated },
+            isHapticsEnabled = { repository.uiState.value.preferences.breathingHapticsEnabled },
+            onActiveChanged = { active -> repository.setBreathingActive(active) },
+            onSessionCompleted = { record -> recordBreathingSession(record) }
+        )
+    }
 
     override fun onCreate() {
         super.onCreate()
