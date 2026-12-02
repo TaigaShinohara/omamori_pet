@@ -536,7 +536,7 @@
                     family="SYNC_TO_DEVICE"
                     size="20"
                     weight="NORMAL">
-                    <Template>%s/%s %s<Parameter expression="[MONTH]" /><Parameter expression="[DAY]" /><Parameter expression="[DAY_OF_WEEK_S]" /></Template>
+                    <Template>date_format<Parameter expression="[MONTH]" /><Parameter expression="[DAY]" /><Parameter expression="[DAY_OF_WEEK_S]" /></Template>
                 </Font>
             </Text>
             <Variant mode="AMBIENT" target="alpha" value="120" />
@@ -605,7 +605,9 @@
             <Complication type="EMPTY">
                 <PartText height="25" width="116" x="9" y="44">
                     <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFB4BCC4" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">heart_waiting</Font>
+                        <Font color="#FFB4BCC4" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
+                            <Template>%s<Parameter expression="heart_waiting" /></Template>
+                        </Font>
                     </Text>
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartText>

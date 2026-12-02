@@ -1,11 +1,13 @@
 package com.omamoripet.wear.sensor
 
 import android.Manifest
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -18,10 +20,10 @@ import android.os.Process
 import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
-import androidx.health.services.client.data.DataTypeAvailability
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.omamoripet.shared.domain.CalmStateEvaluator
@@ -116,12 +118,14 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     private lateinit var repository: WatchStateRepository
     private lateinit var syncClient: WatchSyncClient
-    private lateinit var sensorManager: SensorManager
+    private var sensorManager: SensorManager? = null
+    private var foregroundStarted = false
     private var sensorThread: HandlerThread? = null
     private var sensorHandler: Handler? = null
 
     private val stillnessTracker = MotionStillnessTracker(requiredStillMs = 180_000L, accelVarianceThreshold = 0.35)
     private val motionWindow = MotionSampleWindow()
+    private val bodyStateTracker = WatchBodyStateTracker()
 
     private val sensorStateLock = Any()
     private val heartRates = FreshHeartRateTracker()
@@ -137,11 +141,16 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private val alertElevationTracker = SustainedElevationTracker()
     private val petElevationTracker = SustainedElevationTracker()
     private var accelRegistered = false
+    private var offBodySensorRegistered = false
     private var currentAccelBatchLatencyUs = ACCEL_BATCH_LATENCY_INTERACTIVE_US
     private val heartMode = MutableStateFlow(HeartRateMode.STOPPED)
     private fun changeHeartRateMode(mode: HeartRateMode) {
         if (mode != heartMode.value) {
             heartRates.clear()
+            if (heartMode.value == HeartRateMode.SPOT && mode != HeartRateMode.SPOT) {
+                val prevOnBody = isWatchOnBody
+                applyBodyState(bodyStateTracker.clearMeasureAvailability(), prevOnBody)
+            }
             heartMode.value = mode
         }
     }
@@ -160,6 +169,35 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private var lastSyncedBpm: Int? = null
 
     private val monitor by lazy { HeartRateMonitor(this) }
+
+    private val offBodySensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            if (event.sensor.type != Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT) return
+            val rawValue = event.values.firstOrNull() ?: return
+            val onBody = rawValue != 0.0f
+            val eventElapsedMs = if (event.timestamp > 0L) {
+                event.timestamp / 1_000_000L
+            } else {
+                SystemClock.elapsedRealtime()
+            }
+            val prevOnBody = isWatchOnBody
+            val state = bodyStateTracker.onOffBodySensorChanged(onBody, eventElapsedMs)
+            applyBodyState(state, prevOnBody)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    private fun applyBodyState(state: WatchBodyState, prevOnBody: Boolean) {
+        isWatchOnBody = state.isOnBody
+        isExplicitlyOffBody = state.isExplicitlyOffBody
+        if (!state.isOnBody) {
+            heartRates.clear()
+        }
+        if (prevOnBody != state.isOnBody) {
+            evalWakeup.trySend(Unit)
+        }
+    }
 
     private val screenStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -180,15 +218,9 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         when (update) {
             is HeartUpdate.Samples -> onHeartSamples(update.data)
             is HeartUpdate.Status -> {
-                val availability = update.availability
                 val prevOnBody = isWatchOnBody
-                isExplicitlyOffBody = availability == DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY
-                isWatchOnBody = availability != DataTypeAvailability.UNAVAILABLE &&
-                    availability != DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY
-                if (!isWatchOnBody) heartRates.clear()
-                if (prevOnBody != isWatchOnBody) {
-                    evalWakeup.trySend(Unit)
-                }
+                val state = bodyStateTracker.onMeasureAvailabilityChanged(update.availability)
+                applyBodyState(state, prevOnBody)
             }
         }
     }
@@ -211,13 +243,38 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         }
         val bpm = point.value.toInt()
         if (bpm in 35..220) {
-            val wasOffBody = !isWatchOnBody
-            heartRates.record(bpm, point.timeDurationFromBoot.toMillis())
-            isWatchOnBody = true
-            isExplicitlyOffBody = false
-            if (wasOffBody) {
-                evalWakeup.trySend(Unit)
+            val sampleElapsedMs = point.timeDurationFromBoot.toMillis()
+            val nowElapsedMs = SystemClock.elapsedRealtime()
+            val prevOnBody = isWatchOnBody
+            val state = bodyStateTracker.onHeartRateSample(sampleElapsedMs, nowElapsedMs)
+            if (state.isOnBody) {
+                heartRates.record(bpm, sampleElapsedMs)
             }
+            applyBodyState(state, prevOnBody)
+        }
+    }
+
+    private fun tryStartForeground(): Boolean {
+        CalmAlertNotifier.ensureChannels(this)
+        val ongoingNotification = NotificationCompat.Builder(this, CalmAlertNotifier.CHANNEL_MONITOR)
+            .setSmallIcon(R.drawable.pet_calm)
+            .setContentTitle(getString(R.string.notif_monitor_title))
+            .setContentText(getString(R.string.notif_monitor_body))
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                CalmAlertNotifier.NOTIF_ID_MONITOR,
+                ongoingNotification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+            )
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: ForegroundServiceStartNotAllowedException) {
+            false
         }
     }
 
@@ -229,10 +286,11 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         sensorManager = getSystemService(SensorManager::class.java)
         isScreenInteractive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
 
-        if (!canStartHealthForegroundService(this)) {
+        if (!canStartHealthForegroundService(this) || !tryStartForeground()) {
             stopSelf()
             return
         }
+        foregroundStarted = true
 
         sensorThread = HandlerThread("OmamoriAccel", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
         sensorHandler = Handler(sensorThread!!.looper)
@@ -243,16 +301,6 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         }
         ContextCompat.registerReceiver(this, screenStateReceiver, screenFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         screenReceiverRegistered = true
-
-        CalmAlertNotifier.ensureChannels(this)
-        val ongoingNotification = NotificationCompat.Builder(this, CalmAlertNotifier.CHANNEL_MONITOR)
-            .setSmallIcon(R.drawable.pet_calm)
-            .setContentTitle(getString(R.string.notif_monitor_title))
-            .setContentText(getString(R.string.notif_monitor_body))
-            .setOngoing(true)
-            .setSilent(true)
-            .build()
-        startForeground(CalmAlertNotifier.NOTIF_ID_MONITOR, ongoingNotification)
 
         lifecycleScope.launch {
             heartMode.collectLatest { mode ->
@@ -269,26 +317,60 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (!foregroundStarted || !canStartHealthForegroundService(this)) {
+            if (foregroundStarted) {
+                runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+                foregroundStarted = false
+            }
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_START_CALIBRATION) {
             startOneMinuteCalibration()
             evalWakeup.trySend(Unit)
         }
-        if (repository.uiState.value.simulationScenario == SimulationScenario.LIVE_SENSORS) {
+        if (::repository.isInitialized && repository.uiState.value.simulationScenario == SimulationScenario.LIVE_SENSORS) {
             evalWakeup.trySend(Unit)
         }
         return START_STICKY
     }
 
+    private fun registerOffBodySensor() {
+        val manager = sensorManager ?: return
+        val offBodySensor = manager.getDefaultSensor(Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT) ?: return
+        val handler = sensorHandler ?: return
+        synchronized(sensorStateLock) {
+            if (offBodySensorRegistered) return
+            offBodySensorRegistered = manager.registerListener(
+                offBodySensorListener,
+                offBodySensor,
+                SensorManager.SENSOR_DELAY_NORMAL,
+                handler
+            )
+        }
+    }
+
+    private fun unregisterOffBodySensor() {
+        val manager = sensorManager ?: return
+        synchronized(sensorStateLock) {
+            if (offBodySensorRegistered) {
+                manager.unregisterListener(offBodySensorListener)
+                offBodySensorRegistered = false
+            }
+        }
+    }
+
     private fun registerAccelerometer(batchLatencyUs: Int) {
-        val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        val manager = sensorManager ?: return
+        val accel = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         val handler = sensorHandler ?: return
         synchronized(sensorStateLock) {
             if (accelRegistered && currentAccelBatchLatencyUs == batchLatencyUs) return
             if (accelRegistered) {
-                sensorManager.unregisterListener(this)
+                manager.unregisterListener(this)
                 accelRegistered = false
             }
-            accelRegistered = sensorManager.registerListener(
+            accelRegistered = manager.registerListener(
                 this,
                 accel,
                 SensorManager.SENSOR_DELAY_NORMAL,
@@ -302,9 +384,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     }
 
     private fun unregisterAccelerometer() {
+        val manager = sensorManager
         synchronized(sensorStateLock) {
             if (accelRegistered) {
-                sensorManager.unregisterListener(this)
+                manager?.unregisterListener(this)
                 accelRegistered = false
             }
         }
@@ -317,7 +400,11 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         alertElevationTracker.reset()
         petElevationTracker.reset()
         unregisterAccelerometer()
-        isExplicitlyOffBody = false
+        unregisterOffBodySensor()
+        val resetState = bodyStateTracker.reset()
+        isWatchOnBody = resetState.isOnBody
+        isExplicitlyOffBody = resetState.isExplicitlyOffBody
+        lastEvaluationElapsedMs = 0L
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -418,6 +505,16 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     }
 
     private suspend fun evaluateLiveTick(): Long {
+        if (!canStartHealthForegroundService(this)) {
+            unregisterSensors()
+            if (foregroundStarted) {
+                runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
+                foregroundStarted = false
+            }
+            stopSelf()
+            return EVAL_TICK_PAUSED_MS
+        }
+
         val currentState = repository.uiState.value
 
         val mode = heartRateMode(currentState)
@@ -437,13 +534,17 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         }
 
         changeHeartRateMode(mode)
+        registerOffBodySensor()
 
         val now = System.currentTimeMillis()
         val baseline = repository.resolveCurrentBaseline()
         val nowElapsed = SystemClock.elapsedRealtime()
 
-        if (nowElapsed - lastEvaluationElapsedMs > 2 * EVAL_TICK_IDLE_MS) {
+        val gapDecision = TickGapPolicy.evaluate(lastEvaluationElapsedMs, nowElapsed)
+        if (gapDecision.resetStillness) {
             stillnessTracker.reset()
+        }
+        if (gapDecision.resetElevation) {
             alertElevationTracker.reset()
             petElevationTracker.reset()
         }
@@ -454,6 +555,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             stillnessTracker.reset()
             alertElevationTracker.reset()
             petElevationTracker.reset()
+            lastEvaluationElapsedMs = 0L
             if (isExplicitlyOffBody) {
                 repository.feelingContext.movement(now, MotionState.OFF_BODY)
             }
@@ -496,7 +598,11 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         )
 
         val variance = computeAccelVariance(nowElapsed)
-        latestMotionState = stillnessTracker.recordSample(nowElapsed, variance)
+        if (variance == null && gapDecision.isDozeDelayedTick && accelRegistered) {
+            sensorManager?.flush(this)
+        } else {
+            latestMotionState = stillnessTracker.recordSample(nowElapsed, variance)
+        }
         when {
             isExplicitlyOffBody -> repository.feelingContext.movement(now, MotionState.OFF_BODY)
             variance != null && isWatchOnBody ->
@@ -657,6 +763,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     override fun onDestroy() {
         calibrationJob?.cancel()
+        foregroundStarted = false
         if (screenReceiverRegistered) {
             runCatching { unregisterReceiver(screenStateReceiver) }
             screenReceiverRegistered = false
@@ -665,8 +772,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         sensorThread?.quitSafely()
         sensorThread = null
         sensorHandler = null
-        (application as? OmamoriWearApplication)?.applicationScope?.launch {
-            repository.flushLearnedSamples()
+        if (::repository.isInitialized) {
+            (application as? OmamoriWearApplication)?.applicationScope?.launch {
+                repository.flushLearnedSamples()
+            }
         }
         super.onDestroy()
     }

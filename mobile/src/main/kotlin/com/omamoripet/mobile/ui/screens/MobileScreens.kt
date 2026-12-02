@@ -1821,7 +1821,7 @@ fun SettingsMobileScreen(
                             )
 
                             if (uiState.healthConnectAvailability == HealthConnectAvailability.AVAILABLE) {
-                                val hasFeelingHealthPermissions = uiState.feelingHealthPermissionsGranted == 3
+                                val openFeelingHealthSettings = uiState.shouldOpenFeelingHealthSettings
                                 ListItem(
                                     leadingContent = { Icon(painterResource(R.drawable.ic_history_rounded), contentDescription = null) },
                                     headlineContent = { Text(stringResource(R.string.feeling_health_settings_title)) },
@@ -1832,7 +1832,7 @@ fun SettingsMobileScreen(
                                     },
                                     trailingContent = {
                                         TextButton(
-                                            onClick = if (hasFeelingHealthPermissions) {
+                                            onClick = if (openFeelingHealthSettings) {
                                                 onOpenHealthConnectSettings
                                             } else {
                                                 onRequestFeelingHealth
@@ -1840,7 +1840,7 @@ fun SettingsMobileScreen(
                                         ) {
                                             Text(
                                                 stringResource(
-                                                    if (hasFeelingHealthPermissions) {
+                                                    if (openFeelingHealthSettings) {
                                                         R.string.hc_open_settings_btn
                                                     } else {
                                                         R.string.feeling_health_grant
@@ -1850,13 +1850,14 @@ fun SettingsMobileScreen(
                                         }
                                     }
                                 )
+                                val openPeriodSettings = uiState.shouldOpenPeriodSettings
                                 ListItem(
                                     leadingContent = { Icon(painterResource(R.drawable.ic_favorite_border_rounded), contentDescription = null) },
                                     headlineContent = { Text(stringResource(R.string.feeling_period_settings_title)) },
                                     supportingContent = { Text(stringResource(R.string.feeling_period_settings_summary)) },
                                     trailingContent = {
                                         TextButton(
-                                            onClick = if (uiState.hasPeriodPermission) {
+                                            onClick = if (openPeriodSettings) {
                                                 onOpenHealthConnectSettings
                                             } else {
                                                 onRequestFeelingPeriod
@@ -1864,7 +1865,7 @@ fun SettingsMobileScreen(
                                         ) {
                                             Text(
                                                 stringResource(
-                                                    if (uiState.hasPeriodPermission) {
+                                                    if (openPeriodSettings) {
                                                         R.string.hc_open_settings_btn
                                                     } else {
                                                         R.string.feeling_health_grant

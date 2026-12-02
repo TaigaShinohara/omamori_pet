@@ -94,6 +94,8 @@ data class MobileUiState(
     val hasFeelingHeartPermission: Boolean = false,
     val hasPeriodPermission: Boolean = false,
     val hcPermissionAttempted: Boolean = false,
+    val feelingHealthPermissionAttempted: Boolean = false,
+    val periodPermissionAttempted: Boolean = false,
     val hcDismissedOnHome: Boolean = false,
     val healthConnectRestingBpm: Int? = null,
     val healthConnectMeasuredAtMs: Long? = null,
@@ -122,6 +124,46 @@ data class MobileUiState(
             petHeartRateColor = petHeartRateColor,
             isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
         )
+
+    val shouldOpenFeelingHealthSettings: Boolean
+        get() = feelingHealthPermissionsGranted >= 3 || feelingHealthPermissionAttempted
+
+    val shouldOpenPeriodSettings: Boolean
+        get() = hasPeriodPermission || periodPermissionAttempted
+}
+
+internal data class HealthConnectPermissionAttempts(
+    val restingHeartRate: Boolean = false,
+    val feelingHealth: Boolean = false,
+    val period: Boolean = false
+)
+
+internal class HealthConnectPermissionAttemptStore(
+    private val dataStore: DataStore<Preferences>
+) {
+    companion object {
+        val HC_ATTEMPTED = booleanPreferencesKey("hc_permission_attempted")
+        val FEELING_HEALTH_ATTEMPTED = booleanPreferencesKey("feeling_health_permission_attempted")
+        val PERIOD_ATTEMPTED = booleanPreferencesKey("period_permission_attempted")
+
+        fun read(prefs: Preferences): HealthConnectPermissionAttempts = HealthConnectPermissionAttempts(
+            restingHeartRate = prefs[HC_ATTEMPTED] ?: false,
+            feelingHealth = prefs[FEELING_HEALTH_ATTEMPTED] ?: false,
+            period = prefs[PERIOD_ATTEMPTED] ?: false
+        )
+    }
+
+    suspend fun markRestingHeartRateAttempted() {
+        dataStore.edit { it[HC_ATTEMPTED] = true }
+    }
+
+    suspend fun markFeelingHealthAttempted() {
+        dataStore.edit { it[FEELING_HEALTH_ATTEMPTED] = true }
+    }
+
+    suspend fun markPeriodAttempted() {
+        dataStore.edit { it[PERIOD_ATTEMPTED] = true }
+    }
 }
 
 class MobileRepository(
@@ -135,7 +177,6 @@ class MobileRepository(
         val ALERT_PREFS = stringPreferencesKey("mobile_alert_prefs")
         val HC_RESTING_BPM = stringPreferencesKey("hc_resting_bpm")
         val HC_MEASURED_AT = stringPreferencesKey("hc_measured_at")
-        val HC_ATTEMPTED = booleanPreferencesKey("hc_permission_attempted")
         val HC_DISMISSED_HOME = booleanPreferencesKey("hc_dismissed_home")
         val WATCH_GUIDE_DISMISSED = booleanPreferencesKey("watch_guide_dismissed")
         val ONBOARDING_VERSION = intPreferencesKey("completed_onboarding_version")
@@ -160,6 +201,7 @@ class MobileRepository(
     @Volatile private var lastRealWatchPayload: WatchLivePayload? = null
     private var hasConnectedWearNode: Boolean = false
     private val historyStore = MobileHistoryStore(context.mobileDataStore)
+    private val permissionAttemptStore = HealthConnectPermissionAttemptStore(context.mobileDataStore)
     private val feelingHistory = FeelingHistoryStore(
         PreferenceDataStoreFactory.create(scope = scope) {
             File(context.noBackupFilesDir, "feelings.preferences_pb")
@@ -250,7 +292,7 @@ class MobileRepository(
             MeasurementFreshness.isFresh(savedHcTime, System.currentTimeMillis(), MeasurementFreshness.HEALTH_CONNECT_MAX_AGE_MS)
         }
         val hcTime = savedHcTime.takeIf { hcBpm != null }
-        val hcAttempted = prefs[Keys.HC_ATTEMPTED] ?: false
+        val permissionAttempts = HealthConnectPermissionAttemptStore.read(prefs)
         val hcDismissed = prefs[Keys.HC_DISMISSED_HOME] ?: false
         val watchGuideDismissed = prefs[Keys.WATCH_GUIDE_DISMISSED] ?: false
         val onboardingVersion = prefs[Keys.ONBOARDING_VERSION] ?: 0
@@ -266,7 +308,9 @@ class MobileRepository(
                 healthConnectMeasuredAtMs = hcTime,
                 restingBaselineBpm = hcBpm ?: state.restingBaselineBpm,
                 baselineSource = if (hcBpm != null) BaselineSource.HEALTH_CONNECT else state.baselineSource,
-                hcPermissionAttempted = hcAttempted,
+                hcPermissionAttempted = permissionAttempts.restingHeartRate,
+                feelingHealthPermissionAttempted = permissionAttempts.feelingHealth,
+                periodPermissionAttempted = permissionAttempts.period,
                 hcDismissedOnHome = hcDismissed,
                 watchGuideDismissedOnHome = watchGuideDismissed,
                 isOnboardingLoaded = true,
@@ -365,7 +409,21 @@ class MobileRepository(
     fun markHealthConnectPermissionAttempted() {
         _uiState.update { it.copy(hcPermissionAttempted = true) }
         scope.launch {
-            context.mobileDataStore.edit { it[Keys.HC_ATTEMPTED] = true }
+            permissionAttemptStore.markRestingHeartRateAttempted()
+        }
+    }
+
+    fun markFeelingHealthPermissionAttempted() {
+        _uiState.update { it.copy(feelingHealthPermissionAttempted = true) }
+        scope.launch {
+            permissionAttemptStore.markFeelingHealthAttempted()
+        }
+    }
+
+    fun markPeriodPermissionAttempted() {
+        _uiState.update { it.copy(periodPermissionAttempted = true) }
+        scope.launch {
+            permissionAttemptStore.markPeriodAttempted()
         }
     }
 
