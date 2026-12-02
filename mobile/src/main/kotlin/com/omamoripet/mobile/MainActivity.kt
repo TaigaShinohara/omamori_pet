@@ -172,6 +172,14 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
     val feelingHealthLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
     ) {
+        repository.markFeelingHealthPermissionAttempted()
+        repository.refreshRecentFeelingHealth(force = true)
+        scope.launch { repository.refreshHealthConnect() }
+    }
+    val feelingPeriodLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) {
+        repository.markPeriodPermissionAttempted()
         repository.refreshRecentFeelingHealth(force = true)
         scope.launch { repository.refreshHealthConnect() }
     }
@@ -435,7 +443,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                 feelingHealthLauncher.launch(repository.healthConnectManager.feelingPermissions)
                             },
                             onRequestFeelingPeriod = {
-                                feelingHealthLauncher.launch(repository.healthConnectManager.periodPermissions)
+                                feelingPeriodLauncher.launch(repository.healthConnectManager.periodPermissions)
                             },
                             onOpenHealthConnectSettings = { openHealthConnectSettings(context) },
                             onUpdateHealthConnect = { openHealthConnectUpdate(context) },
