@@ -35,8 +35,13 @@ data class WatchLivePayload(
     val isWatchOnBody: Boolean,
     val isSimulated: Boolean,
     val updatedAtEpochMs: Long,
-    val petHeartRateColor: PetHeartRateColor? = null
-)
+    val petHeartRateColor: PetHeartRateColor? = null,
+    /** watch が送った時刻。[updatedAtEpochMs] は計測時刻。古い watch は送らない。 */
+    val publishedAtEpochMs: Long? = null
+) {
+    /** watch が生きて状態を知らせた時刻。接続と状態の鮮度はこれで判定する。 */
+    val liveAtEpochMs: Long get() = publishedAtEpochMs ?: updatedAtEpochMs
+}
 
 /** Demo transitions have a publication time; live measurements retain their actual sample age. */
 fun BiometricSnapshot.toWatchLivePayload(
@@ -54,7 +59,8 @@ fun BiometricSnapshot.toWatchLivePayload(
     isWatchOnBody = isWatchOnBody,
     isSimulated = isSimulated,
     updatedAtEpochMs = if (isSimulated) publishedAtEpochMs else sampledAtEpochMs,
-    petHeartRateColor = petHeartRateColor
+    petHeartRateColor = petHeartRateColor,
+    publishedAtEpochMs = publishedAtEpochMs
 )
 
 @Serializable

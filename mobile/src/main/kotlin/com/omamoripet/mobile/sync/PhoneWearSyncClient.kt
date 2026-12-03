@@ -102,7 +102,7 @@ class PhoneWearSyncClient(private val context: Context) {
                                 val raw = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
                                 val payload = OmamoriJson.decodeOrNull<WatchLivePayload>(raw)
                                 if (payload != null &&
-                                    (latestWatchPayload == null || payload.updatedAtEpochMs > latestWatchPayload!!.updatedAtEpochMs)
+                                    (latestWatchPayload == null || payload.liveAtEpochMs > latestWatchPayload!!.liveAtEpochMs)
                                 ) {
                                     latestWatchPayload = payload
                                 }

@@ -109,6 +109,7 @@ data class MobileUiState(
     val calmEvents: List<CalmEventRecord> = emptyList(),
     val breathingSessions: List<BreathingSessionRecord> = emptyList(),
     val lastWatchSyncMs: Long? = null,
+    val watchHeartRateMeasuredAtMs: Long? = null,
     val isWatchConnected: Boolean = false,
     val isOnboardingLoaded: Boolean = false,
     val completedOnboardingVersion: Int = 0,
@@ -332,7 +333,7 @@ class MobileRepository(
         hasConnectedWearNode = wearSyncClient.hasConnectedWatch(hasFreshData)
         val currentSyncMs = _uiState.value.lastWatchSyncMs
         if (hasConnectedWearNode && latestWatchPayload != null &&
-            (currentSyncMs == null || latestWatchPayload.updatedAtEpochMs >= currentSyncMs)
+            (currentSyncMs == null || latestWatchPayload.liveAtEpochMs >= currentSyncMs)
         ) {
             applyWatchLivePayload(latestWatchPayload)
         }
@@ -344,8 +345,8 @@ class MobileRepository(
     }
 
     private fun isFreshWatchPayload(payload: WatchLivePayload?, nowMs: Long = System.currentTimeMillis()): Boolean =
-        payload != null && MeasurementFreshness.isFresh(
-            payload.updatedAtEpochMs, nowMs, MeasurementFreshness.WATCH_STATE_MAX_AGE_MS
+        payload != null && MeasurementFreshness.isFreshAcrossDevices(
+            payload.liveAtEpochMs, nowMs, MeasurementFreshness.WATCH_STATE_MAX_AGE_MS
         )
 
     private fun invalidateWatchData() {
@@ -487,6 +488,7 @@ class MobileRepository(
                             calmScore = 0,
                             isSimulated = false,
                             lastWatchSyncMs = null,
+                            watchHeartRateMeasuredAtMs = null,
                             isWatchConnected = hasConnectedWearNode
                         )
                     }
@@ -762,10 +764,12 @@ class MobileRepository(
 
     fun liveBpmAt(endpointMs: Long): Int? {
         val state = uiState.value
-        val measuredAt = state.lastWatchSyncMs ?: return null
+        val measuredAt = state.watchHeartRateMeasuredAtMs ?: return null
         return state.currentHeartRateBpm?.takeIf {
             !state.isSimulated && state.isWatchConnected &&
-                MeasurementFreshness.isFresh(measuredAt, endpointMs, MeasurementFreshness.HEART_RATE_MAX_AGE_MS)
+                MeasurementFreshness.isFreshAcrossDevices(
+                    measuredAt, endpointMs, MeasurementFreshness.HEART_RATE_MAX_AGE_MS, toleranceMs = 5_000L
+                )
         }
     }
 

@@ -193,6 +193,8 @@ class WatchStateRepository(
 
     private val sampleWriteMutex = Mutex()
     private val faceRefreshMutex = Mutex()
+    private val baselineApplyMutex = Mutex()
+    private var appliedPhoneBaseline: PhoneBaselinePayload? = null
     @Volatile
     private var samplesDirty = false
     @Volatile
@@ -261,12 +263,34 @@ class WatchStateRepository(
     init {
         scope.launch {
             awaitInitialized()
+            resyncFromPhone()
             preferenceSync.republish()
         }
     }
 
     suspend fun awaitInitialized() {
         initialLoadJob.join()
+    }
+
+    suspend fun resyncFromPhone() {
+        awaitInitialized()
+        try {
+            syncClient.readPreferenceSnapshots().forEach { preferenceSync.receive(it) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 次の起動か画面表示で読み直す。
+        }
+        try {
+            // 読み取りと反映を同じロックで行い、変更通知で届いた新しい値を古い値で戻さない
+            baselineApplyMutex.withLock {
+                syncClient.readPhoneBaseline()?.let { applyBaselineLocked(it) }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 同上。
+        }
     }
 
     suspend fun refreshPhoneFeelingFace() = faceRefreshMutex.withLock {
@@ -613,6 +637,11 @@ class WatchStateRepository(
 
     suspend fun applyPhoneBaselineAndAdvice(payload: PhoneBaselinePayload) {
         awaitInitialized()
+        baselineApplyMutex.withLock { applyBaselineLocked(payload) }
+    }
+
+    private suspend fun applyBaselineLocked(payload: PhoneBaselinePayload) {
+        if (payload == appliedPhoneBaseline) return
         val resolved = synchronized(baselineLock) {
             baselineLearner.updateHealthConnectBaseline(payload.healthConnectRestingBpm, payload.restingMeasuredAtEpochMs)
             baselineLearner.resolveBaseline()
@@ -654,6 +683,7 @@ class WatchStateRepository(
             val sourceLabel = payload.aiSourceLabel
             if (!sourceLabel.isNullOrBlank()) prefs[Keys.AI_SOURCE_LABEL] = sourceLabel
         }
+        appliedPhoneBaseline = payload
         val snap = updatedSnap
         val eval = updatedEval
         if (snap != null && eval != null) {

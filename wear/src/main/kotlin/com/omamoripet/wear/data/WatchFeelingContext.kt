@@ -18,6 +18,7 @@ import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FeelingMinute
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.sync.OmamoriJson
+import com.omamoripet.shared.sync.decodeStoredList
 import java.io.File
 import java.io.IOException
 import java.util.TreeMap
@@ -201,7 +202,7 @@ internal class WatchFeelingContext(
         val COMPLETED = stringSetPreferencesKey("completed_windows")
 
         fun readWindows(json: String?): List<FeelingContext> =
-            OmamoriJson.decodeOrNull<List<FeelingContext>>(json) ?: emptyList()
+            decodeStoredList<FeelingContext>(json).items
     }
 }
 

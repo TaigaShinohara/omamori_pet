@@ -48,6 +48,26 @@ class WatchLivePayloadTest {
     }
 
     @Test
+    fun `unchanged measurement time does not make a live watch stale`() {
+        val payload = snapshot.toWatchLivePayload(OmamoriState.RESTING, 0, 900_000L)
+        assertEquals(900_000L, payload.liveAtEpochMs)
+        assertTrue(MeasurementFreshness.isFreshAcrossDevices(payload.liveAtEpochMs, 900_100L,
+            MeasurementFreshness.WATCH_STATE_MAX_AGE_MS))
+        assertEquals(1_000L, payload.copy(publishedAtEpochMs = null).liveAtEpochMs)
+    }
+
+    @Test
+    fun `cross device freshness tolerates bounded clock skew only`() {
+        val max = MeasurementFreshness.WATCH_STATE_MAX_AGE_MS
+        val tolerance = MeasurementFreshness.DEVICE_CLOCK_TOLERANCE_MS
+        val now = 1_000_000L
+        assertTrue(MeasurementFreshness.isFreshAcrossDevices(now + tolerance, now, max))
+        assertFalse(MeasurementFreshness.isFreshAcrossDevices(now + tolerance + 1, now, max))
+        assertTrue(MeasurementFreshness.isFreshAcrossDevices(now - max - tolerance, now, max))
+        assertFalse(MeasurementFreshness.isFreshAcrossDevices(now - max - tolerance - 1, now, max))
+    }
+
+    @Test
     fun `watch state survives one screen-off heartbeat interval`() {
         // 画面オフ180秒 + 判定周期15秒 + サンプルの経過30秒
         assertTrue(MeasurementFreshness.isFresh(1_000L, 226_000L, MeasurementFreshness.WATCH_STATE_MAX_AGE_MS))
