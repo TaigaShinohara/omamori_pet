@@ -725,7 +725,11 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             stayActive -> EVAL_TICK_INTERACTIVE_MS
             // flush した加速度はすぐ届くので、従来どおりの間隔で取り込み直す
             awaitingAccelFlush -> EvaluationSchedule.MOTION_STEP_MS
-            else -> EvaluationSchedule.idleDelayMs(SystemClock.elapsedRealtime(), reading?.measuredAtElapsedMs)
+            else -> EvaluationSchedule.idleDelayMs(
+                SystemClock.elapsedRealtime(),
+                reading?.measuredAtElapsedMs,
+                lastUrgentPushMs + SYNC_HEARTBEAT_SCREEN_OFF_INTERVAL_MS - System.currentTimeMillis()
+            )
         }
     }
 

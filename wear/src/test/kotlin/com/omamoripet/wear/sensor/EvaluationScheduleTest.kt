@@ -22,9 +22,16 @@ class EvaluationScheduleTest {
 
     @Test
     fun idleDelayWakesWhenTheShownReadingGoesStale() {
-        assertEquals(60_000L, EvaluationSchedule.idleDelayMs(100_000L, null))
-        assertEquals(20_001L, EvaluationSchedule.idleDelayMs(100_000L, 90_000L))
-        assertEquals(1_000L, EvaluationSchedule.idleDelayMs(100_000L, 10_000L))
+        assertEquals(60_000L, EvaluationSchedule.idleDelayMs(100_000L, null, 180_000L))
+        assertEquals(20_001L, EvaluationSchedule.idleDelayMs(100_000L, 90_000L, 180_000L))
+        assertEquals(1_000L, EvaluationSchedule.idleDelayMs(100_000L, 10_000L, 180_000L))
+    }
+
+    @Test
+    fun idleDelayWakesForTheScreenOffHeartbeat() {
+        assertEquals(25_000L, EvaluationSchedule.idleDelayMs(100_000L, null, 25_000L))
+        assertEquals(15_000L, EvaluationSchedule.idleDelayMs(100_000L, null, -5_000L))
+        assertEquals(18_000L, EvaluationSchedule.idleDelayMs(100_000L, 90_000L, 18_000L))
     }
 
     @Test
