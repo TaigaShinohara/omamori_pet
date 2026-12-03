@@ -70,12 +70,18 @@ import kotlin.math.sqrt
 class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     companion object {
+        /**
+         * 静止判定のサンプリング周期（5Hz。SENSOR_DELAY_NORMAL と同じ値）。腕振りや歩行は 0.5〜3Hz のため、
+         * 1秒周期まで下げると周期が重なって分散がほぼ 0 になり、動いていても静止と判定し得る。画面オフでも変えない。
+         */
+        private const val ACCEL_SAMPLING_PERIOD_US = 200_000
+        /** 分散の計算に使う最新サンプル数（5Hz で約6秒分）。 */
+        private const val ACCEL_VARIANCE_SAMPLES = 30
         const val ACTION_START_CALIBRATION = "com.omamoripet.wear.ACTION_START_CALIBRATION"
         const val PERMISSION_READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
         private const val ACCEL_BATCH_LATENCY_INTERACTIVE_US = 4_000_000
         private const val ACCEL_BATCH_LATENCY_IDLE_US = 12_000_000
         private const val EVAL_TICK_INTERACTIVE_MS = 5_000L
-        private const val EVAL_TICK_IDLE_MS = 15_000L
         private const val EVAL_TICK_OFF_BODY_MS = 60_000L
         private const val EVAL_TICK_PAUSED_MS = 60_000L
         /** 静止時心拍の学習は1分に1件まで（60件で約1時間分になり、数分の緊張で基準が動かない）。 */
@@ -258,6 +264,9 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 }
             }
             applyBodyState(state, prevOnBody)
+            if (EvaluationSchedule.shouldWakeForSamples(heartMode.value, isScreenInteractive, state.isOnBody)) {
+                evalWakeup.trySend(Unit)
+            }
         }
     }
 
@@ -380,7 +389,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             accelRegistered = manager.registerListener(
                 this,
                 accel,
-                SensorManager.SENSOR_DELAY_NORMAL,
+                ACCEL_SAMPLING_PERIOD_US,
                 batchLatencyUs,
                 handler
             )
@@ -426,7 +435,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     private fun computeAccelVariance(nowElapsed: Long): Double? =
-        motionWindow.variance(nowElapsed, currentAccelBatchLatencyUs / 1_000L + 6_000L)
+        motionWindow.variance(nowElapsed, currentAccelBatchLatencyUs / 1_000L + 6_000L, ACCEL_VARIANCE_SAMPLES)
 
     private fun heartRateMode(state: WatchUiState): HeartRateMode {
         val visible = (application as OmamoriWearApplication).uiVisible.value
@@ -555,7 +564,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val baseline = repository.resolveCurrentBaseline()
         val nowElapsed = SystemClock.elapsedRealtime()
 
-        val gapDecision = TickGapPolicy.evaluate(lastEvaluationElapsedMs, nowElapsed)
+        val previousEvaluationElapsedMs = lastEvaluationElapsedMs
+        val gapDecision = TickGapPolicy.evaluate(previousEvaluationElapsedMs, nowElapsed)
         if (gapDecision.resetStillness) {
             stillnessTracker.reset()
         }
@@ -613,8 +623,16 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             if (initialActiveTracking) ACCEL_BATCH_LATENCY_INTERACTIVE_US else ACCEL_BATCH_LATENCY_IDLE_US
         )
 
+        // 画面オフで tick を間引いた分は、15秒ごとの静止判定を遡って行い、その間の動きを見落とさない
+        EvaluationSchedule.motionCatchUpPoints(previousEvaluationElapsedMs, nowElapsed).forEach { atElapsed ->
+            val pastVariance = computeAccelVariance(atElapsed) ?: return@forEach
+            latestMotionState = stillnessTracker.recordSample(atElapsed, pastVariance)
+            repository.feelingContext.movement(now - (nowElapsed - atElapsed), latestMotionState)
+        }
+
         val variance = computeAccelVariance(nowElapsed)
-        if (variance == null && gapDecision.isDozeDelayedTick && accelRegistered) {
+        val awaitingAccelFlush = variance == null && gapDecision.isDozeDelayedTick && accelRegistered
+        if (awaitingAccelFlush) {
             sensorManager?.flush(this)
         } else {
             latestMotionState = stillnessTracker.recordSample(nowElapsed, variance)
@@ -703,7 +721,16 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         registerAccelerometer(
             if (stayActive) ACCEL_BATCH_LATENCY_INTERACTIVE_US else ACCEL_BATCH_LATENCY_IDLE_US
         )
-        return if (stayActive) EVAL_TICK_INTERACTIVE_MS else EVAL_TICK_IDLE_MS
+        return when {
+            stayActive -> EVAL_TICK_INTERACTIVE_MS
+            // flush した加速度はすぐ届くので、従来どおりの間隔で取り込み直す
+            awaitingAccelFlush -> EvaluationSchedule.MOTION_STEP_MS
+            else -> EvaluationSchedule.idleDelayMs(
+                SystemClock.elapsedRealtime(),
+                reading?.measuredAtElapsedMs,
+                lastUrgentPushMs + SYNC_HEARTBEAT_SCREEN_OFF_INTERVAL_MS - System.currentTimeMillis()
+            )
+        }
     }
 
     private suspend fun pushLiveStateIfNeeded(
