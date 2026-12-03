@@ -1,0 +1,16 @@
+# 手書きの Baseline Profile。起動〜主画面と呼吸画面で使うアプリ側のコードを事前コンパイル対象にする。
+# Compose や Wear Compose はライブラリ同梱のプロファイルがビルド時に合流する。
+HSPLcom/omamoripet/wear/OmamoriWearApplication;->**(**)**
+Lcom/omamoripet/wear/OmamoriWearApplication;
+HSPLcom/omamoripet/wear/MainActivity**;->**(**)**
+Lcom/omamoripet/wear/MainActivity**;
+HSPLcom/omamoripet/wear/ui/**;->**(**)**
+Lcom/omamoripet/wear/ui/**;
+HSPLcom/omamoripet/wear/data/**;->**(**)**
+Lcom/omamoripet/wear/data/**;
+HSPLcom/omamoripet/wear/breathing/**;->**(**)**
+Lcom/omamoripet/wear/breathing/**;
+HSPLcom/omamoripet/shared/domain/**;->**(**)**
+Lcom/omamoripet/shared/domain/**;
+HSPLcom/omamoripet/shared/model/**;->**(**)**
+Lcom/omamoripet/shared/model/**;
