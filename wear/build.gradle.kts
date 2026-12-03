@@ -16,6 +16,11 @@ android {
         versionName = "1.0.0"
     }
 
+    androidResources {
+        // 対応言語以外のライブラリ翻訳を除いて resources.arsc を小さくする
+        localeFilters += listOf("en", "ja")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

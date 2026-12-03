@@ -2,7 +2,8 @@ package com.omamoripet.shared.domain
 
 object MeasurementFreshness {
     const val HEART_RATE_MAX_AGE_MS = 30_000L
-    const val WATCH_STATE_MAX_AGE_MS = 90_000L
+    /** watch の画面オフ中 heartbeat（180秒）に、判定周期と配送の遅れを見込んだ余裕を足した値。 */
+    const val WATCH_STATE_MAX_AGE_MS = 240_000L
     const val HEALTH_CONNECT_MAX_AGE_MS = 14 * 24 * 60 * 60_000L
 
     fun isFresh(timestampMs: Long?, nowMs: Long, maxAgeMs: Long): Boolean =

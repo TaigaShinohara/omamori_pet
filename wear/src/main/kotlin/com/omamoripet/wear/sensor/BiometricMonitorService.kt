@@ -91,6 +91,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         private const val SYNC_BPM_DELTA_INTERACTIVE = 2
         private const val SYNC_BPM_DELTA_SCREEN_OFF = 4
         private const val SYNC_HEARTBEAT_INTERVAL_MS = 60_000L
+        /** 画面オフ中の間隔。スマホ側の MeasurementFreshness.WATCH_STATE_MAX_AGE_MS より十分短くする。 */
+        private const val SYNC_HEARTBEAT_SCREEN_OFF_INTERVAL_MS = 180_000L
 
         fun heartRatePermission(): String =
             if (Build.VERSION.SDK_INT >= 36) PERMISSION_READ_HEART_RATE else Manifest.permission.BODY_SENSORS
@@ -744,7 +746,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val minBpmInterval = if (isScreenInteractive) SYNC_MIN_BPM_DELTA_INTERACTIVE_MS else SYNC_MIN_BPM_DELTA_SCREEN_OFF_MS
         val minBpmDelta = if (isScreenInteractive) SYNC_BPM_DELTA_INTERACTIVE else SYNC_BPM_DELTA_SCREEN_OFF
         val significantBpmChange = bpmDelta >= minBpmDelta && elapsed >= minBpmInterval
-        val heartbeatDue = snapshot.isWatchOnBody && now - lastUrgentPushMs >= SYNC_HEARTBEAT_INTERVAL_MS
+        val heartbeatInterval = if (isScreenInteractive) SYNC_HEARTBEAT_INTERVAL_MS else SYNC_HEARTBEAT_SCREEN_OFF_INTERVAL_MS
+        val heartbeatDue = snapshot.isWatchOnBody && now - lastUrgentPushMs >= heartbeatInterval
 
         if (forceUrgent || stateChanged || significantBpmChange || heartbeatDue) {
             val urgent = forceUrgent || stateChanged || heartbeatDue
