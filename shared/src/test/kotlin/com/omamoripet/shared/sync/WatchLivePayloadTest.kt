@@ -41,9 +41,15 @@ class WatchLivePayloadTest {
 
     @Test
     fun `publishing real data never makes an old heart rate fresh`() {
-        val payload = snapshot.toWatchLivePayload(OmamoriState.CALM, 80, 200_000L)
+        val payload = snapshot.toWatchLivePayload(OmamoriState.CALM, 80, 300_000L)
         assertEquals(1_000L, payload.updatedAtEpochMs)
-        assertFalse(MeasurementFreshness.isFresh(payload.updatedAtEpochMs, 200_001L,
+        assertFalse(MeasurementFreshness.isFresh(payload.updatedAtEpochMs, 300_001L,
             MeasurementFreshness.WATCH_STATE_MAX_AGE_MS))
+    }
+
+    @Test
+    fun `watch state survives one screen-off heartbeat interval`() {
+        // 画面オフ180秒 + 判定周期15秒 + サンプルの経過30秒
+        assertTrue(MeasurementFreshness.isFresh(1_000L, 226_000L, MeasurementFreshness.WATCH_STATE_MAX_AGE_MS))
     }
 }
