@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_RESUME) {
                         lifecycleScope.launch { repository.refreshPhoneFeelingFace() }
+                        lifecycleScope.launch { repository.resyncFromPhone() }
                         lifecycleScope.launch { repository.feelingContext.updateWindows() }
                         hasBackgroundPermission = BiometricMonitorService.hasBackgroundHeartRatePermission(this@MainActivity)
                         val sensorNow = checkRequiredPermissions()

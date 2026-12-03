@@ -43,6 +43,26 @@ class MobileWatchStateTest {
     }
 
     @Test
+    fun `publication time keeps the watch live without renewing an old heart rate`() {
+        val payload = WatchLivePayload(
+            currentHeartRateBpm = 100, restingBaselineBpm = 65, baselineSource = BaselineSource.WATCH_LEARNED,
+            motionState = MotionState.STILL_CONFIRMED, omamoriState = OmamoriState.ELEVATED_AT_REST,
+            calmScore = 30, isWatchOnBody = true, isSimulated = false,
+            updatedAtEpochMs = 1_000L, publishedAtEpochMs = 11_000L
+        )
+        val current = MobileUiState().withWatchMeasurements(payload)
+        assertEquals(11_000L, current.lastWatchSyncMs)
+        assertEquals(1_000L, current.watchHeartRateMeasuredAtMs)
+        assertEquals(100, current.currentHeartRateBpm)
+
+        val old = MobileUiState().withWatchMeasurements(payload.copy(publishedAtEpochMs = 900_000L))
+        assertEquals(900_000L, old.lastWatchSyncMs)
+        assertNull(old.currentHeartRateBpm)
+        assertNull(old.watchHeartRateMeasuredAtMs)
+        assertEquals(OmamoriState.RESTING, old.omamoriState)
+    }
+
+    @Test
     fun `disconnect and expiry remove all live measurements`() {
         for (state in listOf(OmamoriState.ELEVATED_AT_REST, OmamoriState.BREATHING)) {
             val expired = MobileUiState(

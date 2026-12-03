@@ -6,8 +6,20 @@ object MeasurementFreshness {
     const val WATCH_STATE_MAX_AGE_MS = 240_000L
     const val HEALTH_CONNECT_MAX_AGE_MS = 14 * 24 * 60 * 60_000L
 
+    /** watch と phone の時計のずれとして許す幅。 */
+    const val DEVICE_CLOCK_TOLERANCE_MS = 60_000L
+
     fun isFresh(timestampMs: Long?, nowMs: Long, maxAgeMs: Long): Boolean =
         timestampMs != null && timestampMs >= 0L && (nowMs - timestampMs) in 0L..maxAgeMs
+
+    /** [timestampMs] が相手の端末の時計で打たれた場合の鮮度。ずれは前後どちらにも許す。 */
+    fun isFreshAcrossDevices(
+        timestampMs: Long?,
+        nowMs: Long,
+        maxAgeMs: Long,
+        toleranceMs: Long = DEVICE_CLOCK_TOLERANCE_MS
+    ): Boolean = timestampMs != null && timestampMs >= 0L &&
+        (nowMs - timestampMs) in -toleranceMs..(maxAgeMs + toleranceMs)
 }
 
 data class HeartRateReading(val bpm: Int, val measuredAtElapsedMs: Long)

@@ -139,7 +139,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     private val sensorStateLock = Any()
     private val heartRates = FreshHeartRateTracker()
-    private val startedBootOffset = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+    private val bootClock = BootClockOffset(System::currentTimeMillis, SystemClock::elapsedRealtime)
     @Volatile
     private var isWatchOnBody: Boolean = true
     @Volatile
@@ -246,7 +246,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 val observedBpm = sample.value.toInt()
                 if (observedBpm in 35..220) {
                     repository.feelingContext.heartRate(
-                        startedBootOffset + sample.timeDurationFromBoot.toMillis(), observedBpm, wallNow
+                        bootClock.toEpochMs(sample.timeDurationFromBoot.toMillis()), observedBpm, wallNow
                     )
                 }
             }
@@ -511,9 +511,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val currentState = repository.uiState.value
         val snapshot = currentState.snapshot
         val evaluation = currentState.evaluation
-        if (postAlertIfEligible(snapshot, evaluation)) {
-            repository.markAlertSent(snapshot.sampledAtEpochMs)
-        }
+        // デモの通知は記録しない（本物の通知をクールダウンで止めないため）
+        postAlertIfEligible(snapshot, evaluation)
         pushLiveStateIfNeeded(
             snapshot = snapshot,
             evaluation = evaluation,
@@ -663,7 +662,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val effectiveMotion = if (isWatchOnBody) latestMotionState else MotionState.OFF_BODY
         val prevSnap = currentState.snapshot
         val sampledAtMs = if (reading != null) {
-            startedBootOffset + reading.measuredAtElapsedMs
+            bootClock.toEpochMs(reading.measuredAtElapsedMs)
         } else {
             val unchangedNoReading = prevSnap.currentHeartRateBpm == null &&
                 prevSnap.restingBaselineBpm == baseline.bpm &&

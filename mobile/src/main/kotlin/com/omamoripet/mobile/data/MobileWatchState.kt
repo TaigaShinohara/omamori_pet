@@ -3,6 +3,7 @@ package com.omamoripet.mobile.data
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.RestingHeartRateBaseline
 import com.omamoripet.shared.domain.CalmStateEvaluator
+import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -11,20 +12,25 @@ import com.omamoripet.shared.sync.WatchLivePayload
 
 internal fun MobileUiState.withWatchMeasurements(payload: WatchLivePayload): MobileUiState {
     val baselineBpm = healthConnectRestingBpm ?: payload.restingBaselineBpm
+    // 送信時点で古くなっていた心拍と、それに基づく状態は現在値として扱わない
+    val staleReading = !payload.isSimulated && payload.currentHeartRateBpm != null &&
+        payload.liveAtEpochMs - payload.updatedAtEpochMs > 2 * MeasurementFreshness.HEART_RATE_MAX_AGE_MS
+    val bpm = payload.currentHeartRateBpm.takeUnless { staleReading }
     return copy(
-        omamoriState = payload.omamoriState,
+        omamoriState = if (staleReading) OmamoriState.RESTING else payload.omamoriState,
         petHeartRateColor = payload.petHeartRateColor.takeIf {
-            (payload.omamoriState == OmamoriState.ELEVATED_AT_REST ||
+            !staleReading && (payload.omamoriState == OmamoriState.ELEVATED_AT_REST ||
                 payload.omamoriState == OmamoriState.BREATHING) &&
                 baselineBpm == payload.restingBaselineBpm
         },
-        currentHeartRateBpm = payload.currentHeartRateBpm,
+        currentHeartRateBpm = bpm,
         restingBaselineBpm = baselineBpm,
         baselineSource = if (healthConnectRestingBpm != null) BaselineSource.HEALTH_CONNECT else payload.baselineSource,
         motionState = payload.motionState,
-        calmScore = payload.calmScore,
+        calmScore = if (staleReading) 0 else payload.calmScore,
         isSimulated = payload.isSimulated,
-        lastWatchSyncMs = payload.updatedAtEpochMs,
+        lastWatchSyncMs = payload.liveAtEpochMs,
+        watchHeartRateMeasuredAtMs = payload.updatedAtEpochMs.takeIf { bpm != null },
         isWatchConnected = true
     )
 }
@@ -88,5 +94,6 @@ internal fun MobileUiState.withoutWatchMeasurements(): MobileUiState =
         motionState = MotionState.OFF_BODY,
         calmScore = 0,
         isSimulated = false,
-        lastWatchSyncMs = null
+        lastWatchSyncMs = null,
+        watchHeartRateMeasuredAtMs = null
     )

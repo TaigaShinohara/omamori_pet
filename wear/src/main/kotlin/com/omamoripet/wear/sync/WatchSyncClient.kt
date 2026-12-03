@@ -86,6 +86,24 @@ class WatchSyncClient(private val context: Context) {
 
     suspend fun hasPendingHistory(): Boolean = outboxStore.pending().isNotEmpty()
 
+    /** 変更通知を取りこぼしても追いつけるよう、保存済みの設定と基準値を読み直す。 */
+    suspend fun readPreferenceSnapshots(): List<PreferencesSyncPayload> =
+        readPayloads(DataLayerPaths.ALERT_PREFERENCES).mapNotNull { OmamoriJson.decodeOrNull<PreferencesSyncPayload>(it) }
+
+    suspend fun readPhoneBaseline(): PhoneBaselinePayload? =
+        readPayloads(DataLayerPaths.PHONE_BASELINE_AND_ADVICE)
+            .mapNotNull { OmamoriJson.decodeOrNull<PhoneBaselinePayload>(it) }
+            .maxByOrNull { it.updatedAtEpochMs }
+
+    private suspend fun readPayloads(path: String): List<String> {
+        val items = dataClient.getDataItems("wear://*$path".toUri(), DataClient.FILTER_LITERAL).await()
+        return try {
+            items.mapNotNull { DataMapItem.fromDataItem(it).dataMap.getString(DataLayerPaths.KEY_PAYLOAD) }
+        } finally {
+            items.release()
+        }
+    }
+
     suspend fun readPhoneFeelingFace(): FeelingFace? {
         val uri = "wear://*${DataLayerPaths.PHONE_FEELING_FACE}".toUri()
         val items = dataClient.getDataItems(uri, DataClient.FILTER_LITERAL).await()

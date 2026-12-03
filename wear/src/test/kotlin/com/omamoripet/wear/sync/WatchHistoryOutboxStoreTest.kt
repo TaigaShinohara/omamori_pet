@@ -1,6 +1,9 @@
 package com.omamoripet.wear.sync
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.omamoripet.shared.sync.HistoryOutbox
 import com.omamoripet.shared.sync.PendingHistoryItem
 import java.io.File
@@ -10,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.After
@@ -31,6 +35,19 @@ class WatchHistoryOutboxStoreTest {
     }
 
     @After fun closeStores() = runBlocking { jobs.forEach { it.cancelAndJoin() } }
+
+    @Test
+    fun `unreadable queue is set aside instead of being overwritten`() = runBlocking {
+        val job = SupervisorJob().also { jobs += it }
+        val dataStore = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) {
+            File(temporaryFolder.root, "broken.preferences_pb")
+        }
+        dataStore.edit { it[stringPreferencesKey("pending_history")] = "{broken" }
+        val store = WatchHistoryOutboxStore(dataStore)
+        store.enqueue(PendingHistoryItem("/omamori/calm_event/two", "record"))
+        assertEquals(1, store.pending().size)
+        assertEquals(setOf("{broken"), dataStore.data.first()[stringSetPreferencesKey("pending_history_unreadable")])
+    }
 
     @Test
     fun `failed publication survives process restart and is then drained`() = runBlocking {
