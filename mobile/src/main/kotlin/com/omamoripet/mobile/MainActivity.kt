@@ -79,9 +79,29 @@ import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.model.CURRENT_ONBOARDING_VERSION
+import com.omamoripet.shared.model.OnboardingAnswers
+import com.omamoripet.shared.model.PetVisualState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+private val TOP_LEVEL_HIDDEN_ROUTES = setOf("breathing", "feeling/{id}")
+
+private data class OnboardingGateState(
+    val isOnboardingLoaded: Boolean,
+    val completedOnboardingVersion: Int,
+    val onboardingAnswers: OnboardingAnswers,
+    val breathingHapticsEnabled: Boolean
+)
+
+private data class BreathingRouteState(
+    val hapticsEnabled: Boolean,
+    val isFirstBreathing: Boolean,
+    val simulated: Boolean,
+    val visualState: PetVisualState
+)
 
 private enum class TopDestination(
     val route: String,
@@ -130,7 +150,28 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepository) {
-    val uiState by repository.uiState.collectAsStateWithLifecycle()
+    val initialGate = remember(repository) {
+        val s = repository.uiState.value
+        OnboardingGateState(
+            isOnboardingLoaded = s.isOnboardingLoaded,
+            completedOnboardingVersion = s.completedOnboardingVersion,
+            onboardingAnswers = s.onboardingAnswers,
+            breathingHapticsEnabled = s.preferences.breathingHapticsEnabled
+        )
+    }
+    val gateFlow = remember(repository) {
+        repository.uiState
+            .map { s ->
+                OnboardingGateState(
+                    isOnboardingLoaded = s.isOnboardingLoaded,
+                    completedOnboardingVersion = s.completedOnboardingVersion,
+                    onboardingAnswers = s.onboardingAnswers,
+                    breathingHapticsEnabled = s.preferences.breathingHapticsEnabled
+                )
+            }
+            .distinctUntilChanged()
+    }
+    val gateState by gateFlow.collectAsStateWithLifecycle(initialValue = initialGate)
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -184,7 +225,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
         scope.launch { repository.refreshHealthConnect() }
     }
 
-    if (!uiState.isOnboardingLoaded) {
+    if (!gateState.isOnboardingLoaded) {
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxSize()
@@ -192,11 +233,11 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
         return
     }
 
-    val showOnboarding = forceShowOnboarding || uiState.completedOnboardingVersion < CURRENT_ONBOARDING_VERSION
+    val showOnboarding = forceShowOnboarding || gateState.completedOnboardingVersion < CURRENT_ONBOARDING_VERSION
     if (showOnboarding) {
-        val initialOnboardingAnswers = remember(forceShowOnboarding, uiState.onboardingAnswers, uiState.preferences.breathingHapticsEnabled) {
-            uiState.onboardingAnswers.copy(
-                hapticChoice = if (uiState.preferences.breathingHapticsEnabled) {
+        val initialOnboardingAnswers = remember(forceShowOnboarding, gateState.onboardingAnswers, gateState.breathingHapticsEnabled) {
+            gateState.onboardingAnswers.copy(
+                hapticChoice = if (gateState.breathingHapticsEnabled) {
                     com.omamoripet.shared.model.OnboardingHapticChoice.WITH_HAPTICS
                 } else {
                     com.omamoripet.shared.model.OnboardingHapticChoice.VISUAL_ONLY
@@ -234,7 +275,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val showTopLevelNav = currentDestination?.route !in setOf("breathing", "feeling/{id}")
+    val showTopLevelNav = currentDestination?.route !in TOP_LEVEL_HIDDEN_ROUTES
 
     LaunchedEffect(pendingOpenBreathing) {
         if (pendingOpenBreathing) {
@@ -371,6 +412,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                     modifier = Modifier.weight(1f)
                 ) {
                     composable(TopDestination.NOW.route) {
+                        val uiState by repository.uiState.collectAsStateWithLifecycle()
                         val notConnectedMsg = stringResource(R.string.snackbar_watch_not_connected)
                         val openPhoneAction = stringResource(R.string.snackbar_watch_open_phone)
                         HomeMobileScreen(
@@ -404,6 +446,16 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         )
                     }
                     composable(TopDestination.HISTORY.route) {
+                        val historyFlow = remember(repository) {
+                            repository.uiState.distinctUntilChanged { old, new ->
+                                old.breathingSessions == new.breathingSessions &&
+                                    old.calmEvents == new.calmEvents &&
+                                    old.feelingRecords == new.feelingRecords
+                            }
+                        }
+                        val uiState by historyFlow.collectAsStateWithLifecycle(
+                            initialValue = repository.uiState.value
+                        )
                         HistoryMobileScreen(
                             uiState = uiState,
                             onTryBreathing = { navController.navigate("breathing") },
@@ -412,6 +464,17 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                     }
                     composable("feeling/{id}") { entry ->
                         val recordId = entry.arguments?.getString("id")
+                        val detailFlow = remember(repository) {
+                            repository.uiState.distinctUntilChanged { old, new ->
+                                old.feelingRecords == new.feelingRecords &&
+                                    old.breathingSessions == new.breathingSessions &&
+                                    old.hasFeelingStepsPermission == new.hasFeelingStepsPermission &&
+                                    old.hasFeelingHeartPermission == new.hasFeelingHeartPermission
+                            }
+                        }
+                        val uiState by detailFlow.collectAsStateWithLifecycle(
+                            initialValue = repository.uiState.value
+                        )
                         val record = uiState.feelingRecords.firstOrNull { it.id == recordId }
                         LaunchedEffect(entry, uiState.hasFeelingStepsPermission, uiState.hasFeelingHeartPermission) {
                             if (recordId != null) {
@@ -433,6 +496,29 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         )
                     }
                     composable(TopDestination.SETTINGS.route) {
+                        val settingsFlow = remember(repository) {
+                            repository.uiState.distinctUntilChanged { old, new ->
+                                old.preferences == new.preferences &&
+                                    old.healthConnectAvailability == new.healthConnectAvailability &&
+                                    old.hasHealthConnectPermission == new.hasHealthConnectPermission &&
+                                    old.feelingHealthPermissionsGranted == new.feelingHealthPermissionsGranted &&
+                                    old.hasPeriodPermission == new.hasPeriodPermission &&
+                                    old.hcPermissionAttempted == new.hcPermissionAttempted &&
+                                    old.feelingHealthPermissionAttempted == new.feelingHealthPermissionAttempted &&
+                                    old.periodPermissionAttempted == new.periodPermissionAttempted &&
+                                    old.healthConnectRestingBpm == new.healthConnectRestingBpm &&
+                                    old.aiBackendStatus == new.aiBackendStatus &&
+                                    old.isAiPreparing == new.isAiPreparing &&
+                                    old.aiPrepareFailed == new.aiPrepareFailed &&
+                                    old.demoMode == new.demoMode &&
+                                    old.isSimulated == new.isSimulated &&
+                                    old.breathingSessions == new.breathingSessions &&
+                                    old.calmEvents == new.calmEvents
+                            }
+                        }
+                        val uiState by settingsFlow.collectAsStateWithLifecycle(
+                            initialValue = repository.uiState.value
+                        )
                         SettingsMobileScreen(
                             uiState = uiState,
                             onUpdatePreferences = { repository.updatePreferences(uiState.preferences, it) },
@@ -464,14 +550,38 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         popEnterTransition = { topEnter },
                         popExitTransition = { modalExit }
                     ) {
+                        val initialBreathing = remember(repository) {
+                            val s = repository.uiState.value
+                            BreathingRouteState(
+                                hapticsEnabled = s.preferences.breathingHapticsEnabled,
+                                isFirstBreathing = !s.hasCompletedFirstBreathing,
+                                simulated = s.isSimulated,
+                                visualState = s.petVisualState
+                            )
+                        }
+                        val breathingFlow = remember(repository) {
+                            repository.uiState
+                                .map { s ->
+                                    BreathingRouteState(
+                                        hapticsEnabled = s.preferences.breathingHapticsEnabled,
+                                        isFirstBreathing = !s.hasCompletedFirstBreathing,
+                                        simulated = s.isSimulated,
+                                        visualState = s.petVisualState
+                                    )
+                                }
+                                .distinctUntilChanged()
+                        }
+                        val breathingState by breathingFlow.collectAsStateWithLifecycle(
+                            initialValue = initialBreathing
+                        )
                         BreathingMobileScreen(
-                            hapticsEnabled = uiState.preferences.breathingHapticsEnabled,
-                            isFirstBreathing = !uiState.hasCompletedFirstBreathing,
+                            hapticsEnabled = breathingState.hapticsEnabled,
+                            isFirstBreathing = breathingState.isFirstBreathing,
                             onBack = { navController.popBackStack() },
                             onCompleted = repository::addLocalBreathingCompletion,
                             readBpmAt = repository::liveBpmAt,
-                            simulated = uiState.isSimulated,
-                            visualState = uiState.petVisualState
+                            simulated = breathingState.simulated,
+                            visualState = breathingState.visualState
                         )
                     }
                 }

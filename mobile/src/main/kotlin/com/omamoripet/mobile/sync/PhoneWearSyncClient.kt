@@ -178,28 +178,29 @@ class PhoneWearSyncClient(private val context: Context) {
 }
 
 class PhoneWearSyncListenerService : WearableListenerService() {
+    private val syncClient by lazy { PhoneWearSyncClient(applicationContext) }
 
     override fun onDataChanged(dataEvents: DataEventBuffer) = runBlocking {
         val repo = (application as OmamoriMobileApplication).repository
         repo.awaitInitialized()
-        val syncClient = PhoneWearSyncClient(applicationContext)
         dataEvents.forEach { event ->
             if (event.type != DataEvent.TYPE_CHANGED) return@forEach
             try {
                 val path = event.dataItem.uri.path ?: return@forEach
-                val raw = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
-                syncClient.receiveHistory(event.dataItem, repo::recordBreathingSession, repo::recordCalmEvent)
                 when (path) {
                     DataLayerPaths.WATCH_LIVE_STATE -> {
+                        val raw = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
                         OmamoriJson.decodeOrNull<WatchLivePayload>(raw)?.let {
                             repo.applyWatchLivePayload(it)
                         }
                     }
                     DataLayerPaths.ALERT_PREFERENCES -> {
+                        val raw = DataMapItem.fromDataItem(event.dataItem).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
                         OmamoriJson.decodeOrNull<PreferencesSyncPayload>(raw)?.let {
                             repo.receivePreferences(it)
                         }
                     }
+                    else -> syncClient.receiveHistory(event.dataItem, repo::recordBreathingSession, repo::recordCalmEvent)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

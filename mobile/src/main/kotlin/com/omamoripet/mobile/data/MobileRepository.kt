@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -265,9 +266,11 @@ class MobileRepository(
         scope.launch { syncCurrentFeelingFace() }
         scope.launch {
             awaitInitialized()
-            preferenceSync.republish()
-            refreshWatchConnection()
-            refreshHealthConnect()
+            coroutineScope {
+                launch { preferenceSync.republish() }
+                launch { refreshWatchConnection() }
+                launch { refreshHealthConnect() }
+            }
             refreshAiAdvice()
         }
     }

@@ -21,62 +21,85 @@ import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 private const val COMPARISON_DAYS = 14
+private const val COMPARISON_CONCURRENCY = 4
 
 internal suspend fun HealthConnectClient.collectFeelingHealth(
     recordedAt: ZonedDateTime,
     granted: Set<String>,
     pendingActivity: PendingFeelingActivity?
-): FeelingHealth? {
+): FeelingHealth? = coroutineScope {
     val anchor = recordedAt.toInstant()
     val comparisonTimes = (1L..COMPARISON_DAYS.toLong()).map(recordedAt::minusDays)
     val canReadSteps = HealthPermission.getReadPermission(StepsRecord::class) in granted
     val canReadHeart = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
-    val canReadSleep = HealthPermission.getReadPermission(SleepSessionRecord::class) in granted
-    val canReadPeriod = HealthPermission.getReadPermission(MenstruationPeriodRecord::class) in granted
+    val canReadSleep = pendingActivity == null && HealthPermission.getReadPermission(SleepSessionRecord::class) in granted
+    val canReadPeriod = pendingActivity == null && HealthPermission.getReadPermission(MenstruationPeriodRecord::class) in granted
 
-    val current = readActivityWindow(anchor, canReadSteps, canReadHeart)
+    val readStepsNow = canReadSteps && (pendingActivity == null || pendingActivity.steps)
+    val readHeartNow = canReadHeart && (pendingActivity == null || pendingActivity.heart)
+
+    val current = readActivityWindow(anchor, readStepsNow, readHeartNow)
     if (pendingActivity != null) {
         val stepsArrived = pendingActivity.steps && current.steps5 != null
         val heartArrived = pendingActivity.heart && current.heart5 != null
-        if (!stepsArrived && !heartArrived) return null
+        if (!stepsArrived && !heartArrived) return@coroutineScope null
     }
 
-    val previous = if (current == ActivityWindow()) emptyList() else comparisonTimes.map {
-        readActivityWindow(it.toInstant(), canReadSteps, canReadHeart)
-    }
-    val sleep = if (canReadSleep) optionalHealthRead {
-        val sessions = readAll(
-            SleepSessionRecord::class,
-            comparisonTimes.last().toLocalDate().minusDays(1).atStartOfDay(recordedAt.zone).toInstant(),
-            anchor
-        )
-        val intervals = sessions.map { SleepInterval(it.startTime, it.endTime) }
-        previousNight(intervals, recordedAt)?.let { night ->
-            FeelingSleep(
-                duration = compareFeelingValue(
-                    night.minutes, comparisonTimes.mapNotNull { previousNight(intervals, it)?.minutes }
-                )!!,
-                wokeAtEpochMs = night.end.toEpochMilli()
+    val needPrevSteps = readStepsNow && (current.steps5 != null || current.steps30 != null)
+    val needPrevHeart = readHeartNow && (current.heart5 != null || current.heart30 != null)
+
+    val sleepDeferred = if (canReadSleep) async {
+        optionalHealthRead {
+            val sessions = readAll(
+                SleepSessionRecord::class,
+                comparisonTimes.last().toLocalDate().minusDays(1).atStartOfDay(recordedAt.zone).toInstant(),
+                anchor
             )
+            val intervals = sessions.map { SleepInterval(it.startTime, it.endTime) }
+            previousNight(intervals, recordedAt)?.let { night ->
+                FeelingSleep(
+                    duration = compareFeelingValue(
+                        night.minutes, comparisonTimes.mapNotNull { previousNight(intervals, it)?.minutes }
+                    )!!,
+                    wokeAtEpochMs = night.end.toEpochMilli()
+                )
+            }
         }
     } else null
-    val periodDay = if (canReadPeriod) optionalHealthRead {
-        readAll(MenstruationPeriodRecord::class, anchor.minus(30, ChronoUnit.DAYS), anchor)
-            .map { it.startTime }
-            .filter { !it.isAfter(anchor) }
-            .maxOrNull()
-            ?.let { start ->
-                ChronoUnit.DAYS.between(
-                    start.atZone(recordedAt.zone).toLocalDate(), recordedAt.toLocalDate()
-                ).toInt() + 1
-            }
+
+    val periodDeferred = if (canReadPeriod) async {
+        optionalHealthRead {
+            readAll(MenstruationPeriodRecord::class, anchor.minus(30, ChronoUnit.DAYS), anchor)
+                .map { it.startTime }
+                .filter { !it.isAfter(anchor) }
+                .maxOrNull()
+                ?.let { start ->
+                    ChronoUnit.DAYS.between(
+                        start.atZone(recordedAt.zone).toLocalDate(), recordedAt.toLocalDate()
+                    ).toInt() + 1
+                }
+        }
     } else null
-    return FeelingHealth(
-        sleep = sleep,
+
+    val previous = if (!needPrevSteps && !needPrevHeart) {
+        emptyList()
+    } else {
+        comparisonTimes.chunked(COMPARISON_CONCURRENCY).flatMap { batch ->
+            batch.map { day ->
+                async { readActivityWindow(day.toInstant(), needPrevSteps, needPrevHeart) }
+            }.awaitAll()
+        }
+    }
+
+    FeelingHealth(
+        sleep = sleepDeferred?.await(),
         steps5 = compareFeelingValue(current.steps5, previous.mapNotNull { it.steps5 }),
         steps30 = compareFeelingValue(current.steps30, previous.mapNotNull { it.steps30 }),
         heart5 = compareFeelingValue(
@@ -85,7 +108,7 @@ internal suspend fun HealthConnectClient.collectFeelingHealth(
         heart30 = compareFeelingValue(
             current.heart30?.average, previous.mapNotNull { it.heart30?.average }, current.heart30?.samples
         ),
-        periodDay = periodDay
+        periodDay = periodDeferred?.await()
     ).takeUnless { it == FeelingHealth() }
 }
 

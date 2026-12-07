@@ -137,7 +137,7 @@ object CalmStateEvaluator {
         return AlertSuppressionReason.NONE
     }
 
-    internal fun isWithinQuietHours(hour: Int, startHour: Int, endHour: Int): Boolean {
+    fun isWithinQuietHours(hour: Int, startHour: Int, endHour: Int): Boolean {
         val normalized = ((hour % 24) + 24) % 24
         return if (startHour == endHour) {
             false

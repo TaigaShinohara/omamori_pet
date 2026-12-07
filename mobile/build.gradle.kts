@@ -18,6 +18,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    androidResources {
+        // 対応言語以外のライブラリ翻訳を除いて resources.arsc を小さくする
+        localeFilters += listOf("en", "ja")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -58,6 +63,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.profileinstaller)
 
     // Material 3 Compose
     implementation(platform(libs.androidx.compose.bom))

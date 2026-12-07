@@ -1,0 +1,648 @@
+package com.omamoripet.mobile.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.R
+import com.omamoripet.mobile.ai.AiBackendStatus
+import com.omamoripet.mobile.data.MobileDemoMode
+import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
+import com.omamoripet.shared.model.AlertPreferences
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsMobileScreen(
+    uiState: MobileUiState,
+    onUpdatePreferences: (AlertPreferences) -> Unit,
+    onRequestHealthConnect: () -> Unit,
+    onRequestFeelingHealth: () -> Unit,
+    onRequestFeelingPeriod: () -> Unit,
+    onOpenHealthConnectSettings: () -> Unit,
+    onUpdateHealthConnect: () -> Unit,
+    onPrepareGeminiNano: () -> Unit,
+    onOpenPrivacyRationale: () -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onResetOnboardingAnswers: () -> Unit,
+    onSelectDemoMode: (MobileDemoMode) -> Unit,
+    onClearDemoHistory: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val prefs = uiState.preferences
+    val hasDemoRecords = uiState.breathingSessions.any { it.isSimulated } || uiState.calmEvents.any { it.isSimulated }
+    val haptic = LocalHapticFeedback.current
+    val animationsEnabled = LocalAnimationsEnabled.current
+    var showSecondary by remember { mutableStateOf(!animationsEnabled) }
+    LaunchedEffect(animationsEnabled) {
+        if (animationsEnabled && !showSecondary) {
+            kotlinx.coroutines.delay(60L)
+        }
+        showSecondary = true
+    }
+
+    var showResetConfirmation by remember { mutableStateOf(false) }
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
+    var dataExpanded by rememberSaveable { mutableStateOf(false) }
+    var guideDemoExpanded by rememberSaveable(uiState.isSimulated, hasDemoRecords) {
+        mutableStateOf(uiState.isSimulated || hasDemoRecords)
+    }
+
+    var sliderBpm by remember(prefs.elevationThresholdBpm) {
+        mutableFloatStateOf(prefs.elevationThresholdBpm.toFloat())
+    }
+    val roundedSliderBpm = sliderBpm.roundToInt()
+
+    val demoModeLabel = when (uiState.demoMode) {
+        MobileDemoMode.LIVE_WATCH -> stringResource(R.string.demo_live)
+        MobileDemoMode.DEMO_CALM -> stringResource(R.string.demo_calm)
+        MobileDemoMode.DEMO_ELEVATED_AT_REST -> stringResource(R.string.demo_elevated)
+        MobileDemoMode.DEMO_MOVING -> stringResource(R.string.demo_moving)
+    }
+
+    val hasAnyIntegration = uiState.hasHealthConnectPermission ||
+        uiState.feelingHealthPermissionsGranted > 0 ||
+        uiState.hasPeriodPermission
+    val expandedLabel = stringResource(R.string.section_expanded)
+    val collapsedLabel = stringResource(R.string.section_collapsed)
+    val dataArrowRotation by animateFloatAsState(
+        targetValue = if (dataExpanded) 90f else 0f,
+        animationSpec = if (animationsEnabled) tween(180) else snap(),
+        label = "dataArrowRotation"
+    )
+    val guideDemoArrowRotation by animateFloatAsState(
+        targetValue = if (guideDemoExpanded) 90f else 0f,
+        animationSpec = if (animationsEnabled) tween(180) else snap(),
+        label = "guideDemoArrowRotation"
+    )
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text(stringResource(R.string.settings_reset_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_reset_onboarding_sub)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetDialog = false
+                        onResetOnboardingAnswers()
+                        showResetConfirmation = true
+                    }
+                ) {
+                    Text(stringResource(R.string.settings_reset_confirm_btn))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
+    }
+
+    Box(
+        contentAlignment = Alignment.TopCenter,
+        modifier = modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
+            SectionHeader(text = stringResource(R.string.settings_alerts_section))
+
+            ListItem(
+                leadingContent = { Icon(painterResource(R.drawable.ic_notifications_active_rounded), contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_alerts_toggle)) },
+                trailingContent = {
+                    Switch(
+                        checked = prefs.alertsEnabled,
+                        onCheckedChange = null
+                    )
+                },
+                modifier = Modifier.toggleable(
+                    value = prefs.alertsEnabled,
+                    role = Role.Switch,
+                    onValueChange = { onUpdatePreferences(prefs.copy(alertsEnabled = it)) }
+                )
+            )
+
+            // 通知 OFF 時は関連する感度・おやすみ時間を折りたたみ、無効状態のノイズをなくす
+            AnimatedVisibility(
+                visible = prefs.alertsEnabled,
+                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+            ) {
+                Column {
+                    val thresholdStateDesc = stringResource(R.string.settings_threshold_label, roundedSliderBpm)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = thresholdStateDesc,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
+                        )
+                        Slider(
+                            value = sliderBpm,
+                            onValueChange = { next ->
+                                val nextInt = next.roundToInt()
+                                if (nextInt != roundedSliderBpm) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                sliderBpm = next
+                            },
+                            onValueChangeFinished = {
+                                onUpdatePreferences(prefs.copy(elevationThresholdBpm = sliderBpm.roundToInt()))
+                            },
+                            valueRange = 10f..25f,
+                            steps = 2,
+                            modifier = Modifier.semantics {
+                                stateDescription = thresholdStateDesc
+                            }
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_threshold_sensitive),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_threshold_relaxed),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    ListItem(
+                        leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
+                        trailingContent = {
+                            Switch(
+                                checked = prefs.quietHoursEnabled,
+                                onCheckedChange = null
+                            )
+                        },
+                        modifier = Modifier.toggleable(
+                            value = prefs.quietHoursEnabled,
+                            role = Role.Switch,
+                            onValueChange = { onUpdatePreferences(prefs.copy(quietHoursEnabled = it)) }
+                        )
+                    )
+                }
+            }
+
+            ListItem(
+                leadingContent = { Icon(painterResource(R.drawable.ic_spa_rounded), contentDescription = null) },
+                headlineContent = { Text(stringResource(R.string.settings_haptics_toggle)) },
+                trailingContent = {
+                    Switch(
+                        checked = prefs.breathingHapticsEnabled,
+                        onCheckedChange = null
+                    )
+                },
+                modifier = Modifier.toggleable(
+                    value = prefs.breathingHapticsEnabled,
+                    role = Role.Switch,
+                    onValueChange = { onUpdatePreferences(prefs.copy(breathingHapticsEnabled = it)) }
+                )
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            AnimatedVisibility(
+                visible = showSecondary,
+                enter = if (animationsEnabled) fadeIn(tween(180)) else EnterTransition.None
+            ) {
+                Column {
+                    // Bランク折りたたみ①：健康データ・AI連携
+                    ListItem(
+                        leadingContent = { Icon(painterResource(R.drawable.ic_favorite_rounded), contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.settings_integrations_section)) },
+                        supportingContent = {
+                            Text(
+                                stringResource(
+                                    if (hasAnyIntegration) {
+                                        R.string.settings_integrations_connected
+                                    } else {
+                                        R.string.settings_integrations_not_set
+                                    }
+                                )
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
+                                contentDescription = null,
+                                modifier = Modifier.rotate(dataArrowRotation)
+                            )
+                        },
+                        modifier = Modifier
+                            .semantics {
+                                stateDescription = if (dataExpanded) expandedLabel else collapsedLabel
+                            }
+                            .clickable(role = Role.Button) { dataExpanded = !dataExpanded }
+                    )
+
+                    AnimatedVisibility(
+                        visible = dataExpanded,
+                        enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                        exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+                    ) {
+                        Column {
+                            ListItem(
+                                leadingContent = { Icon(painterResource(R.drawable.ic_favorite_rounded), contentDescription = null) },
+                                headlineContent = { Text(stringResource(R.string.hc_title)) },
+                                supportingContent = {
+                                    Text(
+                                        when {
+                                            uiState.healthConnectAvailability == HealthConnectAvailability.UPDATE_REQUIRED ->
+                                                stringResource(R.string.hc_update_required)
+                                            uiState.healthConnectAvailability == HealthConnectAvailability.UNAVAILABLE ->
+                                                stringResource(R.string.hc_unavailable)
+                                            uiState.hasHealthConnectPermission && uiState.healthConnectRestingBpm != null ->
+                                                stringResource(R.string.hc_ready, uiState.healthConnectRestingBpm)
+                                            uiState.hasHealthConnectPermission ->
+                                                stringResource(R.string.hc_connected_badge)
+                                            uiState.hcPermissionAttempted ->
+                                                stringResource(R.string.hc_denied_recovery)
+                                            else ->
+                                                stringResource(R.string.hc_missing_perm)
+                                        }
+                                    )
+                                },
+                                trailingContent = when {
+                                    uiState.healthConnectAvailability == HealthConnectAvailability.AVAILABLE &&
+                                        uiState.hasHealthConnectPermission -> {
+                                        {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_check_circle_outline_rounded),
+                                                contentDescription = stringResource(R.string.hc_connected_badge),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    uiState.healthConnectAvailability != HealthConnectAvailability.UNAVAILABLE &&
+                                        !uiState.hasHealthConnectPermission -> {
+                                        {
+                                            TextButton(
+                                                onClick = {
+                                                    when {
+                                                        uiState.healthConnectAvailability == HealthConnectAvailability.UPDATE_REQUIRED ->
+                                                            onUpdateHealthConnect()
+                                                        uiState.hcPermissionAttempted ->
+                                                            onOpenHealthConnectSettings()
+                                                        else ->
+                                                            onRequestHealthConnect()
+                                                    }
+                                                }
+                                            ) {
+                                                Text(
+                                                    when {
+                                                        uiState.healthConnectAvailability == HealthConnectAvailability.UPDATE_REQUIRED ->
+                                                            stringResource(R.string.hc_update_btn)
+                                                        uiState.hcPermissionAttempted ->
+                                                            stringResource(R.string.hc_open_settings_btn)
+                                                        else ->
+                                                            stringResource(R.string.hc_grant_btn)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    else -> null
+                                }
+                            )
+
+                            if (uiState.healthConnectAvailability == HealthConnectAvailability.AVAILABLE) {
+                                val openFeelingHealthSettings = uiState.shouldOpenFeelingHealthSettings
+                                ListItem(
+                                    leadingContent = { Icon(painterResource(R.drawable.ic_history_rounded), contentDescription = null) },
+                                    headlineContent = { Text(stringResource(R.string.feeling_health_settings_title)) },
+                                    supportingContent = {
+                                        Text(
+                                            "${stringResource(R.string.feeling_health_settings_summary)} · ${uiState.feelingHealthPermissionsGranted}/3"
+                                        )
+                                    },
+                                    trailingContent = {
+                                        TextButton(
+                                            onClick = if (openFeelingHealthSettings) {
+                                                onOpenHealthConnectSettings
+                                            } else {
+                                                onRequestFeelingHealth
+                                            }
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    if (openFeelingHealthSettings) {
+                                                        R.string.hc_open_settings_btn
+                                                    } else {
+                                                        R.string.feeling_health_grant
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    }
+                                )
+                                val openPeriodSettings = uiState.shouldOpenPeriodSettings
+                                ListItem(
+                                    leadingContent = { Icon(painterResource(R.drawable.ic_favorite_border_rounded), contentDescription = null) },
+                                    headlineContent = { Text(stringResource(R.string.feeling_period_settings_title)) },
+                                    supportingContent = { Text(stringResource(R.string.feeling_period_settings_summary)) },
+                                    trailingContent = {
+                                        TextButton(
+                                            onClick = if (openPeriodSettings) {
+                                                onOpenHealthConnectSettings
+                                            } else {
+                                                onRequestFeelingPeriod
+                                            }
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    if (openPeriodSettings) {
+                                                        R.string.hc_open_settings_btn
+                                                    } else {
+                                                        R.string.feeling_health_grant
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+
+                            if (uiState.aiBackendStatus != AiBackendStatus.FALLBACK_ONLY || uiState.isAiPreparing) {
+                                ListItem(
+                                    leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
+                                    headlineContent = { Text(stringResource(R.string.ai_nano_title)) },
+                                    supportingContent = {
+                                        Text(
+                                            when {
+                                                uiState.isAiPreparing -> stringResource(R.string.ai_preparing)
+                                                uiState.aiPrepareFailed -> stringResource(R.string.ai_prepare_failed)
+                                                uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_AVAILABLE ->
+                                                    stringResource(R.string.ai_nano_ready)
+                                                else -> stringResource(R.string.ai_nano_downloadable)
+                                            }
+                                        )
+                                    },
+                                    trailingContent = {
+                                        when {
+                                            uiState.isAiPreparing ->
+                                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                            uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_AVAILABLE ->
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_check_circle_outline_rounded),
+                                                    contentDescription = stringResource(R.string.ai_nano_ready),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            else ->
+                                                TextButton(onClick = onPrepareGeminiNano) {
+                                                    Text(stringResource(R.string.ai_download_btn))
+                                                }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // Bランク折りたたみ②：使い方・体験デモ
+                    ListItem(
+                        leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.settings_guide_demo_section)) },
+                        supportingContent = if (uiState.isSimulated) {
+                            { Text(demoModeLabel) }
+                        } else {
+                            null
+                        },
+                        trailingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
+                                contentDescription = null,
+                                modifier = Modifier.rotate(guideDemoArrowRotation)
+                            )
+                        },
+                        modifier = Modifier
+                            .semantics {
+                                stateDescription = if (guideDemoExpanded) expandedLabel else collapsedLabel
+                            }
+                            .clickable(role = Role.Button) { guideDemoExpanded = !guideDemoExpanded }
+                    )
+
+                    AnimatedVisibility(
+                        visible = guideDemoExpanded,
+                        enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                        exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+                    ) {
+                        Column {
+                            ListItem(
+                                leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
+                                headlineContent = { Text(stringResource(R.string.settings_replay_onboarding)) },
+                                trailingContent = {
+                                    Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
+                                },
+                                modifier = Modifier.clickable(onClick = onReplayOnboarding)
+                            )
+
+                            ListItem(
+                                leadingContent = { Icon(painterResource(R.drawable.ic_delete_outline_rounded), contentDescription = null) },
+                                headlineContent = { Text(stringResource(R.string.settings_reset_onboarding)) },
+                                supportingContent = if (showResetConfirmation) {
+                                    { Text(stringResource(R.string.settings_reset_onboarding_done)) }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.clickable { showResetDialog = true }
+                            )
+
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                DemoModeSelector(
+                                    current = uiState.demoMode,
+                                    onSelect = onSelectDemoMode
+                                )
+                                PetExpressionPreview()
+                                if (hasDemoRecords) {
+                                    OutlinedButton(
+                                        onClick = onClearDemoHistory,
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_delete_outline_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.settings_clear_demo))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ListItem(
+                        leadingContent = { Icon(painterResource(R.drawable.ic_privacy_tip_rounded), contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.settings_privacy_item)) },
+                        trailingContent = {
+                            Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
+                        },
+                        modifier = Modifier.clickable(onClick = onOpenPrivacyRationale)
+                    )
+
+                    Text(
+                        text = stringResource(R.string.settings_disclaimer_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DemoModeSelector(
+    current: MobileDemoMode,
+    onSelect: (MobileDemoMode) -> Unit
+) {
+    val options = listOf(
+        MobileDemoMode.LIVE_WATCH to stringResource(R.string.demo_live),
+        MobileDemoMode.DEMO_CALM to stringResource(R.string.demo_calm),
+        MobileDemoMode.DEMO_ELEVATED_AT_REST to stringResource(R.string.demo_elevated),
+        MobileDemoMode.DEMO_MOVING to stringResource(R.string.demo_moving)
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEach { (mode, label) ->
+            val selected = current == mode
+            FilterChip(
+                selected = selected,
+                onClick = { onSelect(mode) },
+                label = { Text(label) },
+                leadingIcon = if (selected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check_rounded),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else {
+                    null
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PetExpressionPreview() {
+    val expressions = listOf(
+        R.drawable.pet_calm to R.string.pet_state_calm,
+        R.drawable.pet_strain_yellow to R.string.pet_state_high,
+        R.drawable.pet_strain_red to R.string.pet_state_very_high,
+        R.drawable.pet_strain_purple to R.string.pet_state_extremely_high
+    )
+
+    Text(
+        text = stringResource(R.string.pet_expression_preview),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() }
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = 2,
+        modifier = Modifier
+            .widthIn(max = 440.dp)
+            .fillMaxWidth()
+    ) {
+        expressions.forEach { (drawable, label) ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f)
+            ) {
+                Image(
+                    painter = painterResource(drawable),
+                    contentDescription = null,
+                    modifier = Modifier.size(60.dp)
+                )
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}

@@ -192,6 +192,7 @@ class WatchStateRepository(
     val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
 
     private val sampleWriteMutex = Mutex()
+    private val snapshotWriteMutex = Mutex()
     private val faceRefreshMutex = Mutex()
     private val baselineApplyMutex = Mutex()
     private var appliedPhoneBaseline: PhoneBaselinePayload? = null
@@ -472,9 +473,12 @@ class WatchStateRepository(
 
     fun setBreathingActive(active: Boolean) {
         val hour = LocalTime.now().hour
+        var changed = false
         var updatedSnapshot: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
         _uiState.update { state ->
+            if (state.isBreathingActive == active) return@update state
+            changed = true
             val eval = CalmStateEvaluator.evaluate(
                 snapshot = state.snapshot,
                 isBreathingActive = active,
@@ -486,6 +490,7 @@ class WatchStateRepository(
             updatedEval = eval
             state.copy(isBreathingActive = active, evaluation = eval)
         }
+        if (!changed) return
         val snap = updatedSnapshot
         val eval = updatedEval
         if (snap != null && eval != null) {
@@ -745,21 +750,23 @@ class WatchStateRepository(
         }
 
         scope.launch {
-            context.watchDataStore.edit { prefs ->
-                val bpm = snapshot.currentHeartRateBpm
-                if (bpm != null) {
-                    prefs[Keys.LAST_LIVE_BPM] = bpm
-                } else {
-                    prefs.remove(Keys.LAST_LIVE_BPM)
-                }
-                prefs[Keys.LAST_MOTION_STATE] = snapshot.motionState.name
-                prefs[Keys.LAST_ON_BODY] = snapshot.isWatchOnBody
-                prefs[Keys.LAST_SAMPLE_EPOCH_MS] = snapshot.sampledAtEpochMs
-                prefs[Keys.LAST_SIM_SCENARIO] = scenario.name
-                prefs[Keys.LAST_SUSTAINED_ELEVATION_SEC] = snapshot.sustainedElevationSeconds
-                prefs[Keys.LAST_SUSTAINED_PET_ELEVATION_SEC] = snapshot.sustainedPetElevationSeconds
-                if (coalescedSamples != null) {
-                    prefs[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(coalescedSamples)
+            snapshotWriteMutex.withLock {
+                context.watchDataStore.edit { prefs ->
+                    val bpm = snapshot.currentHeartRateBpm
+                    if (bpm != null) {
+                        prefs[Keys.LAST_LIVE_BPM] = bpm
+                    } else {
+                        prefs.remove(Keys.LAST_LIVE_BPM)
+                    }
+                    prefs[Keys.LAST_MOTION_STATE] = snapshot.motionState.name
+                    prefs[Keys.LAST_ON_BODY] = snapshot.isWatchOnBody
+                    prefs[Keys.LAST_SAMPLE_EPOCH_MS] = snapshot.sampledAtEpochMs
+                    prefs[Keys.LAST_SIM_SCENARIO] = scenario.name
+                    prefs[Keys.LAST_SUSTAINED_ELEVATION_SEC] = snapshot.sustainedElevationSeconds
+                    prefs[Keys.LAST_SUSTAINED_PET_ELEVATION_SEC] = snapshot.sustainedPetElevationSeconds
+                    if (coalescedSamples != null) {
+                        prefs[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(coalescedSamples)
+                    }
                 }
             }
         }

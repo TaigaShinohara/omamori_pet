@@ -11,7 +11,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -528,55 +528,66 @@ private fun FeelingTimeline(
     val timeLabelStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(112.dp)
                 .semantics { contentDescription = timelineDescription }
-        ) {
-            val minuteWidth = size.width / FEELING_MINUTE_COUNT
-            val pulseBottom = size.height - 22.dp.toPx()
-            val recordX = FEELING_MINUTES_BEFORE * minuteWidth
-            fun pulseY(bpm: Int): Float = pulseBottom * (graphMax - bpm) / (graphMax - graphMin)
-            drawLine(colors.outline, Offset(recordX, 0f), Offset(recordX, size.height), 1.dp.toPx())
-            if (minutes.any { it.medianBpm != null }) {
-                context?.baselineBpm?.let { bpm ->
-                    drawLine(
-                        colors.outlineVariant, Offset(0f, pulseY(bpm)), Offset(size.width, pulseY(bpm)),
-                        1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
-                    )
-                }
-            }
-            for ((index, minute) in minutes.withIndex()) {
-                val x = (index + 0.5f) * minuteWidth
-                minute.medianBpm?.let { bpm ->
-                    val centre = Offset(x, pulseY(bpm))
-                    minutes.getOrNull(index - 1)?.medianBpm?.let { previous ->
-                        drawLine(colors.primary, Offset(x - minuteWidth, pulseY(previous)), centre, 1.5.dp.toPx(), StrokeCap.Round)
+                .drawWithCache {
+                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                    val oneDp = 1.dp.toPx()
+                    val lineStroke = 1.5.dp.toPx()
+                    val breathStroke = 4.dp.toPx()
+                    val pulseBottomOffset = 22.dp.toPx()
+                    val movementTopOffset = 5.dp.toPx()
+                    val movementHeight = 6.dp.toPx()
+                    val breathBottomOffset = 4.dp.toPx()
+                    onDrawBehind {
+                        val minuteWidth = size.width / FEELING_MINUTE_COUNT
+                        val pulseBottom = size.height - pulseBottomOffset
+                        val recordX = FEELING_MINUTES_BEFORE * minuteWidth
+                        fun pulseY(bpm: Int): Float = pulseBottom * (graphMax - bpm) / (graphMax - graphMin)
+                        drawLine(colors.outline, Offset(recordX, 0f), Offset(recordX, size.height), oneDp)
+                        if (minutesMeasured > 0) {
+                            context?.baselineBpm?.let { bpm ->
+                                drawLine(
+                                    colors.outlineVariant, Offset(0f, pulseY(bpm)), Offset(size.width, pulseY(bpm)),
+                                    oneDp, pathEffect = dashEffect
+                                )
+                            }
+                        }
+                        for ((index, minute) in minutes.withIndex()) {
+                            val x = (index + 0.5f) * minuteWidth
+                            minute.medianBpm?.let { bpm ->
+                                val centre = Offset(x, pulseY(bpm))
+                                minutes.getOrNull(index - 1)?.medianBpm?.let { previous ->
+                                    drawLine(colors.primary, Offset(x - minuteWidth, pulseY(previous)), centre, lineStroke, StrokeCap.Round)
+                                }
+                                drawCircle(colors.primary, radius = lineStroke, center = centre)
+                            }
+                            val movementColor = when (minute.motion) {
+                                MotionState.RECENT_MOVEMENT -> colors.tertiary
+                                MotionState.STILL_CONFIRMED -> colors.tertiary.copy(alpha = 0.35f)
+                                MotionState.OFF_BODY -> colors.outlineVariant
+                                null -> null
+                            }
+                            movementColor?.let { color ->
+                                drawRect(
+                                    color, Offset(index * minuteWidth, pulseBottom + movementTopOffset),
+                                    Size((minuteWidth - oneDp).coerceAtLeast(0f), movementHeight)
+                                )
+                            }
+                        }
+                        for (breath in breaths) {
+                            val begin = (breath.startedAtEpochMs.coerceAtLeast(start) - start).toFloat() / (end - start) * size.width
+                            val finish = ((breath.startedAtEpochMs + breath.durationSeconds * 1_000L).coerceAtMost(end) - start)
+                                .toFloat() / (end - start) * size.width
+                            val y = size.height - breathBottomOffset
+                            drawLine(colors.secondary, Offset(begin, y), Offset(finish, y), breathStroke, StrokeCap.Round)
+                        }
                     }
-                    drawCircle(colors.primary, radius = 1.5.dp.toPx(), center = centre)
                 }
-                val movementColor = when (minute.motion) {
-                    MotionState.RECENT_MOVEMENT -> colors.tertiary
-                    MotionState.STILL_CONFIRMED -> colors.tertiary.copy(alpha = 0.35f)
-                    MotionState.OFF_BODY -> colors.outlineVariant
-                    null -> null
-                }
-                movementColor?.let { color ->
-                    drawRect(
-                        color, Offset(index * minuteWidth, pulseBottom + 5.dp.toPx()),
-                        Size((minuteWidth - 1.dp.toPx()).coerceAtLeast(0f), 6.dp.toPx())
-                    )
-                }
-            }
-            for (breath in breaths) {
-                val begin = (breath.startedAtEpochMs.coerceAtLeast(start) - start).toFloat() / (end - start) * size.width
-                val finish = ((breath.startedAtEpochMs + breath.durationSeconds * 1_000L).coerceAtMost(end) - start)
-                    .toFloat() / (end - start) * size.width
-                val y = size.height - 4.dp.toPx()
-                drawLine(colors.secondary, Offset(begin, y), Offset(finish, y), 4.dp.toPx(), StrokeCap.Round)
-            }
-        }
+        )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(startLabel, Modifier.weight(2f), style = timeLabelStyle, color = colors.onSurfaceVariant)
             Text(stringResource(R.string.feeling_detail_recorded), style = timeLabelStyle, color = colors.onSurfaceVariant)

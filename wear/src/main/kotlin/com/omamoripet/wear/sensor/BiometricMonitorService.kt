@@ -259,7 +259,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             val state = bodyStateTracker.onHeartRateSample(sampleElapsedMs, nowElapsedMs)
             if (state.isOnBody) {
                 // passive ではまとめて届くため、最新の1件だけでなく全サンプルを古い順に残す
-                points.sortedBy { it.timeDurationFromBoot }.forEach { sample ->
+                val ordered = if (points.size > 1) points.sortedBy { it.timeDurationFromBoot } else points
+                ordered.forEach { sample ->
                     heartRates.record(sample.value.toInt(), sample.timeDurationFromBoot.toMillis())
                 }
             }
@@ -437,25 +438,25 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private fun computeAccelVariance(nowElapsed: Long): Double? =
         motionWindow.variance(nowElapsed, currentAccelBatchLatencyUs / 1_000L + 6_000L, ACCEL_VARIANCE_SAMPLES)
 
+    private data class EvalPolicyKey(
+        val alertsEnabled: Boolean,
+        val quietHoursEnabled: Boolean,
+        val quietHoursStartHour: Int,
+        val quietHoursEndHour: Int,
+        val isBreathingActive: Boolean,
+        val isCalibrating: Boolean
+    )
+
     private fun heartRateMode(state: WatchUiState): HeartRateMode {
         val visible = (application as OmamoriWearApplication).uiVisible.value
         if ((visible && isScreenInteractive) || state.isBreathingActive || state.isCalibrating) return HeartRateMode.SPOT
         val prefs = state.preferences
-        val quiet = prefs.quietHoursEnabled && isWithinQuietHours(
+        val quiet = prefs.quietHoursEnabled && CalmStateEvaluator.isWithinQuietHours(
             LocalTime.now().hour, prefs.quietHoursStartHour, prefs.quietHoursEndHour
         )
         val keepContext = repository.feelingContext.state.value.enabledSince != null
         if ((!prefs.alertsEnabled || quiet) && !keepContext) return HeartRateMode.STOPPED
         return if (hasBackgroundHeartRatePermission(this)) HeartRateMode.PASSIVE else HeartRateMode.STOPPED
-    }
-
-    private fun isWithinQuietHours(hour: Int, startHour: Int, endHour: Int): Boolean {
-        val normalized = ((hour % 24) + 24) % 24
-        return when {
-            startHour == endHour -> false
-            startHour < endHour -> normalized in startHour until endHour
-            else -> normalized >= startHour || normalized < endHour
-        }
     }
 
     private fun startEvaluationLoop() {
@@ -464,13 +465,13 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             launch {
                 repository.uiState
                     .map {
-                        listOf(
-                            it.preferences.alertsEnabled,
-                            it.preferences.quietHoursEnabled,
-                            it.preferences.quietHoursStartHour,
-                            it.preferences.quietHoursEndHour,
-                            it.isBreathingActive,
-                            it.isCalibrating
+                        EvalPolicyKey(
+                            alertsEnabled = it.preferences.alertsEnabled,
+                            quietHoursEnabled = it.preferences.quietHoursEnabled,
+                            quietHoursStartHour = it.preferences.quietHoursStartHour,
+                            quietHoursEndHour = it.preferences.quietHoursEndHour,
+                            isBreathingActive = it.isBreathingActive,
+                            isCalibrating = it.isCalibrating
                         )
                     }
                     .distinctUntilChanged()

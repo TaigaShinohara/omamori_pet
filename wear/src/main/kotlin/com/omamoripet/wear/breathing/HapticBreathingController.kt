@@ -44,6 +44,13 @@ class HapticBreathingController(
     private val onActiveChanged: (Boolean) -> Unit,
     private val onSessionCompleted: suspend (BreathingSessionRecord) -> Unit
 ) {
+    private companion object {
+        val INHALE_EFFECT by lazy { VibrationEffect.createWaveform(longArrayOf(0, 70, 90, 90), intArrayOf(0, 45, 0, 75), -1) }
+        val HOLD_EFFECT by lazy { VibrationEffect.createOneShot(35L, 32) }
+        val EXHALE_EFFECT by lazy { VibrationEffect.createWaveform(longArrayOf(0, 120, 120, 60), intArrayOf(0, 70, 0, 35), -1) }
+        val COMPLETE_EFFECT by lazy { VibrationEffect.createOneShot(110L, 65) }
+    }
+
     private val vibrator = context.getSystemService(Vibrator::class.java)
     private val _state = MutableStateFlow(BreathingUiState())
     val state: StateFlow<BreathingUiState> = _state.asStateFlow()
@@ -95,10 +102,13 @@ class HapticBreathingController(
     }
 
     fun stop() {
+        val wasActive = job?.isActive == true || _state.value.isRunning
         job?.cancel()
         job = null
         vibrator?.cancel()
-        onActiveChanged(false)
+        if (wasActive) {
+            onActiveChanged(false)
+        }
         _state.value = BreathingUiState()
     }
 
@@ -133,9 +143,9 @@ class HapticBreathingController(
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
         val effect = when (phase) {
-            BreathPhase.INHALE -> VibrationEffect.createWaveform(longArrayOf(0, 70, 90, 90), intArrayOf(0, 45, 0, 75), -1)
-            BreathPhase.HOLD -> VibrationEffect.createOneShot(35L, 32)
-            BreathPhase.EXHALE -> VibrationEffect.createWaveform(longArrayOf(0, 120, 120, 60), intArrayOf(0, 70, 0, 35), -1)
+            BreathPhase.INHALE -> INHALE_EFFECT
+            BreathPhase.HOLD -> HOLD_EFFECT
+            BreathPhase.EXHALE -> EXHALE_EFFECT
             BreathPhase.COMPLETED -> return
         }
         v.vibrate(effect)
@@ -144,6 +154,6 @@ class HapticBreathingController(
     private fun vibrateCompletion() {
         val v = vibrator ?: return
         if (!v.hasVibrator()) return
-        v.vibrate(VibrationEffect.createOneShot(110L, 65))
+        v.vibrate(COMPLETE_EFFECT)
     }
 }
