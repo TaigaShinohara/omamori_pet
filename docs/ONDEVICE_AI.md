@@ -1,0 +1,54 @@
+# 端末AI（Gemini Nano）の組み込み設計
+
+v1.1.0（2026-12-07）で、アイデアホリホリで実機実証された「端末AI組み込み
+ガイド」の設計を Kotlin ネイティブ側へ移植した。正本コードは
+`mobile/src/main/kotlin/com/omamoripet/mobile/ai/CalmAdvisorEngine.kt`。
+
+## 構造
+
+```
+画面（ホームの「ひとこと」／設定の診断）
+  ↓
+MobileRepository（aiBackendStatus / aiVerifyMessage を状態に保持）
+  ↓
+GeminiNanoAdvisorEngine（状態機械＋リトライ＋タイムアウト＋診断保全）
+  ↓ 成功したら採用、例外・失敗は例外にせず Template へ倒す
+NanoTextClient（抽象） ← MlKitNanoTextClient（ML Kit GenAI Prompt）
+TemplateCalmAdvisorEngine（ルールベースの定型文・常時フォールバック）
+```
+
+## 状態機械の要点（ガイド準拠）
+
+- タイムアウト: 状態確認 6秒 / 生成 18秒 / モデルDL 120秒。
+- **probe**: 状態確認が例外・タイムアウトで取れない端末でも、生成を直接
+  1回試し、成功したら「利用可」に昇格させる（状態APIだけ壊れている端末が
+  実在する）。
+- **1回だけ再試行**: 生成の例外（AICore 初回初期化失敗が多い）は1秒待って
+  再試行。空応答は失敗として扱う。
+- **通常フローでモデルを勝手に DL しない**。DL は設定画面の「準備する」
+  （prepareGeminiNano）からのみ。
+- **失敗理由の保全**: `lastGenerationErrorDetail()` に「発生箇所: 例外クラス:
+  メッセージ」（300字まで）を残し、設定画面の「生成を試す」
+  （verifyGeneration）の結果メッセージに診断として表示する。ユーザー向けの
+  通常文面には生エラーを出さない。
+
+## 設定画面の診断3点セット
+
+1. 状態表示：準備済み／DL可能／標準の言葉でお届け中（使えない時も隠さない）
+2. モデルを準備（DL可能時のみボタン表示）
+3. 生成を試す：サンプル入力で実際に1回生成し、成否＋理由を表示
+
+## ★最重要のビルド設定
+
+`mobile/build.gradle.kts` の release で **R8 を明示 OFF**
+（`isMinifyEnabled = false` / `isShrinkResources = false`）。
+R8 が ML Kit GenAI のクラスを変換すると AICore 連携が壊れ、実機で生成だけが
+静かに失敗する（ホリホリで実踏み済み。デバッグビルドでは再現しない）。
+minSdk は 26（要件を満たす）。
+
+## テスト
+
+`GeminiNanoAdvisorEngineTest`（フェイク NanoTextClient で状態機械を検証）:
+probe 昇格、初回失敗→再試行成功、DL可能時は通常フローで生成もDLもしない、
+空応答の扱い、状態確認タイムアウト→probe、verifyGeneration、prepare。
+実機なしで全て回る（`./run-tests.sh`）。

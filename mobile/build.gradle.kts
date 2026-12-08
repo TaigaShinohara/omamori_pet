@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -12,8 +13,8 @@ android {
         applicationId = "com.omamoripet.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -23,14 +24,53 @@ android {
         localeFilters += listOf("en", "ja")
     }
 
+    // 専用鍵は .local/ に置く（リポジトリには入れない）。鍵がある環境では
+    // その鍵で署名し、無い環境では既定の署名に任せる。
+    signingConfigs {
+        if (rootProject.file(".local/omamori.keystore").exists()) {
+            create("project") {
+                storeFile = rootProject.file(".local/omamori.keystore")
+                storePassword = "android"
+                keyAlias = "omamori"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("project")?.let { signingConfig = it }
+        }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            signingConfigs.findByName("project")?.let { signingConfig = it }
+            // 端末AI（ML Kit GenAI Prompt / Gemini Nano）を使うため R8 は明示 OFF。
+            // R8 が GenAI のクラスを変換すると AICore 連携が壊れ、実機で生成だけが
+            // 静かに失敗する（アイデアホリホリで実踏み済みの罠。デバッグでは再現しない）。
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Robolectric resolves its android-all runtime at test time.
+                // In this build VM, plain JVMs cannot reliably reach the HTTP
+                // mirror, so the jar is pre-fetched into
+                // .local/robolectric-deps/ and resolved offline from there
+                // (same pattern as the sibling projects on this VM). When the
+                // directory is absent, fall back to the local mirror repo.
+                val roboDeps = rootProject.file(".local/robolectric-deps")
+                if (roboDeps.isDirectory) {
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", roboDeps.absolutePath)
+                } else if (System.getenv("OMAMORI_MIRROR") != null) {
+                    it.systemProperty("robolectric.dependency.repo.url", "http://127.0.0.1:18080/central")
+                    it.systemProperty("robolectric.dependency.repo.id", "local-mirror")
+                }
+                it.maxHeapSize = "1g"
+            }
         }
     }
 
@@ -87,8 +127,28 @@ dependencies {
     implementation(libs.mlkit.genai.prompt)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.androidx.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+}
+
+
+// Writes the exact debug unit-test runtime classpath so the suite can also
+// be run directly with JUnitCore (see run-tests.sh) on machines where the
+// Gradle test worker does not finish.
+tasks.register("writeTestClasspath") {
+    doLast {
+        val cp = tasks.named<Test>("testDebugUnitTest").get().classpath
+        val out = layout.buildDirectory.file("test-classpath.txt").get().asFile
+        out.parentFile.mkdirs()
+        out.writeText(cp.asPath)
+    }
 }
