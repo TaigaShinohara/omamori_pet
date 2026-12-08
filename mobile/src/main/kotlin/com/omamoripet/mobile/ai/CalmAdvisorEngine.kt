@@ -7,7 +7,9 @@ import com.google.mlkit.genai.prompt.generateContentRequest
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 enum class AiBackendStatus {
@@ -34,10 +36,25 @@ data class AdvisorOutput(
     val backendStatus: AiBackendStatus
 )
 
+/** 設定画面の「生成を試す」の結果。detail は診断用（ユーザー向け文面には出さない）。 */
+data class AiVerifyResult(
+    val success: Boolean,
+    val backendStatus: AiBackendStatus,
+    val detail: String?
+)
+
 interface CalmAdvisorEngine {
     suspend fun checkBackendStatus(): AiBackendStatus
     suspend fun generateReflection(input: AdvisorInput): AdvisorOutput
     suspend fun prepareGeminiNano(): Boolean
+
+    /** サンプル入力で実際に1回生成し、成否と診断詳細を返す（設定画面の診断用）。 */
+    suspend fun verifyGeneration(): AiVerifyResult =
+        AiVerifyResult(false, checkBackendStatus(), lastGenerationErrorDetail())
+
+    /** 直近の生成・状態確認の失敗理由（診断用に保全。なければ null）。 */
+    fun lastGenerationErrorDetail(): String? = null
+
     fun close()
 }
 
@@ -120,58 +137,189 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
 }
 
 /**
- * Pixel 等対応端末で Gemini Nano (ML Kit GenAI Prompt API / AICore) を優先使用し、
- * 非対応・準備中・エラー時は TemplateCalmAdvisorEngine へシームレスにフォールバックする。
+ * 端末AIクライアントの抽象。実機なしテストではフェイクに差し替える
+ * （端末AI組み込みガイドの「状態機械は抽象クライアントの上に置く」型）。
  */
-class GeminiNanoAdvisorEngine(
-    private val fallback: TemplateCalmAdvisorEngine = TemplateCalmAdvisorEngine()
-) : CalmAdvisorEngine {
+interface NanoTextClient {
+    suspend fun checkStatus(): Int
+    suspend fun download()
+    suspend fun generate(prompt: String): String?
+    fun close()
+}
 
+/** ML Kit GenAI Prompt API（Gemini Nano / AICore）の実クライアント。 */
+class MlKitNanoTextClient : NanoTextClient {
     private val model by lazy { Generation.getClient() }
 
+    override suspend fun checkStatus(): Int = model.checkStatus()
+
+    override suspend fun download() {
+        model.download().collect { /* wait for download completion */ }
+    }
+
+    override suspend fun generate(prompt: String): String? {
+        val request = generateContentRequest(TextPart(prompt)) {}
+        return model.generateContent(request).candidates.firstOrNull()?.text?.trim()
+    }
+
+    override fun close() {
+        runCatching { model.close() }
+    }
+}
+
+/**
+ * Pixel 等対応端末で Gemini Nano (ML Kit GenAI Prompt API / AICore) を優先使用し、
+ * 非対応・準備中・エラー時は TemplateCalmAdvisorEngine へシームレスにフォールバックする。
+ *
+ * 状態機械（端末AI組み込みガイド準拠）:
+ * - 状態確認・生成・DL にはタイムアウトを付ける。
+ * - 状態確認が失敗（例外・タイムアウト）しても諦めず、生成を直接1回試す（probe）。
+ *   状態APIだけ失敗して生成は通る端末が実在するため。成功したら利用可に昇格させる。
+ * - 生成の例外（AICore 初回初期化失敗が多い）は少し待って全体で1回だけ再試行する。
+ * - 通常フローではモデルを勝手にダウンロードしない（DL は設定画面の準備からのみ）。
+ * - 失敗理由は lastGenerationErrorDetail に保全し、設定画面の診断で読めるようにする。
+ */
+class GeminiNanoAdvisorEngine(
+    private val client: NanoTextClient = MlKitNanoTextClient(),
+    private val fallback: TemplateCalmAdvisorEngine = TemplateCalmAdvisorEngine(),
+    private val statusTimeoutMs: Long = 6_000,
+    private val generateTimeoutMs: Long = 18_000,
+    private val downloadTimeoutMs: Long = 120_000,
+    private val retryDelayMs: Long = 1_000
+) : CalmAdvisorEngine {
+
+    @Volatile
+    private var lastErrorDetail: String? = null
+
+    override fun lastGenerationErrorDetail(): String? = lastErrorDetail
+
+    private fun recordError(where: String, error: Throwable) {
+        recordDetail("$where: ${error.javaClass.simpleName}: ${error.message ?: "no message"}")
+    }
+
+    private fun recordDetail(detail: String) {
+        lastErrorDetail = detail.take(300)
+    }
+
+    /** 状態確認。失敗したら null（= checkFailed、probe で救済する）。 */
+    private suspend fun checkStatusOrNull(): Int? {
+        return try {
+            withTimeoutOrNull(statusTimeoutMs) { client.checkStatus() }
+                ?: run {
+                    recordDetail("checkStatus: timeout after ${statusTimeoutMs}ms")
+                    null
+                }
+        } catch (e: Exception) {
+            recordError("checkStatus", e)
+            null
+        }
+    }
+
+    private fun Int?.toBackendStatus(): AiBackendStatus = when (this) {
+        FeatureStatus.AVAILABLE -> AiBackendStatus.GEMINI_NANO_AVAILABLE
+        FeatureStatus.DOWNLOADABLE -> AiBackendStatus.GEMINI_NANO_DOWNLOADABLE
+        else -> AiBackendStatus.FALLBACK_ONLY
+    }
+
     override suspend fun checkBackendStatus(): AiBackendStatus = withContext(Dispatchers.IO) {
-        runCatching {
-            when (model.checkStatus()) {
-                FeatureStatus.AVAILABLE -> AiBackendStatus.GEMINI_NANO_AVAILABLE
-                FeatureStatus.DOWNLOADABLE -> AiBackendStatus.GEMINI_NANO_DOWNLOADABLE
-                else -> AiBackendStatus.FALLBACK_ONLY
-            }
-        }.getOrDefault(AiBackendStatus.FALLBACK_ONLY)
+        checkStatusOrNull().toBackendStatus()
     }
 
     override suspend fun prepareGeminiNano(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            if (model.checkStatus() == FeatureStatus.DOWNLOADABLE) {
-                model.download().collect { /* wait for download completion */ }
-                model.checkStatus() == FeatureStatus.AVAILABLE
-            } else {
-                model.checkStatus() == FeatureStatus.AVAILABLE
+        try {
+            val prepared = withTimeoutOrNull(downloadTimeoutMs) {
+                if (client.checkStatus() == FeatureStatus.DOWNLOADABLE) {
+                    client.download()
+                }
+                client.checkStatus() == FeatureStatus.AVAILABLE
             }
-        }.getOrDefault(false)
+            if (prepared == null) {
+                recordDetail("prepare: timeout after ${downloadTimeoutMs}ms")
+            }
+            prepared == true
+        } catch (e: Exception) {
+            recordError("prepare", e)
+            false
+        }
     }
 
     override suspend fun generateReflection(input: AdvisorInput): AdvisorOutput = withContext(Dispatchers.IO) {
-        val status = checkBackendStatus()
-        if (status != AiBackendStatus.GEMINI_NANO_AVAILABLE || input.motionState == MotionState.RECENT_MOVEMENT) {
-            return@withContext fallback.generateReflection(input).copy(backendStatus = status)
+        val status = checkStatusOrNull()
+        val backendStatus = status.toBackendStatus()
+        if (input.motionState == MotionState.RECENT_MOVEMENT) {
+            return@withContext fallback.generateReflection(input).copy(backendStatus = backendStatus)
         }
+        when (status) {
+            FeatureStatus.AVAILABLE -> {
+                val generated = generateWithRetry(buildPrompt(input))
+                if (generated != null) {
+                    return@withContext AdvisorOutput(generated, true, AiBackendStatus.GEMINI_NANO_AVAILABLE)
+                }
+                fallback.generateReflection(input).copy(backendStatus = backendStatus)
+            }
+            FeatureStatus.DOWNLOADABLE ->
+                fallback.generateReflection(input).copy(backendStatus = backendStatus)
+            FeatureStatus.UNAVAILABLE ->
+                fallback.generateReflection(input).copy(backendStatus = backendStatus)
+            null -> {
+                // probe: 状態確認が取れない端末でも、生成が通れば利用可として扱う。
+                val generated = generateWithRetry(buildPrompt(input))
+                if (generated != null) {
+                    AdvisorOutput(generated, true, AiBackendStatus.GEMINI_NANO_AVAILABLE)
+                } else {
+                    fallback.generateReflection(input).copy(backendStatus = AiBackendStatus.FALLBACK_ONLY)
+                }
+            }
+            else -> fallback.generateReflection(input).copy(backendStatus = backendStatus)
+        }
+    }
 
-        val prompt = buildPrompt(input)
-        val generated = runCatching {
-            val request = generateContentRequest(
-                TextPart(prompt)
-            ) {}
-            model.generateContent(request).candidates.firstOrNull()?.text?.trim()
-        }.getOrNull()
+    /** 生成を試す。例外は1回だけ再試行し、空応答は失敗として診断に残す。 */
+    private suspend fun generateWithRetry(prompt: String): String? {
+        var lastFailureWasException = false
+        repeat(2) { attempt ->
+            try {
+                val text = withTimeoutOrNull(generateTimeoutMs) { client.generate(prompt) }
+                if (text == null) {
+                    recordDetail("generate: timeout or empty after ${generateTimeoutMs}ms")
+                    lastFailureWasException = true
+                } else if (text.isBlank()) {
+                    lastErrorDetail = "generate: empty response".take(300)
+                    return null
+                } else {
+                    return text
+                }
+            } catch (e: Exception) {
+                recordError("generate", e)
+                lastFailureWasException = true
+            }
+            if (attempt == 0 && lastFailureWasException) {
+                delay(retryDelayMs)
+            }
+        }
+        return null
+    }
 
-        if (!generated.isNullOrBlank()) {
-            AdvisorOutput(
-                text = generated,
-                usedGeminiNano = true,
-                backendStatus = status
-            )
+    override suspend fun verifyGeneration(): AiVerifyResult = withContext(Dispatchers.IO) {
+        val status = checkStatusOrNull()
+        val backendStatus = status.toBackendStatus()
+        if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.UNAVAILABLE) {
+            return@withContext AiVerifyResult(false, backendStatus, lastErrorDetail)
+        }
+        val sample = AdvisorInput(
+            omamoriState = OmamoriState.CALM,
+            currentBpm = 62,
+            restingBaselineBpm = 65,
+            motionState = MotionState.STILL_CONFIRMED,
+            todayElevatedCount = 0,
+            todayBreathingCount = 1,
+            lastBreathingDeltaBpm = -3
+        )
+        val generated = generateWithRetry(buildPrompt(sample))
+        if (generated != null) {
+            AiVerifyResult(true, AiBackendStatus.GEMINI_NANO_AVAILABLE, null)
         } else {
-            fallback.generateReflection(input).copy(backendStatus = status)
+            AiVerifyResult(false, backendStatus, lastErrorDetail)
         }
     }
 
@@ -213,6 +361,6 @@ class GeminiNanoAdvisorEngine(
     }
 
     override fun close() {
-        runCatching { model.close() }
+        client.close()
     }
 }

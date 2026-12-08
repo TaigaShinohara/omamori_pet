@@ -45,6 +45,9 @@
     <string name="ai_download_btn">準備する</string>
     <string name="ai_preparing">準備中…</string>
     <string name="ai_prepare_failed">準備できませんでした。標準の言葉をお届けします。</string>
+    <string name="ai_nano_fallback">標準の言葉でお届け中 · 端末AIは使えません</string>
+    <string name="ai_verify_btn">生成を試す</string>
+    <string name="ai_verifying">試しています…</string>
 
     <string name="hc_title">安静時心拍の連携</string>
     <string name="hc_ready">連携済み（%1$d bpm）</string>

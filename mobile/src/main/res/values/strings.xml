@@ -45,6 +45,9 @@
     <string name="ai_download_btn">Prepare</string>
     <string name="ai_preparing">Preparing…</string>
     <string name="ai_prepare_failed">Couldn\'t prepare. Using standard calm notes.</string>
+    <string name="ai_nano_fallback">Standard calm notes · On-device AI unavailable</string>
+    <string name="ai_verify_btn">Try</string>
+    <string name="ai_verifying">Trying…</string>
 
     <string name="hc_title">Resting HR Sync</string>
     <string name="hc_ready">Connected (%1$d bpm)</string>

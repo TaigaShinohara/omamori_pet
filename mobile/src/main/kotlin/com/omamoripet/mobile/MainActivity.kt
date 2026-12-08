@@ -534,6 +534,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             onOpenHealthConnectSettings = { openHealthConnectSettings(context) },
                             onUpdateHealthConnect = { openHealthConnectUpdate(context) },
                             onPrepareGeminiNano = { scope.launch { repository.prepareGeminiNano() } },
+                            onVerifyAiGeneration = { scope.launch { repository.verifyAiGeneration() } },
                             onOpenPrivacyRationale = {
                                 context.startActivity(Intent(context, PrivacyRationaleActivity::class.java))
                             },
