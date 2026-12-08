@@ -106,6 +106,8 @@ data class MobileUiState(
     val isAiRefreshing: Boolean = false,
     val isAiPreparing: Boolean = false,
     val aiPrepareFailed: Boolean = false,
+    val isAiVerifying: Boolean = false,
+    val aiVerifyMessage: String? = null,
     val preferences: AlertPreferences = AlertPreferences(),
     val calmEvents: List<CalmEventRecord> = emptyList(),
     val breathingSessions: List<BreathingSessionRecord> = emptyList(),
@@ -595,6 +597,29 @@ class MobileRepository(
         val success = advisorEngine.prepareGeminiNano()
         _uiState.update { it.copy(isAiPreparing = false, aiPrepareFailed = !success) }
         refreshAiAdvice()
+    }
+
+    /** 設定画面の診断：実際に1回生成を試し、結果（成功可否＋理由）を状態に残す。 */
+    suspend fun verifyAiGeneration() {
+        val isJapanese = java.util.Locale.getDefault().language == "ja"
+        _uiState.update { it.copy(isAiVerifying = true, aiVerifyMessage = null) }
+        val result = advisorEngine.verifyGeneration()
+        val message = when {
+            result.success ->
+                if (isJapanese) "生成できました。端末AIが使えます。" else "Generation works. On-device AI is available."
+            result.detail != null ->
+                if (isJapanese) "生成できませんでした（${result.detail}）" else "Generation failed (${result.detail})"
+            else ->
+                if (isJapanese) "生成できませんでした。標準の言葉をお届けします。" else "Generation failed. Standard calm notes will be used."
+        }
+        _uiState.update {
+            it.copy(
+                isAiVerifying = false,
+                aiVerifyMessage = message,
+                aiBackendStatus = result.backendStatus
+            )
+        }
+        if (result.success) refreshAiAdvice()
     }
 
     fun completeOnboarding(answers: OnboardingAnswers, version: Int = CURRENT_ONBOARDING_VERSION) {

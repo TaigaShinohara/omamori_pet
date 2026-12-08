@@ -11,3 +11,7 @@ captures/
 *.jks
 *.keystore
 .scratch/
+
+# Local-only: signing keystore, robolectric deps, logs, gradle home
+.local/
+.gradle-home/

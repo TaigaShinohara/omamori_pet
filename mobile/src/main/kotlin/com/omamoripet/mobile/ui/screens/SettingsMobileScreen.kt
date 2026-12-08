@@ -83,6 +83,7 @@ fun SettingsMobileScreen(
     onOpenHealthConnectSettings: () -> Unit,
     onUpdateHealthConnect: () -> Unit,
     onPrepareGeminiNano: () -> Unit,
+    onVerifyAiGeneration: () -> Unit,
     onOpenPrivacyRationale: () -> Unit,
     onReplayOnboarding: () -> Unit,
     onResetOnboardingAnswers: () -> Unit,
@@ -437,39 +438,41 @@ fun SettingsMobileScreen(
                                 )
                             }
 
-                            if (uiState.aiBackendStatus != AiBackendStatus.FALLBACK_ONLY || uiState.isAiPreparing) {
-                                ListItem(
-                                    leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
-                                    headlineContent = { Text(stringResource(R.string.ai_nano_title)) },
-                                    supportingContent = {
-                                        Text(
-                                            when {
-                                                uiState.isAiPreparing -> stringResource(R.string.ai_preparing)
-                                                uiState.aiPrepareFailed -> stringResource(R.string.ai_prepare_failed)
-                                                uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_AVAILABLE ->
-                                                    stringResource(R.string.ai_nano_ready)
-                                                else -> stringResource(R.string.ai_nano_downloadable)
-                                            }
-                                        )
-                                    },
-                                    trailingContent = {
+                            // 端末AIの診断3点セット（状態表示／モデル準備／生成を試す）。
+                            // 使えない状態でも隠さず、理由と次の手が見えるように常時表示する。
+                            ListItem(
+                                leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
+                                headlineContent = { Text(stringResource(R.string.ai_nano_title)) },
+                                supportingContent = {
+                                    Text(
                                         when {
-                                            uiState.isAiPreparing ->
-                                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                            uiState.isAiPreparing -> stringResource(R.string.ai_preparing)
+                                            uiState.isAiVerifying -> stringResource(R.string.ai_verifying)
+                                            uiState.aiVerifyMessage != null -> uiState.aiVerifyMessage!!
+                                            uiState.aiPrepareFailed -> stringResource(R.string.ai_prepare_failed)
                                             uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_AVAILABLE ->
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_check_circle_outline_rounded),
-                                                    contentDescription = stringResource(R.string.ai_nano_ready),
-                                                    tint = MaterialTheme.colorScheme.primary
-                                                )
-                                            else ->
-                                                TextButton(onClick = onPrepareGeminiNano) {
-                                                    Text(stringResource(R.string.ai_download_btn))
-                                                }
+                                                stringResource(R.string.ai_nano_ready)
+                                            uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_DOWNLOADABLE ->
+                                                stringResource(R.string.ai_nano_downloadable)
+                                            else -> stringResource(R.string.ai_nano_fallback)
                                         }
+                                    )
+                                },
+                                trailingContent = {
+                                    when {
+                                        uiState.isAiPreparing || uiState.isAiVerifying ->
+                                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                        uiState.aiBackendStatus == AiBackendStatus.GEMINI_NANO_DOWNLOADABLE ->
+                                            TextButton(onClick = onPrepareGeminiNano) {
+                                                Text(stringResource(R.string.ai_download_btn))
+                                            }
+                                        else ->
+                                            TextButton(onClick = onVerifyAiGeneration) {
+                                                Text(stringResource(R.string.ai_verify_btn))
+                                            }
                                     }
-                                )
-                            }
+                                }
+                            )
                         }
                     }
 

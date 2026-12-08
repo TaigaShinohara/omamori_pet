@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -12,8 +13,8 @@ android {
         applicationId = "com.omamoripet.app"
         minSdk = 34
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
     }
 
     androidResources {
@@ -21,14 +22,50 @@ android {
         localeFilters += listOf("en", "ja")
     }
 
+    // 専用鍵は .local/ に置く（リポジトリには入れない）。鍵がある環境では
+    // その鍵で署名し、無い環境では既定の署名に任せる。
+    signingConfigs {
+        if (rootProject.file(".local/omamori.keystore").exists()) {
+            create("project") {
+                storeFile = rootProject.file(".local/omamori.keystore")
+                storePassword = "android"
+                keyAlias = "omamori"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("project")?.let { signingConfig = it }
+        }
         release {
+            signingConfigs.findByName("project")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // See mobile/build.gradle.kts for why Robolectric resolves
+                // android-all offline from .local/robolectric-deps here.
+                val roboDeps = rootProject.file(".local/robolectric-deps")
+                if (roboDeps.isDirectory) {
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", roboDeps.absolutePath)
+                } else if (System.getenv("OMAMORI_MIRROR") != null) {
+                    it.systemProperty("robolectric.dependency.repo.url", "http://127.0.0.1:18080/central")
+                    it.systemProperty("robolectric.dependency.repo.id", "local-mirror")
+                }
+                it.maxHeapSize = "1g"
+            }
         }
     }
 
@@ -85,5 +122,27 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.androidx.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+}
+
+
+// Writes the exact debug unit-test runtime classpath so the suite can also
+// be run directly with JUnitCore (see run-tests.sh) on machines where the
+// Gradle test worker does not finish.
+tasks.register("writeTestClasspath") {
+    doLast {
+        val cp = tasks.named<Test>("testDebugUnitTest").get().classpath
+        val out = layout.buildDirectory.file("test-classpath.txt").get().asFile
+        out.parentFile.mkdirs()
+        out.writeText(cp.asPath)
+    }
 }
