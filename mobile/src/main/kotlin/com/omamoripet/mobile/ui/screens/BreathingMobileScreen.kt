@@ -120,6 +120,8 @@ fun BreathingMobileScreen(
     val latestReadBpm by rememberUpdatedState(readBpmAt)
     var running by rememberSaveable { mutableStateOf(true) }
     var completed by rememberSaveable { mutableStateOf(false) }
+    // 完了のよろこびはその場で 1 回だけ（画面の回転などで再生し直さないよう Saveable にしない）
+    var celebrateCount by remember { mutableIntStateOf(0) }
     var lastCuedPhase by rememberSaveable { mutableIntStateOf(-1) }
     var phaseIndex by remember { mutableIntStateOf(0) }
     var cycle by remember { mutableIntStateOf(1) }
@@ -142,6 +144,7 @@ fun BreathingMobileScreen(
             if (position.completed) {
                 running = false
                 completed = true
+                celebrateCount++
                 val duration = BreathingTimeline.DURATION_SECONDS
                 latestOnCompleted(BreathingSessionRecord(
                     id = sessionId, startedAtEpochMs = startedAtEpochMs, durationSeconds = duration,
@@ -198,7 +201,8 @@ fun BreathingMobileScreen(
                 description = null,
                 breathFractionProvider = breathFractionProvider,
                 interactive = false,
-                size = 160.dp
+                size = 160.dp,
+                celebrateTrigger = celebrateCount
             )
 
             AnimatedContent(

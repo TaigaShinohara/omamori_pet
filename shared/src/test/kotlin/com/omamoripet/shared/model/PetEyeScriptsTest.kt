@@ -4,6 +4,7 @@ import com.omamoripet.shared.model.PetEyeScripts.withDwellScale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class PetEyeScriptsTest {
 
@@ -14,7 +15,7 @@ class PetEyeScriptsTest {
     @Test
     fun `every non-breathing state has a loop with positive hold times`() {
         for (state in allStates) {
-            val loop = PetEyeScripts.loopFor(state, feeling = null)
+            val loop = PetEyeScripts.frames(state, feeling = null, random = Random(1)).take(40).toList()
             if (state.mode == PetExpressionMode.BREATHING) {
                 assertTrue("breathing is interpolated, not looped: $state", loop.isEmpty())
             } else {
@@ -29,14 +30,15 @@ class PetEyeScriptsTest {
         val calmGreen = PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM)
         val breathing = PetVisualState(PetBodyTone.GREEN, PetExpressionMode.BREATHING)
         for (feeling in Feeling.entries) {
-            assertEquals(PetEyeScripts.feeling(feeling), PetEyeScripts.loopFor(calmGreen, feeling))
-            assertTrue(PetEyeScripts.loopFor(breathing, feeling).isEmpty())
+            val loop = PetEyeScripts.feeling(feeling)
+            assertEquals(loop, PetEyeScripts.frames(calmGreen, feeling, Random(1)).take(loop.size).toList())
+            assertTrue(PetEyeScripts.frames(breathing, feeling, Random(1)).none())
         }
     }
 
     @Test
     fun `every loop contains at least one blink so the face never looks frozen`() {
-        val loops = listOf(PetEyeScripts.CALM, PetEyeScripts.SLEEPING) +
+        val loops = listOf(PetEyeScripts.calmFrames(Random(3)).take(40).toList(), PetEyeScripts.SLEEPING) +
             PetBodyTone.entries.map { PetEyeScripts.elevated(it) } +
             Feeling.entries.map { PetEyeScripts.feeling(it) }
         for (loop in loops) {
@@ -47,9 +49,15 @@ class PetEyeScriptsTest {
 
     @Test
     fun `dwell scale lengthens dwell frames but keeps blinks short`() {
-        val scaled = PetEyeScripts.CALM.withDwellScale(PetEyeScripts.WEAR_DWELL_SCALE)
-        assertEquals(PetEyeScripts.CALM.size, scaled.size)
-        PetEyeScripts.CALM.zip(scaled).forEach { (original, result) ->
+        val calm = PetEyeScripts.elevated(PetBodyTone.YELLOW)
+        val scaled = calm.withDwellScale(PetEyeScripts.WEAR_DWELL_SCALE)
+        assertEquals(calm.size, scaled.size)
+        val yellow = PetVisualState(PetBodyTone.YELLOW, PetExpressionMode.ELEVATED)
+        assertEquals(
+            scaled,
+            PetEyeScripts.frames(yellow, null, Random(5), PetEyeScripts.WEAR_DWELL_SCALE).take(scaled.size).toList()
+        )
+        calm.zip(scaled).forEach { (original, result) ->
             assertEquals(original.pose, result.pose)
             if (original.holdMs <= PetEyeScripts.BLINK_MAX_HOLD_MS) {
                 assertEquals(original.holdMs, result.holdMs)
@@ -57,7 +65,7 @@ class PetEyeScriptsTest {
                 assertEquals((original.holdMs * PetEyeScripts.WEAR_DWELL_SCALE).toLong(), result.holdMs)
             }
         }
-        assertEquals(PetEyeScripts.CALM, PetEyeScripts.CALM.withDwellScale(1f))
+        assertEquals(calm, calm.withDwellScale(1f))
     }
 
     @Test
@@ -79,5 +87,32 @@ class PetEyeScriptsTest {
         assertTrue(PetBreathingEye.haloScale(0f) < PetBreathingEye.haloScale(1f))
         assertEquals(1f, PetBreathingEye.haloScale(0.4545f), 0.01f)
         assertTrue(PetBreathingEye.cornerFactor(1f) in 0f..0.5f)
+    }
+
+    @Test
+    fun `wear stretches calm looks and blink gaps by the same factor`() {
+        val scale = PetEyeScripts.WEAR_DWELL_SCALE
+        val frames = PetEyeScripts.calmFrames(Random(9), scale).take(400).toList()
+        var since = 0L
+        var seen = 0
+        var i = 0
+        while (i < frames.size) {
+            val f = frames[i]
+            if (f.pose.leftHeightScale <= 0.15f && f.pose.rightHeightScale <= 0.15f) {
+                assertEquals(PetEyeScripts.BLINK_MS, f.holdMs)
+                if (seen > 0) {
+                    assertTrue("gap $since", since >= (PetEyeScripts.BLINK_GAP_MIN_MS * scale).toLong() - 1)
+                    assertTrue("gap $since", since <= ((PetEyeScripts.BLINK_GAP_MAX_MS + 480L) * scale).toLong() + 1)
+                }
+                seen++
+                val double = i + 2 < frames.size && frames[i + 1].holdMs == PetEyeScripts.DOUBLE_BLINK_OPEN_MS
+                i += if (double) 3 else 1
+                since = 0L
+                continue
+            }
+            since += f.holdMs
+            i++
+        }
+        assertTrue(seen > 5)
     }
 }
