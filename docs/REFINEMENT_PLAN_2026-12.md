@@ -243,7 +243,16 @@ Mobile release の中身（非圧縮）：`classes.dex` 33.9 MB（R8 OFF のた�
 - Roborazzi：Gradle の `verifyRoborazziDebug` / `recordRoborazziDebug` が `src/test/screenshots` の golden を見るように `roborazzi { outputDir }` を両モジュールに設定（従来は `run-tests.sh` のシステムプロパティ頼みで、この Mac の Gradle 実行では正解が見つからず全件失敗していた）。
 - 検証：`:shared:test` 66 件、Mobile 54 件、Wear 46 件のユニットテスト。Mobile の golden 5 枚は画素差なし。Wear の `home_default` は差分が出たため再記録した。原因は、ペットの待機ループの保持時間が `WEAR_DWELL_SCALE` で変わり、Robolectric でのキャプチャ時点がずれて `TransformingLazyColumn` の変形位置（ボタン・文言の拡縮）が変わったこと。変更前の master では同じ golden が通ることをこの Mac で確認済みなので、環境差ではなく決定的な変更。
 
-### 9.4 審査記録・最終照合
+### 9.4 PR-B「いま」「ひとこと」「表情プレビュー」（2026-12-11）
 
-- 審査記録：PR-A は機械的〜軽微のため時間差自己審査（PR 本文）。PR-B 以降は独立審査を実施して追記する。
+- 主役カード：ペット 92dp → 128dp。「いまの気持ちを記録」のテキストボタン＋ダイアログを廃止し、主ボタン直下に `FeelingQuickRecordRow`（顔 3 つ、1 タップで記録、直近 3 分の記録は淡い丸）を常設。見出しは「いまの気持ちは？」。
+- 「ひとこと」：`splitAdviceForDisplay` で既定は先頭 1 文（和文 40 字・欧文 80 字以内はそのまま）、続きは「もっと読む」。テンプレート文言を 1 文相当に短縮（実測値は残す：ELEVATED は「いまは 84 bpm（普段より +20）。吐く息だけ長めにしてみましょう。」）。Gemini Nano のプロンプトを「1 文・40 字以内、前置き・絵文字なし」に変更。Watch へ送る文面も同じ短縮版になる。
+- Health Connect 復旧カード：`FilledTonalButton` → `TextButton`、「あとで」を初回から常に表示（押すと以後はホームに出さない）。
+- 設定の表情プレビュー：静止画 4 枚 → `OmamoriPetMobileAvatar` 4 状態（72dp、タップ反応あり）。折りたたみ内のみで動く。
+- 検証：`:mobile:verifyRoborazziDebug` 59 件（`AdviceDisplayTest` 5 件を追加）。golden は `home_firstScreen_phoneOnly` と `home_calmWatchConnected` の 2 枚を再記録（意図した変更のみ。英語の「Ready to breathe」は 2 行に折り返す）。`settings_default` はプレビューが折りたたみ内のため無変更。Watch 接続時の golden に「ひとこと」カードが写らないのは変更前からの既知のキャプチャ時点の都合（`showSecondary` の 70ms 遅延）で、今回の退行ではない。
+- 審査：独立審査（別エージェント、分離した入力）は条件付き合格。必須 2 件（設定プレビューの TalkBack 二重読み → ラベルを視覚専用に／気持ちボタンの操作ラベルが名詞 → 「記録する」）を修正。推奨のうち採用：見出しを疑問文「いまの気持ちは？」から行為名「いまの気持ちを残す」へ（開くたびの問いかけの圧を下げる）、ELEVATED の文面から主役カードと重複する心拍・差分を外して「静止中に少し高めです。吐く息だけ長めにしてみましょう。」へ、触覚を保存成功後へ、長文ひとこと＋HC カードの golden を 1 枚追加。不採用：ペット下の感情名の削除（アート方針 1.6 の本人指定のため維持）。未確認：実機の夜間配色・TalkBack・360dp での状態名の折り返し。
+
+### 9.5 審査記録・最終照合
+
+- 審査記録：PR-A は機械的〜軽微のため時間差自己審査（PR 本文）。PR-B は独立審査を実施（PR 本文）。PR-C 以降も同様に追記する。
 - 最終照合：未実施（PR-F で実施）。

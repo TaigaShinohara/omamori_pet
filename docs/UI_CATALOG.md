@@ -24,7 +24,8 @@
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt` | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../OnboardingScreen.kt` | 使用中（新規） |
 | OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../OnboardingScreen.kt` | 使用中（新規） |
-| WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../MobileScreens.kt` | 使用中（新規） |
+| WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../HomeMobileScreen.kt` | 使用中（新規） |
+| FeelingQuickRecordRow | 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 
 > **オンボーディング図版に関する注記**：オンボーディング内のステップ・価値・期待ページの図解構成（`StepPage` 等）は画面固有の図解イラストであり、他画面で汎用流用するパーツではないためカタログ単体登録は行わない（`OmamoriPetMobileAvatar` と既存 M3 アイコンのみ流用）。
 
@@ -55,8 +56,20 @@
 - 狙い：開いて 3 秒で今の状態と「1分間の深呼吸ガイド」への導線が迷わず目に入るようにする。
 - アート方針との対応：ElevatedCard を主役 1 枚に限定し、状態ごとに穏やかな色遷移を適用。主ボタン（`Button`）＋副導線（`TextButton`）の強弱を徹底。
 - バリエーション：CTA は `primary`。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`HeroStatusCard`)
-- 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`HeroStatusCard`)
+- 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。2026-12-11（PR-B）：ペットを 92dp → 128dp に拡大し、「いまの気持ちを記録」のテキストボタン＋ダイアログを `FeelingQuickRecordRow`（主ボタン直下の顔 3 つ）に置き換えた。主役＝ペット、次の 1 手＝深呼吸、日常の行為＝1 タップ記録、の 3 段を 1 枚に収める。
+
+### FeelingQuickRecordRow
+- 役割：いまの気持ち（不安・落ち込み・イライラ）をダイアログなしで 1 タップで記録する。
+- 使う場面：`HeroStatusCard` の主ボタン直下（常設）。
+- 使わない場面：きろく・設定・呼吸画面。
+- 状態：通常／保存中（連打抑止）／直近 3 分以内に記録した気持ち（顔の後ろに淡い丸、TalkBack には「記録中」）／保存失敗（1 行の案内）。保存できたときだけ OS 標準の確認触覚。
+- 見出しは「いまの気持ちを残す」（行為名。疑問文にすると開くたびの問いかけになり圧が出るため避ける）。TalkBack の操作ラベルは「記録する」。
+- 狙い：記録のたびにダイアログを開かせず、「選ぶだけ」で済ませる。顔は `pet_feeling_*` の静止画で、ホームのペット（動くアバター）と役割を分ける。
+- アート方針との対応：主役カードの `contentColor` を継承し、塗りボタンを増やさない。
+- バリエーション：なし（選択肢は `Feeling` enum に従う。PR-C で「おだやか」を追加予定）。
+- 実装の場所：`mobile/.../ui/screens/FeelingRecordUi.kt` (`FeelingQuickRecordRow`)
+- 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。
 
 ### BiometricSummaryPanel
 - 役割：Wear OS ホーム画面で現在の心拍・動作判定・平常時目安を誤タップなしで読ませる。
@@ -77,8 +90,8 @@
 - 狙い：数値の解釈に迷うユーザーに寄り添う言葉だけを届け、Hero より主張させない。
 - アート方針との対応：シャドウなし Filled `Card`（`surfaceContainerLow`）＋ `animateContentSize`。更新はヘッダー右端の `IconButton` のみに簡素化し、端末内AI準備は設定タブへ移設。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`AiReflectionCard`)
-- 登録日と経緯：2026-11-17 棚卸し・情報削減監査によりフッター行（テキストボタン・出典常時注記・準備導線）を削減・移設して登録。
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`AiReflectionCard`, `AdviceBody`, `splitAdviceForDisplay`)
+- 登録日と経緯：2026-11-17 棚卸し・情報削減監査によりフッター行（テキストボタン・出典常時注記・準備導線）を削減・移設して登録。2026-12-11（PR-B）：本文は既定で先頭 1 文だけを表示し、続きがあるときだけ「もっと読む」で開く（和文 40 字・欧文 80 字以内はそのまま）。テンプレート文言を 40 字以内に短縮し（心拍が高めの文面は、主役カードが出す心拍・差分を繰り返さず文脈と次の 1 手だけ）、Gemini Nano のプロンプトも「1 文・40 字以内」に変更。
 
 ### HealthConnectRecoveryCard
 - 役割：Health Connect 権限が未許可・要対応のときだけ、静かな復旧導線を出す。
@@ -86,10 +99,10 @@
 - 使わない場面：連携済み・非対応端末時（設定タブ側へ任せる）。
 - 状態：未許可（表示）／許可済み（非表示）。
 - 狙い：必要なときだけ迷わず許可へ進めるようにし、日常の画面を塞がない。
-- アート方針との対応：`OutlinedCard` + `FilledTonalButton`（主役ボタンと競合させない）。
+- アート方針との対応：`OutlinedCard` + `TextButton` 2 つ（許可／あとで）。塗りボタンを使わず主役の主ボタンと競合させない。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`HealthConnectRecoveryCard`)
-- 登録日と経緯：2026-11-17 棚卸しにより登録。
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`HealthConnectRecoveryCard`)
+- 登録日と経緯：2026-11-17 棚卸しにより登録。2026-12-11（PR-B）：`FilledTonalButton` を `TextButton` に下げ、「あとで」を初回から常に出す（押すと以後はホームに出さず設定のみ）。
 
 ### WellnessNoticeCard
 - 役割：医療機器ではないことを落ち着いたトーンで共通表示する。
@@ -241,6 +254,8 @@
 | `AiReflectionCard` ヘッダー右上のシステム出典ラベル | 2026-11-17 | タイトルと同じ高さで競合し、一番見せたい「寄り添いの本文」よりシステム都合が目立っていたため | フッター行の控えめな位置へ移動 |
 | `BreathingMobileScreen` のテキスト `· $cycle / $totalCycles` | 2026-11-17 | 下の5ドットインジケータと意味が重複しており、呼吸中の数字ノイズになっていたため | ドットインジケータ（＋TalkBack説明）へ一本化 |
 | Wear 設定画面のテキスト流用ボタン（`"通知: オン"`, `"✓ $label"`） | 2026-11-17 | パーツの役割がテキストに依存しており、Wear M3 標準コントロールとの統一感を欠いていたため | Wear M3 `SwitchButton` / `RadioButton` へ置換 |
+| `FeelingRecordDialog`（気持ち記録の 3 択ダイアログ） | 2026-12-11 | 依頼 4（メンタルの参考）の中核行為が文字だけのテキストボタンの奥に隠れ、記録のたびに 2 段階の操作だったため | `FeelingQuickRecordRow`（主役カード内の 1 タップ列） |
+| Mobile 設定の表情プレビュー静止画（`pet_calm` / `pet_strain_*` の `Image`） | 2026-12-11 | 動くペットの魅力を伝えられず、ホームと別の見た目になっていたため | `OmamoriPetMobileAvatar` を 4 状態で並べる動くプレビュー（静止画は Wear プレビュー・Tile・オンボーディングで継続使用） |
 
 
 ### 文字盤の心拍枠とバッテリー弧ゲージ

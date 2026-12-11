@@ -38,7 +38,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,10 +97,6 @@ fun HomeMobileScreen(
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val feeling = activeFeelingFace(uiState.feelingRecords.firstOrNull())
-    var showFeelingDialog by rememberSaveable { mutableStateOf(false) }
-    if (showFeelingDialog) {
-        FeelingRecordDialog(onDismiss = { showFeelingDialog = false }, onRecord = onRecordFeeling)
-    }
     var showSecondary by remember { mutableStateOf(!animationsEnabled) }
     LaunchedEffect(animationsEnabled) {
         if (animationsEnabled && !showSecondary) {
@@ -142,7 +137,7 @@ fun HomeMobileScreen(
                     HeroStatusCard(
                         uiState = uiState,
                         feeling = feeling,
-                        onOpenFeeling = { showFeelingDialog = true },
+                        onRecordFeeling = onRecordFeeling,
                         onOpenBreathing = onOpenBreathing,
                         onTriggerWatchBreathing = onTriggerWatchBreathing,
                         onExitDemo = onExitDemo
@@ -191,7 +186,7 @@ fun HomeMobileScreen(
                 HeroStatusCard(
                     uiState = uiState,
                     feeling = feeling,
-                    onOpenFeeling = { showFeelingDialog = true },
+                    onRecordFeeling = onRecordFeeling,
                     onOpenBreathing = onOpenBreathing,
                     onTriggerWatchBreathing = onTriggerWatchBreathing,
                     onExitDemo = onExitDemo
@@ -235,7 +230,7 @@ fun HomeMobileScreen(
 private fun HeroStatusCard(
     uiState: MobileUiState,
     feeling: Feeling?,
-    onOpenFeeling: () -> Unit,
+    onRecordFeeling: suspend (Feeling) -> Unit,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
     onExitDemo: () -> Unit
@@ -359,13 +354,13 @@ private fun HeroStatusCard(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.width(92.dp)
+                        modifier = Modifier.width(HERO_PET_SIZE)
                     ) {
                         OmamoriPetMobileAvatar(
                             visualState = visualState,
                             feeling = feeling,
                             description = stringResource(R.string.app_name),
-                            size = 92.dp
+                            size = HERO_PET_SIZE
                         )
                         Text(
                             text = stringResource(feeling.labelRes),
@@ -378,7 +373,7 @@ private fun HeroStatusCard(
                     OmamoriPetMobileAvatar(
                         visualState = visualState,
                         description = stringResource(R.string.app_name),
-                        size = 92.dp
+                        size = HERO_PET_SIZE
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -481,13 +476,12 @@ private fun HeroStatusCard(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.cta_breathe_phone), maxLines = 1)
                 }
-                TextButton(
-                    onClick = onOpenFeeling,
-                    colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
-                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Text(stringResource(R.string.feeling_record_action))
-                }
+                FeelingQuickRecordRow(
+                    activeFeeling = feeling,
+                    contentColor = contentColor,
+                    onRecord = onRecordFeeling,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
                 if (uiState.isWatchConnected && !uiState.isSimulated && (!hasWatchData || uiState.motionState != MotionState.OFF_BODY)) {
                     TextButton(
                         onClick = onTriggerWatchBreathing,
@@ -658,11 +652,7 @@ private fun AiReflectionCard(
                         )
                     }
                 } else {
-                    Text(
-                        text = uiState.aiAdviceText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    AdviceBody(text = uiState.aiAdviceText)
                 }
             }
 
@@ -677,6 +667,65 @@ private fun AiReflectionCard(
         }
     }
 }
+
+/**
+ * 「ひとこと」の本文。夜に開いても読む量が増えないよう、既定は先頭の 1 文だけを見せ、
+ * 続きがあるときだけ「もっと読む」で開く。
+ */
+@Composable
+private fun AdviceBody(text: String) {
+    val (lead, rest) = remember(text) { splitAdviceForDisplay(text) }
+    var expanded by rememberSaveable(text) { mutableStateOf(false) }
+    Column {
+        Text(
+            text = if (expanded || rest == null) text else lead,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (rest != null) {
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+            ) {
+                Text(
+                    text = stringResource(if (expanded) R.string.ai_read_less else R.string.ai_read_more),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 本文を「先頭の 1 文」と「続き」に分ける。短い本文（和文 40 字・欧文 80 字以内）や
+ * 1 文だけの本文は分けない。続きがなければ第 2 要素は null。
+ */
+internal fun splitAdviceForDisplay(text: String): Pair<String, String?> {
+    val trimmed = text.trim()
+    val hasCjk = trimmed.any { it.code > 0x2E7F }
+    val limit = if (hasCjk) 40 else 80
+    if (trimmed.length <= limit) return trimmed to null
+    var cut = -1
+    for (i in trimmed.indices) {
+        val c = trimmed[i]
+        val isTerminator = when (c) {
+            '。', '！', '？' -> true
+            '.', '!', '?' -> i + 1 >= trimmed.length || trimmed[i + 1].isWhitespace()
+            else -> false
+        }
+        if (isTerminator) {
+            cut = i
+            break
+        }
+    }
+    if (cut < 0 || cut >= trimmed.lastIndex) return trimmed to null
+    val lead = trimmed.substring(0, cut + 1).trim()
+    val rest = trimmed.substring(cut + 1).trim()
+    return if (rest.isEmpty()) trimmed to null else lead to rest
+}
+
+private val HERO_PET_SIZE = 128.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -737,19 +786,19 @@ private fun HealthConnectRecoveryCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(
+                // 主役カードの主ボタンと競合させないため塗りボタンは使わず、「あとで」をいつでも選べるようにする
+                TextButton(
                     onClick = onPrimaryClick,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text(primaryLabel, maxLines = 1)
                 }
-                if (isUpdateRequired || permissionAttempted) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.hc_later_btn), maxLines = 1)
-                    }
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.hc_later_btn), maxLines = 1)
                 }
             }
         }

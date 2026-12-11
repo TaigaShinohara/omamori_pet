@@ -10,7 +10,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +57,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -69,8 +69,12 @@ import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.model.AlertPreferences
+import com.omamoripet.shared.model.PetBodyTone
+import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetVisualState
 import kotlin.math.roundToInt
 
 @Composable
@@ -607,14 +611,17 @@ private fun DemoModeSelector(
     }
 }
 
+/**
+ * 表情プレビュー。静止画ではなく実際のアバターを 4 状態で並べ、ホームと同じ動き・タップ反応で見比べられるようにする。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PetExpressionPreview() {
     val expressions = listOf(
-        R.drawable.pet_calm to R.string.pet_state_calm,
-        R.drawable.pet_strain_yellow to R.string.pet_state_high,
-        R.drawable.pet_strain_red to R.string.pet_state_very_high,
-        R.drawable.pet_strain_purple to R.string.pet_state_extremely_high
+        PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM) to R.string.pet_state_calm,
+        PetVisualState(PetBodyTone.YELLOW, PetExpressionMode.ELEVATED) to R.string.pet_state_high,
+        PetVisualState(PetBodyTone.RED, PetExpressionMode.ELEVATED) to R.string.pet_state_very_high,
+        PetVisualState(PetBodyTone.PURPLE, PetExpressionMode.ELEVATED) to R.string.pet_state_extremely_high
     )
 
     Text(
@@ -630,20 +637,23 @@ private fun PetExpressionPreview() {
             .widthIn(max = 440.dp)
             .fillMaxWidth()
     ) {
-        expressions.forEach { (drawable, label) ->
+        expressions.forEach { (visualState, label) ->
+            val labelText = stringResource(label)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f)
             ) {
-                Image(
-                    painter = painterResource(drawable),
-                    contentDescription = null,
-                    modifier = Modifier.size(60.dp)
+                // 読み上げはアバター側（状態名＋「ペットとふれあう」）に一本化し、ラベルは視覚専用にする
+                OmamoriPetMobileAvatar(
+                    visualState = visualState,
+                    description = labelText,
+                    size = 72.dp
                 )
                 Text(
-                    text = stringResource(label),
+                    text = labelText,
                     style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
             }
         }

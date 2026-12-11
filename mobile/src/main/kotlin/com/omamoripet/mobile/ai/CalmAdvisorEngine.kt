@@ -80,22 +80,20 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
 
     private fun buildJapanese(input: AdvisorInput): String {
         val bpm = input.currentBpm
-        val delta = bpm?.minus(input.restingBaselineBpm)
         return when (input.omamoriState) {
-            OmamoriState.ELEVATED_AT_REST -> {
-                val deltaStr = delta?.let { if (it >= 0) "+$it" else "$it" } ?: "--"
-                "静止中に ${bpm ?: "--"} bpm（普段より $deltaStr）。肩の力を抜いて、吐く息だけ長めにしてみましょう。"
-            }
+            // 心拍と差分は主役カードが出しているので、ここでは文脈と次の 1 手だけを添える
+            OmamoriState.ELEVATED_AT_REST ->
+                "静止中に少し高めです。吐く息だけ長めにしてみましょう。"
             OmamoriState.BREATHING -> {
                 "肩の力を抜いて、吐く息を長めに。"
             }
             OmamoriState.CALM -> when {
                 input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "今の心拍は ${bpm ?: "--"} bpm です。静止が続くと、普段の目安と比べられます。"
+                    "いまは ${bpm ?: "--"} bpm。静止が続くと普段の目安と比べられます。"
                 input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
-                    "深呼吸で ${-input.lastBreathingDeltaBpm} bpm 落ち着きました。安定したリズムです。"
+                    "深呼吸で ${-input.lastBreathingDeltaBpm} bpm 落ち着きました。"
                 else ->
-                    "目安（${input.restingBaselineBpm} bpm）と調和した穏やかなペースです。"
+                    "いつもの穏やかなペースです。"
             }
             OmamoriState.RESTING -> {
                 if (input.isWatchConnected) {
@@ -109,21 +107,18 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
 
     private fun buildEnglish(input: AdvisorInput): String {
         val bpm = input.currentBpm
-        val delta = bpm?.minus(input.restingBaselineBpm)
         return when (input.omamoriState) {
-            OmamoriState.ELEVATED_AT_REST -> {
-                val deltaStr = delta?.let { if (it >= 0) "+$it" else "$it" } ?: "--"
-                "Still at ${bpm ?: "--"} bpm ($deltaStr). Drop your shoulders and lengthen each exhale."
-            }
+            OmamoriState.ELEVATED_AT_REST ->
+                "A little high while still. Lengthen each exhale."
             OmamoriState.BREATHING ->
                 "Drop your shoulders and lengthen each exhale."
             OmamoriState.CALM -> when {
                 input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "Current heart rate: ${bpm ?: "--"} bpm. A resting comparison is available after a period of stillness."
+                    "${bpm ?: "--"} bpm now. Stay still a while to compare with your baseline."
                 input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
-                    "Your breath eased heart rate by ${-input.lastBreathingDeltaBpm} bpm. Steady and calm."
+                    "Your breath eased your heart rate by ${-input.lastBreathingDeltaBpm} bpm."
                 else ->
-                    "Steady around your ${input.restingBaselineBpm} bpm baseline."
+                    "Steady at your usual calm pace."
             }
             OmamoriState.RESTING -> {
                 if (input.isWatchConnected) {
@@ -338,8 +333,8 @@ class GeminiNanoAdvisorEngine(
         return if (input.isJapanese) {
             """
             あなたは「お守りペット」という穏やかなセルフケアアプリの相棒です。
-            以下の実測データだけに基づき、不安や緊張を和らげる優しい2文以内の日本語コメントを返してください。
-            医療診断や危険を煽る表現、データにない憶測は禁止です。
+            以下の実測データだけに基づき、不安や緊張を和らげる優しい日本語のひとことを、1文・40字以内で返してください。
+            医療診断や危険を煽る表現、データにない憶測、前置きや絵文字は禁止です。
             - 状態: $stateMeaningJa
             - 現在心拍: ${input.currentBpm ?: "未計測"} bpm（平常時目安: ${input.restingBaselineBpm} bpm、差分: ${delta ?: "不明"}）
             - 動作状態: ${input.motionState.name}
@@ -349,8 +344,8 @@ class GeminiNanoAdvisorEngine(
         } else {
             """
             You are Omamori Pet, a gentle wellness companion.
-            Based ONLY on these real measurements, reply in 2 short calm sentences to reassure the user.
-            Never diagnose, never alarm, and never speculate beyond the numbers.
+            Based ONLY on these real measurements, reply with ONE short calm sentence (at most 20 words) to reassure the user.
+            Never diagnose, never alarm, never speculate beyond the numbers, and add no preamble or emoji.
             - State: ${input.omamoriState.name}
             - Current HR: ${input.currentBpm ?: "N/A"} bpm (Resting baseline: ${input.restingBaselineBpm} bpm, Delta: ${delta ?: "N/A"})
             - Motion: ${input.motionState.name}

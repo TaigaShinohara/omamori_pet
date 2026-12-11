@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
@@ -74,6 +75,33 @@ class MobileScreenshotTest {
                         isWatchConnected = true,
                         lastWatchSyncMs = 1_700_000_000_000L,
                         aiAdviceText = "Steady and calm."
+                    ),
+                    onOpenBreathing = {},
+                    onTriggerWatchBreathing = {},
+                    onRefreshAi = {},
+                    onRequestHealthConnect = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onDismissHealthConnect = {},
+                    onDismissWatchGuide = {},
+                    onExitDemo = {},
+                    onRecordFeeling = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun home_phoneOnly_longNoteAndHealthConnect() {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HomeMobileScreen(
+                    uiState = MobileUiState(
+                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                        hasCompletedFirstBreathing = true,
+                        aiAdviceText = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
+                            "Take a slow breath whenever you like."
                     ),
                     onOpenBreathing = {},
                     onTriggerWatchBreathing = {},
