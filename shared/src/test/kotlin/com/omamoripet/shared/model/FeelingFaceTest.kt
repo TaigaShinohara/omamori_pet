@@ -25,6 +25,15 @@ class FeelingFaceTest {
     }
 
     @Test
+    fun `feelings are stored by name so adding GOOD keeps older records readable`() {
+        assertEquals("GOOD", Feeling.GOOD.name)
+        assertEquals(Feeling.GOOD, Feeling.entries.first())
+        val legacy = """{"feeling":"IRRITATED","recordedAtEpochMs":5}"""
+        assertEquals(FeelingFace(Feeling.IRRITATED, 5L), OmamoriJson.decodeOrNull<FeelingFace>(legacy))
+        assertEquals("""{"feeling":"GOOD","recordedAtEpochMs":7}""", OmamoriJson.encode(FeelingFace(Feeling.GOOD, 7L)))
+    }
+
+    @Test
     fun `opening during an expired recording leaves the normal face in place`() = runBlocking {
         assertEquals(listOf<FeelingFace?>(null), FeelingFace(Feeling.IRRITATED, 1_000L).visibleForRemainingTime().toList())
     }

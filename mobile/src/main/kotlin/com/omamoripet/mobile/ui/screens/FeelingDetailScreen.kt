@@ -84,7 +84,6 @@ import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,13 +129,6 @@ private fun FeelingDetail(
 ) {
     val scope = rememberCoroutineScope()
     val animationsEnabled = LocalAnimationsEnabled.current
-    var showSecondary by remember { mutableStateOf(!animationsEnabled) }
-    LaunchedEffect(animationsEnabled) {
-        if (animationsEnabled && !showSecondary) {
-            delay(60L)
-        }
-        showSecondary = true
-    }
 
     var saving by remember { mutableStateOf(false) }
     var feedback by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -225,14 +217,8 @@ private fun FeelingDetail(
                 }
             }
         }
-        item(key = "observations") {
-            FeelingObservations(record, pendingActivity)
-        }
         item(key = "secondary") {
-            AnimatedVisibility(
-                visible = showSecondary,
-                enter = if (animationsEnabled) fadeIn(tween(200)) else EnterTransition.None
-            ) {
+            Box {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -429,6 +415,10 @@ private fun FeelingDetail(
                     }
                 }
             }
+        }
+        // 観測は参考情報なので、気持ち・時間軸・深呼吸・取り込み導線のあとに折りたたんで置く
+        item(key = "observations") {
+            FeelingObservations(record, pendingActivity)
         }
         item(key = "delete_record") {
             TextButton(enabled = !saving, onClick = { confirmDeleteRecord = true }) {

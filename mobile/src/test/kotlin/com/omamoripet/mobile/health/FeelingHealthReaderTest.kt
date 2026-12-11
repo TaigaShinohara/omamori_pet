@@ -2,7 +2,6 @@ package com.omamoripet.mobile.health
 
 import androidx.health.connect.client.records.HeartRateRecord
 import com.omamoripet.mobile.data.FeelingComparison
-import com.omamoripet.mobile.data.approximateMoonAge
 import java.time.Instant
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
@@ -44,13 +43,5 @@ class FeelingHealthReaderTest {
         )
         assertEquals(HeartSummary(84, 1), summarizeHeartSamples(observations, end.minusSeconds(300), end))
         assertEquals(HeartSummary(77, 2), summarizeHeartSamples(observations, end.minusSeconds(1800), end))
-    }
-
-    @Test
-    fun `approximate moon age uses the instant across dates`() {
-        val newMoon = Instant.parse("2000-01-06T18:14:00Z").toEpochMilli()
-        assertEquals(0.0, approximateMoonAge(newMoon), 0.01)
-        assertEquals(7.0, approximateMoonAge(newMoon + 7 * 86_400_000L), 0.01)
-        assertEquals(28.53, approximateMoonAge(newMoon - 86_400_000L), 0.01)
     }
 }

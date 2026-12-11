@@ -5,8 +5,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.shared.model.BreathingSessionRecord
+import com.omamoripet.shared.model.Feeling
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
@@ -143,6 +146,38 @@ class MobileScreenshotTest {
                     uiState = MobileUiState(),
                     onTryBreathing = {},
                     onOpenFeeling = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun history_weekGlance() {
+        val zone = java.time.ZoneId.of("Asia/Tokyo")
+        val today = java.time.LocalDate.of(2026, 12, 11)
+        fun at(daysAgo: Long, hour: Int): Long =
+            today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HistoryMobileScreen(
+                    uiState = MobileUiState(
+                        feelingRecords = listOf(
+                            FeelingRecord("f3", Feeling.GOOD, at(0, 8)),
+                            FeelingRecord("f2", Feeling.ANXIOUS, at(1, 22)),
+                            FeelingRecord("f1", Feeling.LOW, at(1, 9)),
+                            FeelingRecord("f0", Feeling.IRRITATED, at(4, 18))
+                        ),
+                        breathingSessions = listOf(
+                            BreathingSessionRecord("b2", at(0, 7), 60, 78, 72, false, false),
+                            BreathingSessionRecord("b1", at(1, 23), 60, null, null, false, false),
+                            BreathingSessionRecord("b0", at(5, 12), 60, null, null, false, false)
+                        )
+                    ),
+                    onTryBreathing = {},
+                    onOpenFeeling = {},
+                    initialToday = today,
+                    zoneId = zone
                 )
             }
         }

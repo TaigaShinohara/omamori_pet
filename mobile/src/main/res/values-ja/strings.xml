@@ -64,9 +64,16 @@
     <string name="hc_unavailable">未導入でもWatch学習やスマホ深呼吸は使えます。</string>
 
     <string name="history_title">きろく</string>
-    <string name="history_today_summary">きょうの深呼吸 · %1$d 回</string>
-    <string name="history_today_with_demo_summary">きょうの深呼吸 · %1$d 回（＋デモ %2$d 回）</string>
     <string name="history_demo_summary">デモ記録 · %1$d 回</string>
+    <string name="history_week_title">この7日</string>
+    <string name="history_week_breaths">深呼吸 %1$d 回</string>
+    <string name="history_week_breaths_today">深呼吸 %1$d 回（きょう %2$d 回）</string>
+    <string name="history_week_elevated">心拍上昇 %1$d 回</string>
+    <string name="history_week_counts">%1$s · %2$s</string>
+    <string name="history_week_empty">この7日の記録はまだありません</string>
+    <string name="history_week_day_a11y">%1$s：%2$s</string>
+    <string name="history_week_list_separator">、</string>
+    <string name="history_week_none">記録なし</string>
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">まだ記録はありません</string>
@@ -268,7 +275,6 @@
     <string name="feeling_period_settings_summary">最終月経からの日数</string>
     <string name="feeling_health_detail_title">そのときのデータ</string>
     <string name="feeling_health_detail_empty">この記録の睡眠・歩数・心拍は未取得です。</string>
-    <string name="feeling_health_details_toggle">くわしい観測</string>
     <string name="feeling_health_sync_pending">Health Connectの同期待ち</string>
     <string name="feeling_health_sleep">前夜の睡眠</string>
     <string name="feeling_health_wake">起床 %1$s</string>
@@ -287,7 +293,6 @@
     <string name="feeling_health_same">同じ</string>
     <string name="feeling_health_period_day">最終月経開始日から %1$d日目</string>
     <string name="feeling_health_pressure">気圧 · %1$.1f hPa（%2$s）</string>
-    <string name="feeling_health_moon">月齢 · 約%1$.1f日</string>
     <string name="feeling_delete_record">この気持ちの記録を削除</string>
     <string name="feeling_delete_record_detail">このスマホに保存した気持ちと、その記録に添えた健康データを削除します。</string>
 </resources>

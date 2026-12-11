@@ -69,11 +69,3 @@ internal fun MobileUiState.pendingFeelingActivity(
         heart = hasFeelingHeartPermission && record.health?.heart5 == null
     )
 }
-
-// USNO's mean lunation and the new moon on 2000-01-06. An approximate, offline value.
-internal fun approximateMoonAge(recordedAtEpochMs: Long): Double {
-    val referenceNewMoon = Instant.parse("2000-01-06T18:14:00Z").toEpochMilli()
-    val synodicDays = 29.530588853
-    val elapsedDays = (recordedAtEpochMs - referenceNewMoon).toDouble() / 86_400_000L
-    return ((elapsedDays % synodicDays) + synodicDays) % synodicDays
-}
