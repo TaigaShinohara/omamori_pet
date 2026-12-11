@@ -39,6 +39,8 @@
 
     <string name="ai_card_title">Note</string>
     <string name="ai_refresh">Refresh note</string>
+    <string name="ai_read_more">More</string>
+    <string name="ai_read_less">Less</string>
     <string name="ai_nano_title">Smarter on-device notes</string>
     <string name="ai_nano_ready">Ready · Private</string>
     <string name="ai_nano_downloadable">Smarter notes available</string>
@@ -226,7 +228,9 @@
     <string name="ob_praise_complete_2">Well done. You can return to this breath anytime.</string>
     <string name="ob_praise_complete_3">You are ready. Let\'s begin today\'s calm minute.</string>
     <string name="pet_expression_preview">Pet expression preview</string>
-    <string name="feeling_record_action">Record how you feel</string>
+    <string name="feeling_record_action">Note how you feel</string>
+    <string name="feeling_record_click_label">Record</string>
+    <string name="feeling_recorded_state">Recorded</string>
     <string name="feeling_save_failed">Could not save your feeling. Try again.</string>
     <string name="feeling_detail_title">Around this moment</string>
     <string name="feeling_detail_back">Back to history</string>

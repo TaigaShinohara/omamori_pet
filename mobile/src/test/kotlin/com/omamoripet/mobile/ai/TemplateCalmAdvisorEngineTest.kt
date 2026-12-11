@@ -36,8 +36,10 @@ class TemplateCalmAdvisorEngineTest {
                 isJapanese = true
             )
         )
-        assertTrue(output.text.contains("84"))
-        assertTrue(output.text.contains("普段より +20"))
+        // 心拍と差分は主役カードが表示するため、ひとことでは数値を繰り返さず次の 1 手だけを添える
+        assertFalse(output.text.contains("84"))
+        assertTrue(output.text.contains("静止中"))
+        assertTrue(output.text.contains("吐く息"))
         assertFalse(output.text.contains("危険"))
         assertFalse(output.text.contains("異常"))
         assertFalse(output.usedGeminiNano)
@@ -80,7 +82,7 @@ class TemplateCalmAdvisorEngineTest {
     }
 
     @Test
-    fun `english elevated advice formats negative delta without double sign`() = runBlocking {
+    fun `english elevated advice stays short and never prints a double sign`() = runBlocking {
         val output = engine.generateReflection(
             AdvisorInput(
                 omamoriState = OmamoriState.ELEVATED_AT_REST,
@@ -93,8 +95,9 @@ class TemplateCalmAdvisorEngineTest {
                 isJapanese = false
             )
         )
-        assertTrue(output.text.contains("(-5)"))
-        assertFalse(output.text.contains("+-5"))
+        assertTrue(output.text.contains("exhale"))
+        assertFalse(output.text.contains("+-"))
+        assertTrue(output.text.length <= 80)
     }
 
     @Test

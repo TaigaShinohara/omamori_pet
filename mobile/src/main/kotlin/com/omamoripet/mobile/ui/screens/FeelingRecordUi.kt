@@ -3,27 +3,37 @@ package com.omamoripet.mobile.ui.screens
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,29 +65,54 @@ internal fun activeFeelingFace(latest: FeelingRecord?): Feeling? {
     return active?.feeling
 }
 
+/**
+ * 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列。
+ * ダイアログを開かずにその場で選べる。直近 3 分以内に記録した気持ちは淡い丸で示す。
+ */
 @Composable
-internal fun FeelingRecordDialog(onDismiss: () -> Unit, onRecord: suspend (Feeling) -> Unit) {
+internal fun FeelingQuickRecordRow(
+    activeFeeling: Feeling?,
+    contentColor: Color,
+    onRecord: suspend (Feeling) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(stringResource(R.string.feeling_record_action)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                for (feeling in Feeling.entries) {
-                    ListItem(
-                        leadingContent = {
-                            Image(painterResource(feeling.faceRes), contentDescription = null, modifier = Modifier.size(36.dp))
-                        },
-                        headlineContent = { Text(stringResource(feeling.labelRes)) },
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = !saving, role = Role.Button) {
+    val recordedLabel = stringResource(R.string.feeling_recorded_state)
+    val clickLabel = stringResource(R.string.feeling_record_click_label)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.feeling_record_action),
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor.copy(alpha = 0.85f)
+        )
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            for (feeling in Feeling.entries) {
+                val label = stringResource(feeling.labelRes)
+                val isActive = feeling == activeFeeling
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(enabled = !saving, role = Role.Button, onClickLabel = clickLabel) {
                             saving = true
                             failed = false
                             scope.launch {
                                 try {
                                     onRecord(feeling)
-                                    onDismiss()
+                                    // 保存できてから「受け取った」手応えを返す（失敗時は鳴らさない）
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 } catch (_: IOException) {
                                     failed = true
                                 } finally {
@@ -85,17 +120,45 @@ internal fun FeelingRecordDialog(onDismiss: () -> Unit, onRecord: suspend (Feeli
                                 }
                             }
                         }
+                        .semantics {
+                            if (isActive) stateDescription = recordedLabel
+                        }
+                        .defaultMinSize(minWidth = 72.dp, minHeight = 64.dp)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .then(
+                                if (isActive) {
+                                    Modifier.background(contentColor.copy(alpha = 0.14f), CircleShape)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                    ) {
+                        Image(
+                            painter = painterResource(feeling.faceRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor,
+                        textAlign = TextAlign.Center
                     )
                 }
-                if (failed) {
-                    Text(stringResource(R.string.feeling_save_failed), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !saving, onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
             }
         }
-    )
+        if (failed) {
+            Text(
+                text = stringResource(R.string.feeling_save_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
 }

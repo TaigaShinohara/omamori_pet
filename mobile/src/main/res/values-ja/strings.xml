@@ -39,6 +39,8 @@
 
     <string name="ai_card_title">ひとこと</string>
     <string name="ai_refresh">言葉を新しくする</string>
+    <string name="ai_read_more">もっと読む</string>
+    <string name="ai_read_less">閉じる</string>
     <string name="ai_nano_title">ひとことの言葉づくり</string>
     <string name="ai_nano_ready">準備済み · 外部送信なし</string>
     <string name="ai_nano_downloadable">より自然な言葉にできます</string>
@@ -226,7 +228,9 @@
     <string name="ob_praise_complete_2">おつかれさま。いつでもこのひと息に戻れます。</string>
     <string name="ob_praise_complete_3">ここまでで準備は完了です。今日の落ち着きを始めましょう。</string>
     <string name="pet_expression_preview">ペットの表情プレビュー</string>
-    <string name="feeling_record_action">いまの気持ちを記録</string>
+    <string name="feeling_record_action">いまの気持ちを残す</string>
+    <string name="feeling_record_click_label">記録する</string>
+    <string name="feeling_recorded_state">記録中</string>
     <string name="feeling_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="feeling_detail_title">前後のようす</string>
     <string name="feeling_detail_back">きろくに戻る</string>
