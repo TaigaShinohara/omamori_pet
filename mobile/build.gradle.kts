@@ -94,13 +94,18 @@ kotlin {
     }
 }
 
+// golden は src/test/screenshots に置く（run-tests.sh と同じ場所）。
+// これで `./gradlew :mobile:verifyRoborazziDebug` / `recordRoborazziDebug` がそのまま使える。
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":shared"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.profileinstaller)
