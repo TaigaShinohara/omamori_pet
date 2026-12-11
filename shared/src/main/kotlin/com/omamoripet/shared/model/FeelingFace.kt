@@ -7,8 +7,13 @@ import kotlinx.serialization.Serializable
 
 private const val FACE_DURATION_MS = 3 * 60_000L
 
+/**
+ * 本人が選ぶいまの気持ち。保存・同期は名前で行うため、追加は末尾でなくてもよいが名前は変えない。
+ * [GOOD] は 2026-12-11 に追加（良い日も残せるようにし、記録を「悪いときだけの記録」にしない）。
+ */
 @Serializable
 enum class Feeling {
+    GOOD,
     ANXIOUS,
     LOW,
     IRRITATED

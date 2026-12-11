@@ -99,13 +99,6 @@ fun SettingsMobileScreen(
     val hasDemoRecords = uiState.breathingSessions.any { it.isSimulated } || uiState.calmEvents.any { it.isSimulated }
     val haptic = LocalHapticFeedback.current
     val animationsEnabled = LocalAnimationsEnabled.current
-    var showSecondary by remember { mutableStateOf(!animationsEnabled) }
-    LaunchedEffect(animationsEnabled) {
-        if (animationsEnabled && !showSecondary) {
-            kotlinx.coroutines.delay(60L)
-        }
-        showSecondary = true
-    }
 
     var showResetConfirmation by remember { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
@@ -281,10 +274,7 @@ fun SettingsMobileScreen(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            AnimatedVisibility(
-                visible = showSecondary,
-                enter = if (animationsEnabled) fadeIn(tween(180)) else EnterTransition.None
-            ) {
+            Box {
                 Column {
                     // Bランク折りたたみ①：健康データ・AI連携
                     ListItem(

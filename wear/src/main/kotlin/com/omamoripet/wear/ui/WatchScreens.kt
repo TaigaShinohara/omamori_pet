@@ -375,6 +375,7 @@ private fun WatchPetHeader(
 ) {
     val title = stringResource(
         when (feeling) {
+            Feeling.GOOD -> R.string.feeling_good
             Feeling.ANXIOUS -> R.string.feeling_anxious
             Feeling.LOW -> R.string.feeling_low
             Feeling.IRRITATED -> R.string.feeling_irritated

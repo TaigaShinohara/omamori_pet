@@ -97,13 +97,6 @@ fun HomeMobileScreen(
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val feeling = activeFeelingFace(uiState.feelingRecords.firstOrNull())
-    var showSecondary by remember { mutableStateOf(!animationsEnabled) }
-    LaunchedEffect(animationsEnabled) {
-        if (animationsEnabled && !showSecondary) {
-            kotlinx.coroutines.delay(70L)
-        }
-        showSecondary = true
-    }
 
     val hasWatchData = uiState.lastWatchSyncMs != null
     val needsHealthConnectAction =
@@ -116,8 +109,6 @@ fun HomeMobileScreen(
             !hasWatchData &&
             !uiState.isSimulated &&
             !uiState.watchGuideDismissedOnHome
-
-    val secondaryEnter = if (animationsEnabled) fadeIn(tween(220)) else EnterTransition.None
 
     if (isExpanded) {
         // Expanded 画面 (>= 840dp): 主役の Hero と補助の Reflection を Supporting Pane として並置
@@ -143,11 +134,7 @@ fun HomeMobileScreen(
                         onExitDemo = onExitDemo
                     )
                 }
-                AnimatedVisibility(
-                    visible = showSecondary,
-                    enter = secondaryEnter,
-                    modifier = Modifier.weight(0.9f)
-                ) {
+                Box(modifier = Modifier.weight(0.9f)) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (showWatchGuide) {
                             WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
@@ -192,10 +179,7 @@ fun HomeMobileScreen(
                     onExitDemo = onExitDemo
                 )
 
-                AnimatedVisibility(
-                    visible = showSecondary,
-                    enter = secondaryEnter
-                ) {
+                Box {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (showWatchGuide) {
                             WatchSetupGuideCard(onDismiss = onDismissWatchGuide)

@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 
 @get:StringRes
 internal val Feeling.labelRes: Int get() = when (this) {
+    Feeling.GOOD -> R.string.feeling_good
     Feeling.ANXIOUS -> R.string.feeling_anxious
     Feeling.LOW -> R.string.feeling_low
     Feeling.IRRITATED -> R.string.feeling_irritated
@@ -53,6 +54,7 @@ internal val Feeling.labelRes: Int get() = when (this) {
 
 @get:DrawableRes
 internal val Feeling.faceRes: Int get() = when (this) {
+    Feeling.GOOD -> R.drawable.pet_feeling_good
     Feeling.ANXIOUS -> R.drawable.pet_feeling_anxious
     Feeling.LOW -> R.drawable.pet_feeling_low
     Feeling.IRRITATED -> R.drawable.pet_feeling_irritated
@@ -123,7 +125,7 @@ internal fun FeelingQuickRecordRow(
                         .semantics {
                             if (isActive) stateDescription = recordedLabel
                         }
-                        .defaultMinSize(minWidth = 72.dp, minHeight = 64.dp)
+                        .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
                         .padding(horizontal = 6.dp, vertical = 4.dp)
                 ) {
                     Box(

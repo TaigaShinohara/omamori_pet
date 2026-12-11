@@ -90,6 +90,13 @@ object PetEyeScripts {
     }
 
     fun feeling(feeling: Feeling): List<PetEyeKeyframe> = when (feeling) {
+        // いい感じ：少し細めた目を外側へ持ち上げ、ゆっくりまばたき（くつろぎ）
+        Feeling.GOOD -> listOf(
+            PetEyePose(0.00f, -0.02f, 0.78f, 0.78f, 1.08f, 0.46f, leftTiltDeg = 10f, rightTiltDeg = -10f) hold 2600L,
+            PetEyePose(0.00f, -0.02f, 0.14f, 0.14f, 1.12f, 0.50f, leftTiltDeg = 10f, rightTiltDeg = -10f) hold 160L,
+            PetEyePose(0.10f, -0.06f, 0.80f, 0.80f, 1.08f, 0.46f, leftTiltDeg = 10f, rightTiltDeg = -10f) hold 2200L,
+            PetEyePose(-0.10f, -0.06f, 0.80f, 0.80f, 1.08f, 0.46f, leftTiltDeg = 10f, rightTiltDeg = -10f) hold 2200L
+        )
         Feeling.ANXIOUS -> listOf(
             PetEyePose(0.00f, 0.04f, 0.86f, 0.86f, 1.06f, 0.44f, leftTiltDeg = -14f, rightTiltDeg = 14f) hold 1800L,
             PetEyePose(0.00f, 0.04f, 0.14f, 0.14f, 1.10f, 0.50f, leftTiltDeg = -14f, rightTiltDeg = 14f) hold 140L,
@@ -131,6 +138,7 @@ object PetEyeScripts {
         }
         if (feeling != null) {
             return when (feeling) {
+                Feeling.GOOD -> PetEyePose(0f, -0.02f, 0.78f, 0.78f, 1.08f, 0.46f, leftTiltDeg = 10f, rightTiltDeg = -10f)
                 Feeling.ANXIOUS -> PetEyePose(0f, 0.04f, 0.84f, 0.84f, 1.06f, 0.44f, leftTiltDeg = -14f, rightTiltDeg = 14f)
                 Feeling.LOW -> PetEyePose(0f, 0.14f, 0.42f, 0.42f, 1.18f, 0.48f, leftTiltDeg = -8f, rightTiltDeg = 8f)
                 Feeling.IRRITATED -> PetEyePose(0f, -0.02f, 0.62f, 0.62f, 1.12f, 0.42f, leftTiltDeg = 18f, rightTiltDeg = -18f)

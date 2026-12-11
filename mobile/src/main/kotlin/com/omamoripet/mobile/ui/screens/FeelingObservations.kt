@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -45,12 +43,16 @@ import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.FeelingComparison
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.PendingFeelingActivity
-import com.omamoripet.mobile.data.approximateMoonAge
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 
+/**
+ * 記録に添えた Health Connect の観測（前夜の睡眠・直前の心拍と歩数・月経日数・気圧）。
+ * 「参考にする」画面では気持ちと前後 45 分の流れが主役なので、観測は 1 枚の折りたたみカードに
+ * まとめ、既定では見出しだけを出す。月齢は根拠の薄い相関を誘うため 2026-12-11 に廃止。
+ */
 @Composable
 internal fun FeelingObservations(record: FeelingRecord, pendingActivity: PendingFeelingActivity) {
     val health = record.health
@@ -59,34 +61,26 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
             record.recordedZoneId?.let { timeZone = TimeZone.getTimeZone(it) }
         }
     }
-    val moonAge = remember(record.recordedAtEpochMs) { approximateMoonAge(record.recordedAtEpochMs) }
     val animationsEnabled = LocalAnimationsEnabled.current
-    var detailsExpanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(
-        targetValue = if (detailsExpanded) 90f else 0f,
+        targetValue = if (expanded) 90f else 0f,
         animationSpec = if (animationsEnabled) tween(180) else snap(),
-        label = "detailsArrowRotation"
+        label = "observationsArrowRotation"
     )
     val expandedLabel = stringResource(R.string.section_expanded)
     val collapsedLabel = stringResource(R.string.section_collapsed)
 
-    val hasPrimaryData = pendingActivity.any ||
-        health?.sleep != null ||
-        health?.heart5 != null ||
-        health?.steps5 != null ||
-        health?.periodDay != null
     val hasAnyHealthConnect = pendingActivity.any ||
         health?.sleep != null ||
         health?.steps5 != null ||
         health?.steps30 != null ||
         health?.heart5 != null ||
         health?.heart30 != null
-    val anyPrimaryMissingTypical = listOfNotNull(
+    val anyMissingTypical = listOfNotNull(
         health?.sleep?.duration,
         health?.heart5,
-        health?.steps5
-    ).any { it.typical == null }
-    val anySecondaryMissingTypical = listOfNotNull(
+        health?.steps5,
         health?.heart30,
         health?.steps30
     ).any { it.typical == null }
@@ -99,16 +93,49 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (hasPrimaryData) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics {
+                        stateDescription = if (expanded) expandedLabel else collapsedLabel
+                    }
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.feeling_health_detail_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() }
+                        style = MaterialTheme.typography.titleMedium
                     )
+                    // 開く前に中身の有無が分かるよう、何もないときはその旨を見出しの下に出す
+                    if (!hasAnyHealthConnect && health?.periodDay == null && record.pressure == null) {
+                        Text(
+                            text = stringResource(R.string.feeling_health_detail_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.rotate(arrowRotation)
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+            ) {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     health?.sleep?.let { sleep ->
                         val wakeText = stringResource(
                             R.string.feeling_health_wake,
@@ -133,67 +160,6 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                             stringResource(R.string.feeling_health_steps, value)
                         }
                     }
-                    health?.periodDay?.let {
-                        Text(
-                            text = stringResource(R.string.feeling_health_period_day, it),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                        )
-                    }
-                    if (anyPrimaryMissingTypical) {
-                        Text(
-                            text = stringResource(R.string.feeling_health_comparison_missing),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .semantics {
-                        stateDescription = if (detailsExpanded) expandedLabel else collapsedLabel
-                    }
-                    .clickable(role = Role.Button) { detailsExpanded = !detailsExpanded }
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.feeling_health_details_toggle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(arrowRotation)
-                )
-            }
-
-            AnimatedVisibility(
-                visible = detailsExpanded,
-                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
-            ) {
-                Column(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (!hasAnyHealthConnect) {
-                        Text(
-                            text = stringResource(R.string.feeling_health_detail_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     health?.heart30?.let {
                         ComparisonRow(R.string.feeling_health_heart_30, it) { value ->
                             stringResource(R.string.feeling_detail_bpm, value)
@@ -204,11 +170,17 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                             stringResource(R.string.feeling_health_steps, value)
                         }
                     }
-                    if (!anyPrimaryMissingTypical && anySecondaryMissingTypical) {
+                    if (anyMissingTypical) {
                         Text(
                             text = stringResource(R.string.feeling_health_comparison_missing),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    health?.periodDay?.let {
+                        Text(
+                            text = stringResource(R.string.feeling_health_period_day, it),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
                         )
                     }
                     record.pressure?.let {
@@ -221,10 +193,6 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.feeling_health_moon, moonAge),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                    )
                 }
             }
         }
