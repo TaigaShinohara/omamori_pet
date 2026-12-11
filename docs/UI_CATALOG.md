@@ -44,7 +44,7 @@
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
 - スマホの「いま」は、本人が選んだ気持ちを端末内に保存して「きろく」に並べる。記録から3分間は、スマホとWear OSのホームに同じ青い表情と感情名を表示する。Watchへは表示中の気持ちと記録時刻を同期する。
-- 登録日と経緯：2026-11-17 既存資産の棚卸しにより登録。`:shared` は純 JVM のため双子正本として仕様・配色・目モーションを同期管理。
+- 登録日と経緯：2026-11-17 既存資産の棚卸しにより登録。当初は `:shared` が純 JVM のため双子正本として同期管理していたが、2026-12-11 に目の姿勢・待ち時間・固有色を `shared/.../model/PetMotion.kt`（`PetEyeScripts` / `PetBreathingEye` / `PetPalette`）へ統合し、Mobile と Wear は描画だけを持つ構成にした。Wear は `WEAR_DWELL_SCALE` でまばたき以外の保持時間を伸ばす。
 
 ### HeroStatusCard
 - 役割：Mobile「いま」画面の唯一の主役として、現在状態・心拍・呼吸開始 CTA を 1 箇所にまとめる。
@@ -228,7 +228,7 @@
 | --- | --- | --- | --- |
 | Settings 内の注意カード と PrivacyRationale 内の注意カード | `WellnessNoticeCard`（`MobileScreens.kt`） | 同一メッセージ・同一構造の `OutlinedCard` の重複をなくしデザインを一貫させるため | 完了（2026-11-17） |
 | Settings 各セクション見出し と DemoModeSelector 見出し と 履歴セクション見出し | `SectionHeader`（`MobileScreens.kt`） | パディングとタイポグラフィの揺れをなくし画面間のリズムを揃えるため | 完了（2026-11-17） |
-| `OmamoriPetMobileAvatar` と `OmamoriPetWearAvatar` | 双子正本（`:mobile` と `:wear` で仕様同期） | `:shared` が純 JVM（Compose 非依存）のため、モジュール構成を変えずに仕様と色ロールを同期管理する | 運用中（同期確認済み） |
+| `OmamoriPetMobileAvatar` と `OmamoriPetWearAvatar` | `:shared` の `PetEyeScripts` / `PetPalette` を正本とし、両描画はそれを読む | 手書きの数値が両モジュールでずれていたため（CALM の待ち時間、気持ち・心拍高め時の目の形）、Compose 非依存の純データとして 1 か所に寄せた | 完了（2026-12-11） |
 
 ---
 

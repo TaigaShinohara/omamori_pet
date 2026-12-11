@@ -40,24 +40,18 @@ import androidx.wear.compose.material3.MaterialTheme
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetBodyTone
+import com.omamoripet.shared.model.PetBreathingEye
 import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetEyePose
+import com.omamoripet.shared.model.PetEyeScripts
+import com.omamoripet.shared.model.PetEyeScripts.withDwellScale
 import com.omamoripet.shared.model.PetHeartRateColor
+import com.omamoripet.shared.model.PetPalette
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.resolvePetVisualState
 import com.omamoripet.wear.R
 import kotlinx.coroutines.delay
 import kotlin.math.abs
-
-private data class WearEyePose(
-    val gazeX: Float,
-    val gazeY: Float,
-    val leftHeightScale: Float,
-    val rightHeightScale: Float,
-    val widthScale: Float,
-    val cornerFactor: Float,
-    val leftEyeRotation: Float = 0f,
-    val rightEyeRotation: Float = 0f
-)
 
 /**
  * Wear OS 円形ディスプレイに最適化したお守りボットアイコン（後方互換オーバーロード）。
@@ -92,6 +86,8 @@ fun OmamoriPetWearAvatar(
 /**
  * Wear OS 円形ディスプレイに最適化したお守りボットアイコン。
  * 顔色（[PetBodyTone]）とモード表情（[PetExpressionMode] / [Feeling]）を独立した2軸で表現する。
+ * 目の姿勢・待ち時間・固有色は `:shared` の [PetEyeScripts] / [PetPalette] を正本とし、
+ * Wear では電池のため保持時間を [PetEyeScripts.WEAR_DWELL_SCALE] 倍に伸ばす。
  */
 @Composable
 fun OmamoriPetWearAvatar(
@@ -106,146 +102,36 @@ fun OmamoriPetWearAvatar(
     val animationsEnabled = LocalWearAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val tapLabel = stringResource(R.string.avatar_tap_action)
+    val isBreathingMode = visualState.mode == PetExpressionMode.BREATHING
+    val activeFeeling = if (isBreathingMode) null else feeling
 
-    var targetPose by remember {
-        mutableStateOf(WearEyePose(0.34f, -0.24f, 1f, 1f, 1f, 0.42f))
-    }
+    var targetPose by remember { mutableStateOf(PetEyeScripts.DEFAULT_POSE) }
     var tapWinkTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(visualState, feeling, animationsEnabled, tapWinkTrigger, lifecycleOwner) {
-        if (feeling != null) {
-            targetPose = when (feeling) {
-                Feeling.ANXIOUS -> WearEyePose(
-                    gazeX = 0f,
-                    gazeY = -0.15f,
-                    leftHeightScale = 0.96f,
-                    rightHeightScale = 0.90f,
-                    widthScale = 1.04f,
-                    cornerFactor = 0.46f,
-                    leftEyeRotation = -9f,
-                    rightEyeRotation = 9f
-                )
-                Feeling.LOW -> WearEyePose(
-                    gazeX = 0f,
-                    gazeY = 0.22f,
-                    leftHeightScale = 0.28f,
-                    rightHeightScale = 0.28f,
-                    widthScale = 1.24f,
-                    cornerFactor = 0.50f,
-                    leftEyeRotation = -6f,
-                    rightEyeRotation = 6f
-                )
-                Feeling.IRRITATED -> WearEyePose(
-                    gazeX = 0f,
-                    gazeY = -0.06f,
-                    leftHeightScale = 0.34f,
-                    rightHeightScale = 0.34f,
-                    widthScale = 1.24f,
-                    cornerFactor = 0.48f,
-                    leftEyeRotation = 25f,
-                    rightEyeRotation = -25f
-                )
-            }
-            return@LaunchedEffect
-        }
-
+    LaunchedEffect(visualState, activeFeeling, animationsEnabled, tapWinkTrigger, lifecycleOwner) {
         if (!animationsEnabled) {
-            targetPose = when (visualState.mode) {
-                PetExpressionMode.CALM -> WearEyePose(0.32f, -0.22f, 1f, 1f, 1f, 0.42f)
-                PetExpressionMode.ELEVATED -> staticElevatedPose(visualState.tone)
-                PetExpressionMode.BREATHING -> WearEyePose(0f, 0.05f, 0.35f, 0.35f, 1.15f, 0.5f)
-                PetExpressionMode.SLEEPING -> WearEyePose(0f, 0.17f, 0.18f, 0.18f, 1.24f, 0.5f)
-            }
+            targetPose = PetEyeScripts.staticPose(visualState, activeFeeling)
             return@LaunchedEffect
         }
 
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (tapWinkTrigger > 0 && visualState.mode != PetExpressionMode.BREATHING) {
-                targetPose = WearEyePose(0.18f, -0.10f, 1.05f, 0.20f, 1.05f, 0.48f)
-                delay(360L)
+            if (tapWinkTrigger > 0 && !isBreathingMode) {
+                targetPose = PetEyeScripts.WINK_POSE
+                delay(PetEyeScripts.WINK_HOLD_MS)
             }
-
-            when (visualState.mode) {
-                PetExpressionMode.CALM -> {
-                    val script = listOf(
-                        WearEyePose(0.34f, -0.24f, 1.00f, 1.00f, 1.00f, 0.42f) to 2800L,
-                        WearEyePose(0.34f, -0.24f, 0.12f, 0.12f, 1.08f, 0.50f) to 140L,
-                        WearEyePose(0.00f, -0.04f, 1.00f, 1.00f, 1.05f, 0.38f) to 2600L,
-                        WearEyePose(-0.32f, -0.18f, 1.00f, 1.00f, 1.00f, 0.42f) to 2700L,
-                        WearEyePose(-0.24f, 0.12f, 1.05f, 0.20f, 1.05f, 0.48f) to 480L,
-                        WearEyePose(0.18f, 0.18f, 1.08f, 1.08f, 0.96f, 0.44f) to 2400L,
-                        WearEyePose(0.18f, 0.18f, 0.12f, 0.12f, 1.08f, 0.50f) to 130L
-                    )
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
+            val loop = PetEyeScripts.loopFor(visualState, activeFeeling)
+                .withDwellScale(PetEyeScripts.WEAR_DWELL_SCALE)
+            if (loop.isEmpty()) return@repeatOnLifecycle
+            while (true) {
+                for (frame in loop) {
+                    targetPose = frame.pose
+                    delay(frame.holdMs)
                 }
-
-                PetExpressionMode.ELEVATED -> {
-                    val script = when (visualState.tone) {
-                        PetBodyTone.YELLOW -> listOf(
-                            WearEyePose(0.00f, -0.04f, 0.45f, 0.45f, 1.22f, 0.46f, -12f, 12f) to 2600L,
-                            WearEyePose(0.00f, -0.04f, 0.14f, 0.14f, 1.24f, 0.50f, -12f, 12f) to 150L,
-                            WearEyePose(0.00f, -0.02f, 0.44f, 0.44f, 1.22f, 0.46f, -12f, 12f) to 2500L
-                        )
-                        PetBodyTone.RED -> listOf(
-                            WearEyePose(0.00f, 0.00f, 0.26f, 0.26f, 1.26f, 0.48f, -28f, 28f) to 2800L,
-                            WearEyePose(0.00f, 0.02f, 0.22f, 0.22f, 1.28f, 0.50f, -28f, 28f) to 2600L
-                        )
-                        PetBodyTone.PURPLE -> listOf(
-                            WearEyePose(0.00f, 0.16f, 0.24f, 0.24f, 1.22f, 0.50f) to 3000L,
-                            WearEyePose(0.00f, 0.19f, 0.20f, 0.20f, 1.24f, 0.50f) to 2800L
-                        )
-                        PetBodyTone.GREEN, PetBodyTone.DATA_MISSING -> listOf(
-                            WearEyePose(0.00f, -0.04f, 0.96f, 0.96f, 1.04f, 0.44f) to 2500L,
-                            WearEyePose(0.00f, -0.04f, 0.14f, 0.14f, 1.08f, 0.50f) to 150L,
-                            WearEyePose(0.08f, -0.02f, 0.94f, 0.94f, 1.04f, 0.44f) to 2300L,
-                            WearEyePose(-0.08f, -0.02f, 0.94f, 0.94f, 1.04f, 0.44f) to 2300L,
-                            WearEyePose(0.00f, 0.00f, 0.96f, 0.96f, 1.04f, 0.44f) to 2200L
-                        )
-                    }
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
-                }
-
-                PetExpressionMode.SLEEPING -> {
-                    val script = listOf(
-                        WearEyePose(0.00f, 0.16f, 0.18f, 0.18f, 1.24f, 0.50f) to 3600L,
-                        WearEyePose(0.00f, 0.19f, 0.16f, 0.16f, 1.26f, 0.50f) to 3400L
-                    )
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
-                }
-
-                PetExpressionMode.BREATHING -> Unit
             }
         }
     }
 
-    val isBreathingMode = feeling == null && visualState.mode == PetExpressionMode.BREATHING
-    val effectiveTarget = if (isBreathingMode) {
-        WearEyePose(
-            gazeX = 0f,
-            gazeY = 0.01f,
-            leftHeightScale = 0.67f,
-            rightHeightScale = 0.67f,
-            widthScale = 1.11f,
-            cornerFactor = 0.44f
-        )
-    } else {
-        targetPose
-    }
+    val effectiveTarget: PetEyePose = if (isBreathingMode) PetEyeScripts.BREATHING_REST_POSE else targetPose
 
     val eyeSpring = remember(animationsEnabled) {
         if (!animationsEnabled) {
@@ -268,16 +154,16 @@ fun OmamoriPetWearAvatar(
     val rightHState = animateFloatAsState(effectiveTarget.rightHeightScale, animationSpec = blinkSpec, label = "wRightH")
     val widthScaleState = animateFloatAsState(effectiveTarget.widthScale, animationSpec = eyeSpring, label = "wWidthScale")
     val cornerFactorState = animateFloatAsState(effectiveTarget.cornerFactor, animationSpec = eyeSpring, label = "wCorner")
-    val leftRotState = animateFloatAsState(effectiveTarget.leftEyeRotation, animationSpec = eyeSpring, label = "wLeftRot")
-    val rightRotState = animateFloatAsState(effectiveTarget.rightEyeRotation, animationSpec = eyeSpring, label = "wRightRot")
+    val leftRotState = animateFloatAsState(effectiveTarget.leftTiltDeg, animationSpec = eyeSpring, label = "wLeftRot")
+    val rightRotState = animateFloatAsState(effectiveTarget.rightTiltDeg, animationSpec = eyeSpring, label = "wRightRot")
 
     val colorScheme = MaterialTheme.colorScheme
     val targetBodyColor = when (visualState.tone) {
         PetBodyTone.DATA_MISSING -> colorScheme.outline
         PetBodyTone.GREEN -> colorScheme.primary
-        PetBodyTone.YELLOW -> Color(0xFFDCCB8D)
-        PetBodyTone.RED -> Color(0xFFDDA0A0)
-        PetBodyTone.PURPLE -> Color(0xFFBBA4DC)
+        PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
+        PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
+        PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
     }
     val bodyColorState = animateColorAsState(
         targetValue = targetBodyColor,
@@ -286,8 +172,8 @@ fun OmamoriPetWearAvatar(
     )
     val eyeColor = Color.White
     val interactionSource = remember { MutableInteractionSource() }
-    val canTap = interactive && !isBreathingMode && feeling == null && animationsEnabled
-    val showOuterRing = feeling == null &&
+    val canTap = interactive && !isBreathingMode && animationsEnabled
+    val showOuterRing = activeFeeling == null &&
         visualState.mode == PetExpressionMode.ELEVATED &&
         (visualState.tone == PetBodyTone.RED || visualState.tone == PetBodyTone.PURPLE)
 
@@ -332,11 +218,11 @@ fun OmamoriPetWearAvatar(
                     val rightEyeRot: Float
                     if (isBreathingMode) {
                         gazeX = 0f
-                        gazeY = 0.20f - 0.38f * breathProgress
-                        leftH = 0.28f + 0.78f * breathProgress
+                        gazeY = PetBreathingEye.gazeY(breathProgress)
+                        leftH = PetBreathingEye.heightScale(breathProgress)
                         rightH = leftH
-                        widthScale = 1.20f - 0.18f * breathProgress
-                        cornerFactor = 0.48f - 0.08f * breathProgress
+                        widthScale = PetBreathingEye.widthScale(breathProgress)
+                        cornerFactor = PetBreathingEye.cornerFactor(breathProgress)
                         leftEyeRot = 0f
                         rightEyeRot = 0f
                     } else {
@@ -354,7 +240,7 @@ fun OmamoriPetWearAvatar(
                     val haloScale = if (!animationsEnabled) {
                         1f
                     } else if (isBreathingMode) {
-                        0.90f + 0.22f * breathProgress
+                        PetBreathingEye.haloScale(breathProgress)
                     } else {
                         1.0f + 0.03f * abs(gazeY)
                     }
@@ -375,7 +261,7 @@ fun OmamoriPetWearAvatar(
                     }
 
                     val bodyRadius = w * 0.36f *
-                        (if (isBreathingMode && animationsEnabled) (0.93f + 0.11f * breathProgress) else 1f)
+                        (if (isBreathingMode && animationsEnabled) PetBreathingEye.bodyScale(breathProgress) else 1f)
                     drawCircle(
                         color = bodyColor,
                         radius = bodyRadius,
@@ -426,11 +312,4 @@ fun OmamoriPetWearAvatar(
                 }
             }
     )
-}
-
-private fun staticElevatedPose(tone: PetBodyTone): WearEyePose = when (tone) {
-    PetBodyTone.YELLOW -> WearEyePose(0f, -0.04f, 0.45f, 0.45f, 1.22f, 0.46f, -12f, 12f)
-    PetBodyTone.RED -> WearEyePose(0f, 0f, 0.26f, 0.26f, 1.26f, 0.48f, -28f, 28f)
-    PetBodyTone.PURPLE -> WearEyePose(0f, 0.16f, 0.24f, 0.24f, 1.22f, 0.50f)
-    PetBodyTone.GREEN, PetBodyTone.DATA_MISSING -> WearEyePose(0f, -0.02f, 0.96f, 0.96f, 1.04f, 0.44f)
 }

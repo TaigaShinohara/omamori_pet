@@ -220,7 +220,30 @@
 
 ## 9. 記録（実施後に追記）
 
-- 計測値（前後）：未記入
-- 審査記録：未実施
-- 本人の回答（§6）：未回答
-- 最終照合：未実施
+### 9.1 本人の回答（2026-12-11）
+
+計画全体を承認し PR-A から着手。§6 の 1〜5 は既定どおり（7 日俯瞰は提案どおり、「おだやか」を追加、月齢削除・気圧は折りたたみ、ペットの動きは提案どおり、Mobile release の R8 は触らない）。
+
+### 9.2 PR-A 計測（基準値：`771813d`、release 未署名 APK、この Mac で `./gradlew --no-daemon` によりビルド）
+
+| APK | 基準（master） | PR-A 後 |
+| --- | --- | --- |
+| Mobile release | 12,622,713 B（12.6 MB）／dex 非圧縮 33,866,752 B | 12,622,713 B／dex 33,870,716 B（+4 KB：`PetMotion` 追加分。`lifecycle-viewmodel-compose` は `navigation-compose` の推移依存として残るため削除の効果なし） |
+| Wear release | 3,635,433 B（3.6 MB）／dex 3,191,720 B | 3,635,433 B／dex 3,193,524 B（+1.8 KB） |
+| 文字盤 release | 12,759 B | 変更なし |
+
+Mobile release の中身（非圧縮）：`classes.dex` 33.9 MB（R8 OFF のため未縮小）、`res/` 0.3 MB、`resources.arsc` 0.19 MB。dex のパッケージ別上位：`androidx.compose` 6.8 MB、`com.google.android`（Play 系）1.4 MB、`androidx.health` 1.3 MB、`com.google.common`（Guava）1.2 MB、`androidx.datastore` 0.75 MB、`androidx.core` 0.58 MB、アプリ自身 `com.omamoripet.mobile` 0.57 MB、`com.google.zxing` 0.35 MB。Wear release は R8 が効いて dex 3.2 MB。
+
+**結論**：Mobile のサイズは R8 の有無がほぼすべてで、依存削減の寄与は小さい（§6 質問 5 は「触らない」で確定。将来 R8 を戻すなら GenAI の `-keep` と実機検証が前提）。起動時間と Jank は実機未接続のため未計測（PR-E で実機があるときに取る）。
+
+### 9.3 PR-A の実施内容と検証
+
+- 未使用依存の削除：`lifecycle-viewmodel-compose` の直接依存（Mobile。ただし `navigation-compose` 経由で推移的に残るためサイズは変わらない）、カタログ未適用の `material-icons-extended`・`protolayout-expression`。
+- ペットの目のスクリプト・呼吸補間・固有色を `shared/.../model/PetMotion.kt` に統合。Mobile の数値を正本とし、Wear は `WEAR_DWELL_SCALE = 1.4` でまばたき以外の保持時間を伸ばす。これにより Wear の「心拍が高め（黄・赤）」と気持ち表情の目の形が Mobile と同じになる（従来は Wear だけ別の数値だった）。
+- Roborazzi：Gradle の `verifyRoborazziDebug` / `recordRoborazziDebug` が `src/test/screenshots` の golden を見るように `roborazzi { outputDir }` を両モジュールに設定（従来は `run-tests.sh` のシステムプロパティ頼みで、この Mac の Gradle 実行では正解が見つからず全件失敗していた）。
+- 検証：`:shared:test` 66 件、Mobile 54 件、Wear 46 件のユニットテスト。Mobile の golden 5 枚は画素差なし。Wear の `home_default` は差分が出たため再記録した。原因は、ペットの待機ループの保持時間が `WEAR_DWELL_SCALE` で変わり、Robolectric でのキャプチャ時点がずれて `TransformingLazyColumn` の変形位置（ボタン・文言の拡縮）が変わったこと。変更前の master では同じ golden が通ることをこの Mac で確認済みなので、環境差ではなく決定的な変更。
+
+### 9.4 審査記録・最終照合
+
+- 審査記録：PR-A は機械的〜軽微のため時間差自己審査（PR 本文）。PR-B 以降は独立審査を実施して追記する。
+- 最終照合：未実施（PR-F で実施）。

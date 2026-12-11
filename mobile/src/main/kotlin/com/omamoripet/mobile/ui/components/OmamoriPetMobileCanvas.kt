@@ -43,28 +43,23 @@ import com.omamoripet.mobile.ui.theme.OmamoriMotion
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetBodyTone
+import com.omamoripet.shared.model.PetBreathingEye
 import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetEyePose
+import com.omamoripet.shared.model.PetEyeScripts
 import com.omamoripet.shared.model.PetHeartRateColor
+import com.omamoripet.shared.model.PetPalette
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.resolvePetVisualState
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-private data class EyePose(
-    val gazeX: Float,
-    val gazeY: Float,
-    val leftHeightScale: Float,
-    val rightHeightScale: Float,
-    val widthScale: Float,
-    val cornerFactor: Float,
-    val leftTiltDeg: Float = 0f,
-    val rightTiltDeg: Float = 0f
-)
-
 /**
  * 角丸スクエア／カプセル型の目が立体球面上で穏やかに動くお守りボットアイコン。
  * 体の色は [PetVisualState.tone]（緑 / 黄 / 赤 / 紫、未装着・データ欠損時のみグレー）だけで決まり、
  * 表情は [PetVisualState.mode] と [feeling] に沿って描画する。
+ * 目の姿勢・待ち時間・固有色の数値は `:shared` の [PetEyeScripts] / [PetPalette] が正本で、
+ * この Composable は描画とアニメーション駆動だけを持つ。
  * 気分記録中（[feeling] != null）も体の健康色は維持される。
  */
 @Composable
@@ -83,101 +78,32 @@ fun OmamoriPetMobileAvatar(
     val isBreathing = visualState.mode == PetExpressionMode.BREATHING
     val activeFeeling = if (isBreathing) null else feeling
 
-    var targetPose by remember {
-        mutableStateOf(
-            EyePose(
-                gazeX = 0.34f,
-                gazeY = -0.24f,
-                leftHeightScale = 1f,
-                rightHeightScale = 1f,
-                widthScale = 1f,
-                cornerFactor = 0.42f
-            )
-        )
-    }
+    var targetPose by remember { mutableStateOf(PetEyeScripts.DEFAULT_POSE) }
     var tapWinkTrigger by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(visualState, activeFeeling, animationsEnabled, tapWinkTrigger, lifecycleOwner) {
         if (!animationsEnabled) {
-            targetPose = staticEyePose(visualState, activeFeeling)
+            targetPose = PetEyeScripts.staticPose(visualState, activeFeeling)
             return@LaunchedEffect
         }
 
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (tapWinkTrigger > 0 && !isBreathing) {
-                targetPose = EyePose(0.18f, -0.10f, 1.05f, 0.20f, 1.05f, 0.48f)
-                delay(360L)
+                targetPose = PetEyeScripts.WINK_POSE
+                delay(PetEyeScripts.WINK_HOLD_MS)
             }
-
-            if (activeFeeling != null) {
-                val script = feelingEyeScript(activeFeeling)
-                while (true) {
-                    for ((pose, waitMs) in script) {
-                        targetPose = pose
-                        delay(waitMs)
-                    }
+            val loop = PetEyeScripts.loopFor(visualState, activeFeeling)
+            if (loop.isEmpty()) return@repeatOnLifecycle
+            while (true) {
+                for (frame in loop) {
+                    targetPose = frame.pose
+                    delay(frame.holdMs)
                 }
-            }
-
-            when (visualState.mode) {
-                PetExpressionMode.CALM -> {
-                    val script = listOf(
-                        EyePose(0.34f, -0.24f, 1.00f, 1.00f, 1.00f, 0.42f) to 2100L,
-                        EyePose(0.34f, -0.24f, 0.12f, 0.12f, 1.08f, 0.50f) to 140L,
-                        EyePose(0.00f, -0.04f, 1.00f, 1.00f, 1.05f, 0.38f) to 1800L,
-                        EyePose(-0.32f, -0.18f, 1.00f, 1.00f, 1.00f, 0.42f) to 1900L,
-                        EyePose(-0.24f, 0.12f, 1.05f, 0.20f, 1.05f, 0.48f) to 480L,
-                        EyePose(0.18f, 0.18f, 1.08f, 1.08f, 0.96f, 0.44f) to 1600L,
-                        EyePose(0.18f, 0.18f, 0.12f, 0.12f, 1.08f, 0.50f) to 130L
-                    )
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
-                }
-
-                PetExpressionMode.ELEVATED -> {
-                    val script = elevatedEyeScript(visualState.tone)
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
-                }
-
-                PetExpressionMode.SLEEPING -> {
-                    val script = listOf(
-                        EyePose(0.00f, 0.17f, 0.14f, 0.14f, 1.28f, 0.50f) to 2800L,
-                        EyePose(0.00f, 0.19f, 0.17f, 0.17f, 1.26f, 0.50f) to 2400L
-                    )
-                    while (true) {
-                        for ((pose, waitMs) in script) {
-                            targetPose = pose
-                            delay(waitMs)
-                        }
-                    }
-                }
-
-                PetExpressionMode.BREATHING -> Unit
             }
         }
     }
 
-    val effectiveTarget = if (isBreathing) {
-        EyePose(
-            gazeX = 0f,
-            gazeY = 0.01f,
-            leftHeightScale = 0.67f,
-            rightHeightScale = 0.67f,
-            widthScale = 1.11f,
-            cornerFactor = 0.44f
-        )
-    } else {
-        targetPose
-    }
+    val effectiveTarget: PetEyePose = if (isBreathing) PetEyeScripts.BREATHING_REST_POSE else targetPose
 
     val eyeSpring = remember(animationsEnabled) {
         if (!animationsEnabled) {
@@ -208,9 +134,9 @@ fun OmamoriPetMobileAvatar(
     val targetBodyColor = when (visualState.tone) {
         PetBodyTone.DATA_MISSING -> cs.outline
         PetBodyTone.GREEN -> cs.primary
-        PetBodyTone.YELLOW -> Color(0xFFDCCB8D)
-        PetBodyTone.RED -> Color(0xFFDDA0A0)
-        PetBodyTone.PURPLE -> Color(0xFFBBA4DC)
+        PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
+        PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
+        PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
     }
     val bodyColorState = animateColorAsState(
         targetValue = targetBodyColor,
@@ -265,11 +191,11 @@ fun OmamoriPetMobileAvatar(
                     val rightTilt: Float
                     if (isBreathing) {
                         gazeX = 0f
-                        gazeY = 0.20f - 0.38f * breathFraction
-                        leftH = 0.28f + 0.78f * breathFraction
+                        gazeY = PetBreathingEye.gazeY(breathFraction)
+                        leftH = PetBreathingEye.heightScale(breathFraction)
                         rightH = leftH
-                        widthScale = 1.20f - 0.18f * breathFraction
-                        cornerFactor = 0.48f - 0.08f * breathFraction
+                        widthScale = PetBreathingEye.widthScale(breathFraction)
+                        cornerFactor = PetBreathingEye.cornerFactor(breathFraction)
                         leftTilt = 0f
                         rightTilt = 0f
                     } else {
@@ -287,7 +213,7 @@ fun OmamoriPetMobileAvatar(
                     val haloScale = if (!animationsEnabled) {
                         1f
                     } else if (isBreathing) {
-                        0.90f + 0.22f * breathFraction
+                        PetBreathingEye.haloScale(breathFraction)
                     } else {
                         1.0f + 0.03f * abs(gazeY)
                     }
@@ -301,7 +227,7 @@ fun OmamoriPetMobileAvatar(
 
                     // シンプルな球体シルエット
                     val bodyRadius = w * 0.36f *
-                        (if (isBreathing && animationsEnabled) (0.93f + 0.11f * breathFraction) else 1f)
+                        (if (isBreathing && animationsEnabled) PetBreathingEye.bodyScale(breathFraction) else 1f)
 
                     if (showElevatedRing) {
                         drawCircle(
@@ -392,71 +318,5 @@ fun OmamoriPetMobileAvatar(
         interactive = interactive,
         size = size,
         modifier = modifier
-    )
-}
-
-private fun staticEyePose(visualState: PetVisualState, feeling: Feeling?): EyePose {
-    if (feeling != null) {
-        return when (feeling) {
-            Feeling.ANXIOUS -> EyePose(0f, 0.04f, 0.84f, 0.84f, 1.06f, 0.44f, leftTiltDeg = -14f, rightTiltDeg = 14f)
-            Feeling.LOW -> EyePose(0f, 0.14f, 0.42f, 0.42f, 1.18f, 0.48f, leftTiltDeg = -8f, rightTiltDeg = 8f)
-            Feeling.IRRITATED -> EyePose(0f, -0.02f, 0.62f, 0.62f, 1.12f, 0.42f, leftTiltDeg = 18f, rightTiltDeg = -18f)
-        }
-    }
-    return when (visualState.mode) {
-        PetExpressionMode.CALM -> EyePose(0.32f, -0.22f, 1f, 1f, 1f, 0.42f)
-        PetExpressionMode.BREATHING -> EyePose(0f, 0.05f, 0.35f, 0.35f, 1.15f, 0.5f)
-        PetExpressionMode.SLEEPING -> EyePose(0f, 0.18f, 0.15f, 0.15f, 1.28f, 0.5f)
-        PetExpressionMode.ELEVATED -> when (visualState.tone) {
-            PetBodyTone.YELLOW -> EyePose(0f, 0.02f, 0.88f, 0.88f, 1.06f, 0.44f, leftTiltDeg = -10f, rightTiltDeg = 10f)
-            PetBodyTone.RED -> EyePose(0f, 0.02f, 0.50f, 0.50f, 1.16f, 0.46f, leftTiltDeg = 14f, rightTiltDeg = -14f)
-            PetBodyTone.PURPLE -> EyePose(0f, 0.10f, 0.24f, 0.24f, 1.24f, 0.50f)
-            PetBodyTone.GREEN, PetBodyTone.DATA_MISSING -> EyePose(0f, -0.02f, 0.96f, 0.96f, 1.04f, 0.44f)
-        }
-    }
-}
-
-private fun feelingEyeScript(feeling: Feeling): List<Pair<EyePose, Long>> = when (feeling) {
-    Feeling.ANXIOUS -> listOf(
-        EyePose(0.00f, 0.04f, 0.86f, 0.86f, 1.06f, 0.44f, leftTiltDeg = -14f, rightTiltDeg = 14f) to 1800L,
-        EyePose(0.00f, 0.04f, 0.14f, 0.14f, 1.10f, 0.50f, leftTiltDeg = -14f, rightTiltDeg = 14f) to 140L,
-        EyePose(-0.08f, 0.06f, 0.82f, 0.82f, 1.06f, 0.44f, leftTiltDeg = -16f, rightTiltDeg = 16f) to 1500L,
-        EyePose(0.08f, 0.06f, 0.82f, 0.82f, 1.06f, 0.44f, leftTiltDeg = -16f, rightTiltDeg = 16f) to 1500L
-    )
-    Feeling.LOW -> listOf(
-        EyePose(0.00f, 0.14f, 0.42f, 0.42f, 1.18f, 0.48f, leftTiltDeg = -8f, rightTiltDeg = 8f) to 2400L,
-        EyePose(0.00f, 0.16f, 0.14f, 0.14f, 1.22f, 0.50f, leftTiltDeg = -8f, rightTiltDeg = 8f) to 220L,
-        EyePose(0.00f, 0.16f, 0.38f, 0.38f, 1.20f, 0.48f, leftTiltDeg = -10f, rightTiltDeg = 10f) to 2200L
-    )
-    Feeling.IRRITATED -> listOf(
-        EyePose(0.00f, -0.02f, 0.62f, 0.62f, 1.12f, 0.42f, leftTiltDeg = 18f, rightTiltDeg = -18f) to 1900L,
-        EyePose(0.00f, -0.02f, 0.14f, 0.14f, 1.14f, 0.50f, leftTiltDeg = 18f, rightTiltDeg = -18f) to 140L,
-        EyePose(0.06f, -0.02f, 0.58f, 0.58f, 1.12f, 0.42f, leftTiltDeg = 20f, rightTiltDeg = -20f) to 1600L,
-        EyePose(-0.06f, -0.02f, 0.58f, 0.58f, 1.12f, 0.42f, leftTiltDeg = 20f, rightTiltDeg = -20f) to 1600L
-    )
-}
-
-private fun elevatedEyeScript(tone: PetBodyTone): List<Pair<EyePose, Long>> = when (tone) {
-    PetBodyTone.YELLOW -> listOf(
-        EyePose(0.00f, 0.02f, 0.88f, 0.88f, 1.06f, 0.44f, leftTiltDeg = -10f, rightTiltDeg = 10f) to 1900L,
-        EyePose(0.00f, 0.02f, 0.14f, 0.14f, 1.10f, 0.50f, leftTiltDeg = -10f, rightTiltDeg = 10f) to 150L,
-        EyePose(0.06f, 0.04f, 0.84f, 0.84f, 1.06f, 0.44f, leftTiltDeg = -12f, rightTiltDeg = 12f) to 1700L,
-        EyePose(-0.06f, 0.04f, 0.84f, 0.84f, 1.06f, 0.44f, leftTiltDeg = -12f, rightTiltDeg = 12f) to 1700L
-    )
-    PetBodyTone.RED -> listOf(
-        EyePose(0.00f, 0.02f, 0.50f, 0.50f, 1.16f, 0.46f, leftTiltDeg = 14f, rightTiltDeg = -14f) to 1800L,
-        EyePose(0.00f, 0.02f, 0.14f, 0.14f, 1.18f, 0.50f, leftTiltDeg = 14f, rightTiltDeg = -14f) to 150L,
-        EyePose(0.00f, 0.04f, 0.46f, 0.46f, 1.18f, 0.46f, leftTiltDeg = 16f, rightTiltDeg = -16f) to 1800L
-    )
-    PetBodyTone.PURPLE -> listOf(
-        EyePose(0.00f, 0.10f, 0.24f, 0.24f, 1.24f, 0.50f) to 2400L,
-        EyePose(0.00f, 0.12f, 0.18f, 0.18f, 1.26f, 0.50f) to 2200L
-    )
-    PetBodyTone.GREEN, PetBodyTone.DATA_MISSING -> listOf(
-        EyePose(0.00f, -0.04f, 0.96f, 0.96f, 1.04f, 0.44f) to 1800L,
-        EyePose(0.00f, -0.04f, 0.14f, 0.14f, 1.08f, 0.50f) to 150L,
-        EyePose(0.08f, -0.02f, 0.94f, 0.94f, 1.04f, 0.44f) to 1600L,
-        EyePose(-0.08f, -0.02f, 0.94f, 0.94f, 1.04f, 0.44f) to 1600L,
-        EyePose(0.00f, 0.00f, 0.96f, 0.96f, 1.04f, 0.44f) to 1500L
     )
 }

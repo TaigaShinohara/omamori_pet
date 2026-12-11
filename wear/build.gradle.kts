@@ -89,6 +89,11 @@ kotlin {
     }
 }
 
+// golden は src/test/screenshots に置く（run-tests.sh と同じ場所）。
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":shared"))
 
