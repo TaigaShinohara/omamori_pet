@@ -631,7 +631,9 @@ fun BreathingWatchScreen(
                             visualState = visualState,
                             contentDescriptionText = null,
                             interactive = false,
-                            size = 54.dp
+                            size = 54.dp,
+                            // 完了画面に入ったときに 1 回だけ、跳ねて笑顔の目になる
+                            celebrateTrigger = 1
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
