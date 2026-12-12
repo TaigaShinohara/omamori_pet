@@ -453,7 +453,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             }
                         }
                         val uiState by historyFlow.collectAsStateWithLifecycle(
-                            initialValue = repository.uiState.value
+                            initialValue = remember(repository) { repository.uiState.value }
                         )
                         HistoryMobileScreen(
                             uiState = uiState,
@@ -472,7 +472,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             }
                         }
                         val uiState by detailFlow.collectAsStateWithLifecycle(
-                            initialValue = repository.uiState.value
+                            initialValue = remember(repository) { repository.uiState.value }
                         )
                         val record = uiState.feelingRecords.firstOrNull { it.id == recordId }
                         LaunchedEffect(entry, uiState.hasFeelingStepsPermission, uiState.hasFeelingHeartPermission) {
@@ -516,7 +516,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             }
                         }
                         val uiState by settingsFlow.collectAsStateWithLifecycle(
-                            initialValue = repository.uiState.value
+                            initialValue = remember(repository) { repository.uiState.value }
                         )
                         SettingsMobileScreen(
                             uiState = uiState,
