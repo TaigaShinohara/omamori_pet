@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,7 +66,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 
 private sealed interface HistoryTimelineItem {
     val key: String
@@ -317,7 +317,7 @@ private fun WeekGlanceCard(
     demoTodayBreaths: Int,
     modifier: Modifier = Modifier
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("E", locale) }
     val noneLabel = stringResource(R.string.history_week_none)
     val listSeparator = stringResource(R.string.history_week_list_separator)
