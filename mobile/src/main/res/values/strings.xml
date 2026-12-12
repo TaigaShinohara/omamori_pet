@@ -116,9 +116,9 @@
 
     <string name="privacy_title">Data &amp; Privacy</string>
     <string name="privacy_point_read_title">What we read</string>
-    <string name="privacy_point_read_body">With your permission, Health Connect provides resting heart rate for your baseline and sleep, steps, and heart rate to accompany feeling records. Menstrual records have a separate permission.</string>
+    <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate and sleep set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
     <string name="privacy_point_local_title">Processed on-device</string>
-    <string name="privacy_point_local_body">Health Connect observations attached to feeling records are processed and stored on this phone.</string>
+    <string name="privacy_point_local_body">Health Connect data is processed on this phone. The watch only receives your resting level and today\'s reserve level.</string>
 
     <string name="avatar_tap_action">React gently</string>
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
@@ -292,4 +292,11 @@
     <string name="feeling_health_pressure">Air pressure · %1$.1f hPa at %2$s</string>
     <string name="feeling_delete_record">Delete this feeling record</string>
     <string name="feeling_delete_record_detail">This removes the feeling and its saved health observations from this phone.</string>
+    <string name="reserve_title">Today may be a lighter-reserve day</string>
+    <string name="reserve_alerts_earlier">Your watch will check in a little earlier than usual.</string>
+    <string name="reserve_reason_sleep">Last night\'s sleep was %1$s shorter than usual</string>
+    <string name="reserve_reason_resting">Resting heart rate is %1$d bpm above usual</string>
+    <string name="reserve_reason_feeling">You noted a harder feeling today</string>
+    <string name="reserve_note">Health and daily life change this too. It is not a diagnosis.</string>
+    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate or your feelings suggest less reserve, this is 3–5 bpm lower. Up to 3 alerts a day.</string>
 </resources>

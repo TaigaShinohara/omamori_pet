@@ -24,6 +24,14 @@ enum class PetHeartRateColor {
     PURPLE
 }
 
+/** 今日の余裕の段階（ふつう・少なめ・少ない）。 */
+@Serializable
+enum class ReserveLevel {
+    NORMAL,
+    LOWER,
+    LOW
+}
+
 @Serializable
 enum class BaselineSource {
     /** 初期目安値（まだ学習・同期データが不足） */
@@ -52,6 +60,7 @@ enum class AlertSuppressionReason {
     BELOW_THRESHOLD,
     DURATION_TOO_SHORT,
     IN_COOLDOWN,
+    DAILY_LIMIT,
     QUIET_HOURS,
     SNOOZED,
     ALERTS_DISABLED,

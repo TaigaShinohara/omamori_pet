@@ -2,7 +2,10 @@ package com.omamoripet.mobile.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.mobile.data.FeelingRecord
@@ -15,6 +18,7 @@ import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import org.junit.Rule
@@ -119,6 +123,37 @@ class MobileScreenshotTest {
                 )
             }
         }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun home_lowReserve() {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HomeMobileScreen(
+                    uiState = MobileUiState(
+                        omamoriState = OmamoriState.CALM,
+                        currentHeartRateBpm = 68,
+                        restingBaselineBpm = 62,
+                        isWatchConnected = true,
+                        lastWatchSyncMs = 1_700_000_000_000L,
+                        aiAdviceText = "Steady and calm.",
+                        dayReserve = DayReserve(sleepShortMinutes = 110, restingAboveBpm = 6, hardFeeling = true)
+                    ),
+                    onOpenBreathing = {},
+                    onTriggerWatchBreathing = {},
+                    onRefreshAi = {},
+                    onRequestHealthConnect = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onDismissHealthConnect = {},
+                    onDismissWatchGuide = {},
+                    onExitDemo = {},
+                    onRecordFeeling = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Today may be a lighter-reserve day").performScrollTo().performClick()
         composeRule.onRoot().captureRoboImage()
     }
 

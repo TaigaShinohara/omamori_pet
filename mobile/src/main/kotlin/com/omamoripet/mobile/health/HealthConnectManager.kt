@@ -13,6 +13,7 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import com.omamoripet.mobile.data.FeelingHealth
 import com.omamoripet.mobile.data.PendingFeelingActivity
@@ -25,7 +26,9 @@ enum class HealthConnectAvailability {
 
 data class RestingHeartRateBaseline(
     val bpm: Int,
-    val measuredAtEpochMs: Long
+    val measuredAtEpochMs: Long,
+    /** 直近の安静時心拍がいつもより高い bpm。サインでなければ null。 */
+    val aboveTypicalBpm: Int? = null
 )
 
 class HealthConnectManager(private val context: Context) {
@@ -35,8 +38,9 @@ class HealthConnectManager(private val context: Context) {
     )
     internal val feelingStepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
     internal val feelingHeartPermission = HealthPermission.getReadPermission(HeartRateRecord::class)
+    private val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
     val feelingPermissions: Set<String> = setOf(
-        HealthPermission.getReadPermission(SleepSessionRecord::class),
+        sleepPermission,
         feelingStepsPermission,
         feelingHeartPermission
     )
@@ -79,27 +83,30 @@ class HealthConnectManager(private val context: Context) {
     }
 
     /**
-     * 過去14日分の RestingHeartRateRecord から最新の個人安静時心拍を取得する（憶測なしの実測のみ）。
+     * 過去14日分の RestingHeartRateRecord から、本人の安静時心拍の目安と直近の高まりを出す（実測のみ）。
      */
-    suspend fun readLatestRestingHeartRate(): Result<RestingHeartRateBaseline?> {
+    suspend fun readRestingHeartRate(): Result<RestingHeartRateBaseline?> {
         if (!hasAllPermissions()) return Result.success(null)
         return runCatching {
             val client = HealthConnectClient.getOrCreate(context)
             val now = Instant.now()
-            val start = now.minus(14, ChronoUnit.DAYS)
-            val response = client.readRecords(
-                ReadRecordsRequest(
-                    recordType = RestingHeartRateRecord::class,
-                    timeRangeFilter = TimeRangeFilter.between(start, now),
-                    ascendingOrder = false,
-                    pageSize = 1
-                )
+            val records = client.readAll(
+                RestingHeartRateRecord::class, now.minus(RESERVE_HISTORY_DAYS, ChronoUnit.DAYS), now
             )
-            val latest = response.records.maxByOrNull { it.time } ?: return@runCatching null
-            RestingHeartRateBaseline(
-                bpm = latest.beatsPerMinute.toInt(),
-                measuredAtEpochMs = latest.time.toEpochMilli()
+            summarizeRestingHeartRate(records.map { it.time to it.beatsPerMinute.toInt() }, now, ZoneId.systemDefault())
+        }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    /** 前夜の睡眠がいつもより短い分数。睡眠の許可がなければ null。 */
+    suspend fun readShortSleepMinutes(): Result<Int?> {
+        if (sleepPermission !in grantedPermissions()) return Result.success(null)
+        return runCatching {
+            val client = HealthConnectClient.getOrCreate(context)
+            val now = ZonedDateTime.now()
+            val sessions = client.readAll(
+                SleepSessionRecord::class, now.minusDays(RESERVE_HISTORY_DAYS + 2).toInstant(), now.toInstant()
             )
+            shortSleepMinutes(sessions.map { SleepInterval(it.startTime, it.endTime) }, now)
         }.onFailure { if (it is CancellationException) throw it }
     }
 }

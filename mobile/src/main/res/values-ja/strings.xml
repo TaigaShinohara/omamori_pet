@@ -116,9 +116,9 @@
 
     <string name="privacy_title">データとプライバシー</string>
     <string name="privacy_point_read_title">読み取るデータ</string>
-    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍を普段の目安に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
+    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍と睡眠を普段の目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
     <string name="privacy_point_local_title">端末内での完結</string>
-    <string name="privacy_point_local_body">気持ちの記録に添えたHealth Connectのデータは、このスマホ内で処理・保存します。</string>
+    <string name="privacy_point_local_body">読み取ったHealth Connectのデータは、このスマホ内で処理します。時計には安静時の目安と今日の余裕の段階だけを送ります。</string>
 
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
@@ -292,4 +292,11 @@
     <string name="feeling_health_pressure">気圧 · %1$.1f hPa（%2$s）</string>
     <string name="feeling_delete_record">この気持ちの記録を削除</string>
     <string name="feeling_delete_record_detail">このスマホに保存した気持ちと、その記録に添えた健康データを削除します。</string>
+    <string name="reserve_title">今日は余裕が少なめかも</string>
+    <string name="reserve_alerts_earlier">時計では、いつもより少し早めにお知らせします。</string>
+    <string name="reserve_reason_sleep">前夜の睡眠が、いつもより%1$s短め</string>
+    <string name="reserve_reason_resting">安静時心拍が、いつもより%1$d bpm高め</string>
+    <string name="reserve_reason_feeling">今日、しんどめの気持ちを記録</string>
+    <string name="reserve_note">体調や過ごし方でも変わります。診断ではありません。</string>
+    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・気持ちの記録から余裕が少ない日は、3〜5 bpm早めます。通知は1日3回までです。</string>
 </resources>

@@ -17,13 +17,15 @@ object CalmStateEvaluator {
     const val PET_ELEVATION_THRESHOLD_BPM = 7
     private const val PET_YELLOW_THRESHOLD_BPM = 10
     private const val PET_ELEVATION_REQUIRED_SECONDS = 30
+    const val MAX_ALERTS_PER_DAY = 3
 
     fun evaluate(
         snapshot: BiometricSnapshot,
         isBreathingActive: Boolean,
         lastAlertEpochMs: Long,
         currentHourOfDay: Int,
-        preferences: AlertPreferences
+        preferences: AlertPreferences,
+        alertsSentToday: Int = 0
     ): CalmEvaluation {
         if (!snapshot.isWatchOnBody || snapshot.motionState == MotionState.OFF_BODY || snapshot.currentHeartRateBpm == null) {
             return CalmEvaluation(
@@ -84,7 +86,8 @@ object CalmStateEvaluator {
                 nowEpochMs = snapshot.sampledAtEpochMs,
                 lastAlertEpochMs = lastAlertEpochMs,
                 currentHourOfDay = currentHourOfDay,
-                preferences = preferences
+                preferences = preferences,
+                alertsSentToday = alertsSentToday
             )
         }
 
@@ -119,7 +122,8 @@ object CalmStateEvaluator {
         nowEpochMs: Long,
         lastAlertEpochMs: Long,
         currentHourOfDay: Int,
-        preferences: AlertPreferences
+        preferences: AlertPreferences,
+        alertsSentToday: Int
     ): AlertSuppressionReason {
         if (!preferences.alertsEnabled) {
             return AlertSuppressionReason.ALERTS_DISABLED
@@ -133,6 +137,9 @@ object CalmStateEvaluator {
         val cooldownMs = preferences.cooldownMinutes * 60_000L
         if (lastAlertEpochMs > 0L && (nowEpochMs - lastAlertEpochMs) < cooldownMs) {
             return AlertSuppressionReason.IN_COOLDOWN
+        }
+        if (alertsSentToday >= MAX_ALERTS_PER_DAY) {
+            return AlertSuppressionReason.DAILY_LIMIT
         }
         return AlertSuppressionReason.NONE
     }
