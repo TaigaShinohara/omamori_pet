@@ -22,7 +22,9 @@ data class DayReserve(
     /** 夜の皮膚温がいつもより高い度数（℃）。単独ではサインにしない。 */
     val skinTempAboveC: Double? = null,
     /** 夜の呼吸数がいつもより多い回数（1分あたり）。単独ではサインにしない。 */
-    val respiratoryAbove: Double? = null
+    val respiratoryAbove: Double? = null,
+    /** 本人の記録と合わないため、段階に数えないサイン。 */
+    val ignored: Set<ReserveSignal> = emptySet()
 ) {
     /**
      * 皮膚温と呼吸数がそろって高い日は「体調の変化かも」として分ける。
@@ -36,7 +38,7 @@ data class DayReserve(
             val bodySigns = if (bodyChange) {
                 emptyList()
             } else {
-                listOf(sleepShortMinutes != null, restingAboveBpm != null, hrvLowPercent != null)
+                ReserveSignal.entries.map(::counts)
             }
             return when ((bodySigns + hardFeeling).count { it }) {
                 0 -> ReserveLevel.NORMAL
@@ -44,6 +46,13 @@ data class DayReserve(
                 else -> ReserveLevel.LOW
             }
         }
+
+    /** このサインが今日出ていて、数える対象か。 */
+    fun counts(signal: ReserveSignal): Boolean = signal !in ignored && when (signal) {
+        ReserveSignal.SLEEP -> sleepShortMinutes != null
+        ReserveSignal.RESTING -> restingAboveBpm != null
+        ReserveSignal.HRV -> hrvLowPercent != null
+    }
 
     /** ホームで知らせることがあるか。 */
     val isNoteworthy: Boolean

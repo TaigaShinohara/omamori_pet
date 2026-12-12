@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.model.ReserveLevel
 
 /**
@@ -130,7 +131,7 @@ internal fun DayReserveCard(reserve: DayReserve, watchAlerts: Boolean) {
                             )
                         }
                     }
-                    reserve.sleepShortMinutes?.let { minutes ->
+                    reserve.sleepShortMinutes?.takeIf { reserve.counts(ReserveSignal.SLEEP) }?.let { minutes ->
                         val amount = if (minutes < 60) {
                             stringResource(R.string.feeling_health_minutes, minutes)
                         } else {
@@ -141,13 +142,13 @@ internal fun DayReserveCard(reserve: DayReserve, watchAlerts: Boolean) {
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
-                    reserve.restingAboveBpm?.let {
+                    reserve.restingAboveBpm?.takeIf { reserve.counts(ReserveSignal.RESTING) }?.let {
                         Text(
                             text = stringResource(R.string.reserve_reason_resting, it),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
-                    reserve.hrvLowPercent?.let {
+                    reserve.hrvLowPercent?.takeIf { reserve.counts(ReserveSignal.HRV) }?.let {
                         Text(
                             text = stringResource(R.string.reserve_reason_hrv, it),
                             style = MaterialTheme.typography.bodyMedium
