@@ -19,6 +19,8 @@ import com.omamoripet.mobile.health.HealthConnectManager
 import com.omamoripet.mobile.health.readFeelingPressure
 import com.omamoripet.mobile.health.resolveHealthConnectRefresh
 import com.omamoripet.mobile.sync.PhoneWearSyncClient
+import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.model.AlertPreferences
@@ -120,7 +122,8 @@ data class MobileUiState(
     val hasCompletedFirstBreathing: Boolean = false,
     val watchGuideDismissedOnHome: Boolean = false,
     val petHeartRateColor: PetHeartRateColor? = null,
-    val feelingRecords: List<FeelingRecord> = emptyList()
+    val feelingRecords: List<FeelingRecord> = emptyList(),
+    val dayReserve: DayReserve = DayReserve()
 ) {
     val petVisualState: PetVisualState
         get() = resolvePetVisualState(
@@ -185,13 +188,16 @@ class MobileRepository(
         val WATCH_GUIDE_DISMISSED = booleanPreferencesKey("watch_guide_dismissed")
         val ONBOARDING_VERSION = intPreferencesKey("completed_onboarding_version")
         val ONBOARDING_ANSWERS = stringPreferencesKey("onboarding_answers_json")
+        val BODY_SIGNS = stringPreferencesKey("reserve_body_signs")
     }
 
     private data class BaselinePushSignature(
         val healthConnectRestingBpm: Int?,
         val restingMeasuredAtEpochMs: Long?,
         val latestAiAdviceText: String?,
-        val aiSourceLabel: String?
+        val aiSourceLabel: String?,
+        val reserveLevel: ReserveLevel,
+        val reserveValidUntilEpochMs: Long
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -203,6 +209,7 @@ class MobileRepository(
     private var aiRefreshJob: Job? = null
     private var lastPushedSignature: BaselinePushSignature? = null
     @Volatile private var lastRealWatchPayload: WatchLivePayload? = null
+    @Volatile private var bodySigns: BodySigns? = null
     private var hasConnectedWearNode: Boolean = false
     private val historyStore = MobileHistoryStore(context.mobileDataStore)
     private val permissionAttemptStore = HealthConnectPermissionAttemptStore(context.mobileDataStore)
@@ -260,6 +267,7 @@ class MobileRepository(
             emptyList()
         }
         _uiState.update { it.copy(feelingRecords = records) }
+        updateDayReserve()
     }
 
     suspend fun awaitInitialized() = initialLoadJob.join()
@@ -304,6 +312,7 @@ class MobileRepository(
         val onboardingVersion = prefs[Keys.ONBOARDING_VERSION] ?: 0
         val onboardingAnswers = OmamoriJson.decodeOrNull<OnboardingAnswers>(prefs[Keys.ONBOARDING_ANSWERS])
             ?: OnboardingAnswers()
+        bodySigns = OmamoriJson.decodeOrNull<BodySigns>(prefs[Keys.BODY_SIGNS])
 
         _uiState.update { state ->
             state.copy(
@@ -325,6 +334,22 @@ class MobileRepository(
                 hasCompletedFirstBreathing = history.firstBreathingDone
             )
         }
+        updateDayReserve()
+    }
+
+    /** 体のサインと今日の気持ちの記録から、今日の余裕を組み立て直す。 */
+    private fun updateDayReserve() {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        _uiState.update {
+            it.copy(dayReserve = resolveDayReserve(bodySigns, it.feelingRecords, today, zone))
+        }
+    }
+
+    private suspend fun syncDayReserve() {
+        awaitInitialized()
+        updateDayReserve()
+        pushBaselineToWatch()
     }
 
     fun watchCapabilityChanges() = wearSyncClient.watchCapabilityChanges()
@@ -371,10 +396,13 @@ class MobileRepository(
         healthConnectMutex.withLock {
             val availability = healthConnectManager.checkAvailability()
             // 問い合わせ自体が失敗したら（Watch に起こされたバックグラウンド起動など）何も変えない
-            val granted = healthConnectManager.grantedPermissionsOrNull() ?: return@withLock
+            val granted = healthConnectManager.grantedPermissionsOrNull()
+            // 日付が変わっていれば、読み直せなくても前日の段階は下ろす
+            updateDayReserve()
+            if (granted == null) return@withLock
             val required = healthConnectManager.requiredPermissions
             val result = if (granted.containsAll(required)) {
-                healthConnectManager.readLatestRestingHeartRate()
+                healthConnectManager.readRestingHeartRate()
             } else {
                 Result.success(null)
             }
@@ -402,6 +430,18 @@ class MobileRepository(
                     fallbackWatchPayload = watch
                 )
             }
+            // 体のサインは読めたものだけを差し替え、読めなかったものは今日の値を残す
+            val today = LocalDate.now().toEpochDay()
+            val previousSigns = bodySigns?.takeIf { it.epochDay == today }
+            val sleep = healthConnectManager.readShortSleepMinutes()
+            val signs = BodySigns(
+                epochDay = today,
+                sleepShortMinutes = if (sleep.isSuccess) sleep.getOrNull() else previousSigns?.sleepShortMinutes,
+                restingAboveBpm = if (outcome.shouldPersist) baseline?.aboveTypicalBpm else previousSigns?.restingAboveBpm
+            )
+            bodySigns = signs
+            context.mobileDataStore.edit { it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs) }
+            updateDayReserve()
             // 読み取りに失敗しただけなら、保存済みの基準値を消さず Watch にも送らない
             if (!outcome.shouldPersist) return@withLock
             context.mobileDataStore.edit { prefs ->
@@ -689,6 +729,7 @@ class MobileRepository(
             val records = feelingHistory.record(entry)
             _uiState.update { it.copy(feelingRecords = records) }
         }
+        scope.launch { syncDayReserve() }
         scope.launch { refreshFeelingHealth(entry.id) }
         scope.launch {
             try {
@@ -766,6 +807,7 @@ class MobileRepository(
             val records = feelingHistory.delete(id)
             _uiState.update { it.copy(feelingRecords = records) }
         }
+        scope.launch { syncDayReserve() }
     }
 
     suspend fun updateFeelingContext(id: String, context: FeelingContext?) {
@@ -817,10 +859,16 @@ class MobileRepository(
     suspend fun triggerWatchBreathing(): Boolean = wearSyncClient.sendStartBreathingToWatch()
 
     private suspend fun pushBaselineToWatch() = baselineSyncMutex.withLock {
+        // 起動直後に、気持ちの記録を含まない段階を送らない
+        feelingLoadJob.join()
+        updateDayReserve()
         val s = _uiState.value
         val adviceText = s.aiAdviceText.ifBlank { null }
         val sourceLabel = if (s.usedGeminiNano) "Gemini Nano" else "Local"
+        val zone = ZoneId.systemDefault()
         val signature = BaselinePushSignature(
+            reserveLevel = s.dayReserve.level,
+            reserveValidUntilEpochMs = reserveValidUntil(LocalDate.now(zone), zone),
             healthConnectRestingBpm = s.healthConnectRestingBpm,
             restingMeasuredAtEpochMs = s.healthConnectMeasuredAtMs,
             latestAiAdviceText = adviceText,
@@ -833,7 +881,9 @@ class MobileRepository(
                 restingMeasuredAtEpochMs = s.healthConnectMeasuredAtMs,
                 latestAiAdviceText = adviceText,
                 aiSourceLabel = sourceLabel,
-                updatedAtEpochMs = System.currentTimeMillis()
+                updatedAtEpochMs = System.currentTimeMillis(),
+                reserveLevel = signature.reserveLevel,
+                reserveValidUntilEpochMs = signature.reserveValidUntilEpochMs
             )
         )) lastPushedSignature = signature
     }

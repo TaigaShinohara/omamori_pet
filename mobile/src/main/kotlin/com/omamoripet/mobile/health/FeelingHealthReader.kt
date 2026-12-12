@@ -177,7 +177,7 @@ internal fun previousNight(sessions: List<SleepInterval>, recordedAt: ZonedDateT
         .maxWithOrNull(compareBy(SleepInterval::minutes, SleepInterval::end))
 }
 
-private suspend fun <T : Record> HealthConnectClient.readAll(type: KClass<T>, start: Instant, end: Instant): List<T> {
+internal suspend fun <T : Record> HealthConnectClient.readAll(type: KClass<T>, start: Instant, end: Instant): List<T> {
     val records = mutableListOf<T>()
     var pageToken: String? = null
     do {

@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.omamoripet.shared.domain.forReserve
+import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.ResolvedBaseline
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
 import java.time.LocalTime
 
 private val Context.watchDataStore: DataStore<Preferences> by preferencesDataStore(name = "omamori_watch_prefs")
@@ -98,7 +101,13 @@ data class WatchUiState(
     val calibrationRemainingSeconds: Int = 0,
     val calibrationSampleCount: Int = 0,
     val calibrationResult: CalibrationResult = CalibrationResult.NONE,
-    val phoneFeelingFace: FeelingFace? = null
+    val phoneFeelingFace: FeelingFace? = null,
+    /** phone が出した今日の余裕の段階と、その有効期限。 */
+    val reserveLevel: ReserveLevel = ReserveLevel.NORMAL,
+    val reserveValidUntilEpochMs: Long = 0L,
+    /** 通知した日（epoch day）と、その日の回数。 */
+    val alertDay: Long = 0L,
+    val alertsOnAlertDay: Int = 0
 ) {
     val petVisualState: PetVisualState
         get() = resolvePetVisualState(
@@ -107,6 +116,25 @@ data class WatchUiState(
             isBreathingActive = isBreathingActive
         )
 }
+
+/** 本人の設定はそのままに、今日の余裕が少ない間だけ気づく目安を下げる。 */
+internal fun WatchUiState.effectivePreferences(now: Long = System.currentTimeMillis()): AlertPreferences =
+    preferences.forReserve(if (now < reserveValidUntilEpochMs) reserveLevel else ReserveLevel.NORMAL)
+
+internal fun WatchUiState.alertsSentOn(day: Long): Int = if (alertDay == day) alertsOnAlertDay else 0
+
+/** この状態の設定・今日の余裕・通知回数で [snapshot] を評価する。 */
+internal fun WatchUiState.evaluate(
+    snapshot: BiometricSnapshot = this.snapshot,
+    isBreathingActive: Boolean = this.isBreathingActive
+): CalmEvaluation = CalmStateEvaluator.evaluate(
+    snapshot = snapshot,
+    isBreathingActive = isBreathingActive,
+    lastAlertEpochMs = lastAlertEpochMs,
+    currentHourOfDay = LocalTime.now().hour,
+    preferences = effectivePreferences(),
+    alertsSentToday = alertsSentOn(LocalDate.now().toEpochDay())
+)
 
 internal val WatchUiState.readingExpiresAt: Long?
     get() = if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null) null
@@ -121,9 +149,7 @@ internal fun WatchUiState.forDisplay(now: Long = System.currentTimeMillis()): Wa
 
 internal fun WatchUiState.withoutReading(): WatchUiState {
     val missing = snapshot.copy(currentHeartRateBpm = null, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
-    return copy(snapshot = missing, evaluation = CalmStateEvaluator.evaluate(
-        missing, isBreathingActive, lastAlertEpochMs, LocalTime.now().hour, preferences
-    ))
+    return copy(snapshot = missing, evaluation = evaluate(missing))
 }
 
 internal fun WatchUiState.withPhoneFeelingFace(face: FeelingFace, nowEpochMs: Long): WatchUiState {
@@ -148,6 +174,10 @@ class WatchStateRepository(
         val LAST_ALERT_MS = longPreferencesKey("last_alert_epoch_ms")
         val LATEST_AI_ADVICE = stringPreferencesKey("latest_ai_advice")
         val AI_SOURCE_LABEL = stringPreferencesKey("ai_source_label")
+        val RESERVE_LEVEL = stringPreferencesKey("reserve_level")
+        val RESERVE_VALID_UNTIL = longPreferencesKey("reserve_valid_until_ms")
+        val ALERT_DAY = longPreferencesKey("alert_day")
+        val ALERT_COUNT = intPreferencesKey("alert_count")
         val LAST_LIVE_BPM = intPreferencesKey("last_live_bpm")
         val LAST_MOTION_STATE = stringPreferencesKey("last_motion_state")
         val LAST_ON_BODY = booleanPreferencesKey("last_on_body")
@@ -337,6 +367,9 @@ class WatchStateRepository(
         val alertPrefs = OmamoriJson.decodeOrNull<AlertPreferences>(prefs[Keys.ALERT_PREFS]) ?: AlertPreferences()
         val lastAlert = prefs[Keys.LAST_ALERT_MS] ?: 0L
         val advice = prefs[Keys.LATEST_AI_ADVICE]
+        val reserveLevel = ReserveLevel.entries.firstOrNull { it.name == prefs[Keys.RESERVE_LEVEL] }
+            ?: ReserveLevel.NORMAL
+        val reserveValidUntil = prefs[Keys.RESERVE_VALID_UNTIL] ?: 0L
         val aiSource = prefs[Keys.AI_SOURCE_LABEL]
 
         val savedScenario = prefs[Keys.LAST_SIM_SCENARIO]?.let { name ->
@@ -371,22 +404,19 @@ class WatchStateRepository(
                 sampledAtEpochMs = if (isFreshSnapshot) savedSampleMs else current.snapshot.sampledAtEpochMs,
                 isSimulated = effectiveScenario != SimulationScenario.LIVE_SENSORS
             )
-            val eval = CalmStateEvaluator.evaluate(
+            val restored = current.copy(
                 snapshot = updatedSnap,
-                isBreathingActive = current.isBreathingActive,
-                lastAlertEpochMs = lastAlert,
-                currentHourOfDay = LocalTime.now().hour,
-                preferences = alertPrefs
-            )
-            current.copy(
-                snapshot = updatedSnap,
-                evaluation = eval,
                 preferences = alertPrefs,
                 simulationScenario = effectiveScenario,
                 lastAlertEpochMs = lastAlert,
                 latestAiAdvice = advice,
-                aiAdviceSource = aiSource
+                aiAdviceSource = aiSource,
+                reserveLevel = reserveLevel,
+                reserveValidUntilEpochMs = reserveValidUntil,
+                alertDay = prefs[Keys.ALERT_DAY] ?: 0L,
+                alertsOnAlertDay = prefs[Keys.ALERT_COUNT] ?: 0
             )
+            restored.copy(evaluation = restored.evaluate())
         }
     }
 
@@ -434,18 +464,11 @@ class WatchStateRepository(
     }
 
     fun updateSensorSnapshot(snapshot: BiometricSnapshot): CalmEvaluation {
-        val hour = LocalTime.now().hour
         var evaluated: CalmEvaluation? = null
         var scenario = SimulationScenario.LIVE_SENSORS
         _uiState.update { current ->
             scenario = current.simulationScenario
-            val eval = CalmStateEvaluator.evaluate(
-                snapshot = snapshot,
-                isBreathingActive = current.isBreathingActive,
-                lastAlertEpochMs = current.lastAlertEpochMs,
-                currentHourOfDay = hour,
-                preferences = current.preferences
-            )
+            val eval = current.evaluate(snapshot)
             evaluated = eval
             if (current.snapshot == snapshot && current.evaluation == eval) {
                 current
@@ -472,20 +495,13 @@ class WatchStateRepository(
     }
 
     fun setBreathingActive(active: Boolean) {
-        val hour = LocalTime.now().hour
         var changed = false
         var updatedSnapshot: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
         _uiState.update { state ->
             if (state.isBreathingActive == active) return@update state
             changed = true
-            val eval = CalmStateEvaluator.evaluate(
-                snapshot = state.snapshot,
-                isBreathingActive = active,
-                lastAlertEpochMs = state.lastAlertEpochMs,
-                currentHourOfDay = hour,
-                preferences = state.preferences
-            )
+            val eval = state.evaluate(isBreathingActive = active)
             updatedSnapshot = state.snapshot
             updatedEval = eval
             state.copy(isBreathingActive = active, evaluation = eval)
@@ -518,9 +534,17 @@ class WatchStateRepository(
     }
 
     fun markAlertSent(epochMs: Long) {
-        _uiState.update { it.copy(lastAlertEpochMs = epochMs) }
+        val day = LocalDate.now().toEpochDay()
+        _uiState.update {
+            it.copy(lastAlertEpochMs = epochMs, alertDay = day, alertsOnAlertDay = it.alertsSentOn(day) + 1)
+        }
         scope.launch {
-            context.watchDataStore.edit { it[Keys.LAST_ALERT_MS] = epochMs }
+            context.watchDataStore.edit {
+                val state = _uiState.value
+                it[Keys.LAST_ALERT_MS] = epochMs
+                it[Keys.ALERT_DAY] = state.alertDay
+                it[Keys.ALERT_COUNT] = state.alertsOnAlertDay
+            }
         }
     }
 
@@ -536,20 +560,14 @@ class WatchStateRepository(
     }
 
     private fun applyAlertPreferences(preferences: AlertPreferences) {
-        val hour = LocalTime.now().hour
         var updatedSnap: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
         _uiState.update { state ->
-            val eval = CalmStateEvaluator.evaluate(
-                snapshot = state.snapshot,
-                isBreathingActive = state.isBreathingActive,
-                lastAlertEpochMs = state.lastAlertEpochMs,
-                currentHourOfDay = hour,
-                preferences = preferences
-            )
+            val updated = state.copy(preferences = preferences)
+            val eval = updated.evaluate()
             updatedSnap = state.snapshot
             updatedEval = eval
-            state.copy(preferences = preferences, evaluation = eval)
+            updated.copy(evaluation = eval)
         }
         val snap = updatedSnap
         val eval = updatedEval
@@ -651,7 +669,8 @@ class WatchStateRepository(
             baselineLearner.updateHealthConnectBaseline(payload.healthConnectRestingBpm, payload.restingMeasuredAtEpochMs)
             baselineLearner.resolveBaseline()
         }
-        val hour = LocalTime.now().hour
+        val reserveLevel = payload.reserveLevel ?: ReserveLevel.NORMAL
+        val reserveValidUntil = payload.reserveValidUntilEpochMs ?: 0L
         var updatedSnap: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
         _uiState.update { state ->
@@ -659,21 +678,17 @@ class WatchStateRepository(
                 restingBaselineBpm = resolved.bpm,
                 baselineSource = resolved.source
             )
-            val eval = CalmStateEvaluator.evaluate(
+            val updated = state.copy(
                 snapshot = newSnap,
-                isBreathingActive = state.isBreathingActive,
-                lastAlertEpochMs = state.lastAlertEpochMs,
-                currentHourOfDay = hour,
-                preferences = state.preferences
+                latestAiAdvice = payload.latestAiAdviceText ?: state.latestAiAdvice,
+                aiAdviceSource = payload.aiSourceLabel ?: state.aiAdviceSource,
+                reserveLevel = reserveLevel,
+                reserveValidUntilEpochMs = reserveValidUntil
             )
+            val eval = updated.evaluate()
             updatedSnap = newSnap
             updatedEval = eval
-            state.copy(
-                snapshot = newSnap,
-                evaluation = eval,
-                latestAiAdvice = payload.latestAiAdviceText ?: state.latestAiAdvice,
-                aiAdviceSource = payload.aiSourceLabel ?: state.aiAdviceSource
-            )
+            updated.copy(evaluation = eval)
         }
         context.watchDataStore.edit { prefs ->
             if (resolved.source == BaselineSource.HEALTH_CONNECT) {
@@ -683,6 +698,8 @@ class WatchStateRepository(
                 prefs.remove(Keys.HC_BASELINE_BPM)
                 prefs.remove(Keys.HC_MEASURED_AT)
             }
+            prefs[Keys.RESERVE_LEVEL] = reserveLevel.name
+            prefs[Keys.RESERVE_VALID_UNTIL] = reserveValidUntil
             val adviceText = payload.latestAiAdviceText
             if (!adviceText.isNullOrBlank()) prefs[Keys.LATEST_AI_ADVICE] = adviceText
             val sourceLabel = payload.aiSourceLabel

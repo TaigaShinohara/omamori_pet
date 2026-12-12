@@ -8,6 +8,7 @@ import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
+import com.omamoripet.shared.model.ReserveLevel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -69,7 +70,11 @@ data class PhoneBaselinePayload(
     val restingMeasuredAtEpochMs: Long?,
     val latestAiAdviceText: String?,
     val aiSourceLabel: String?,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    /** 今日の余裕の段階。古い phone は送らない。 */
+    val reserveLevel: ReserveLevel? = null,
+    /** この時刻を過ぎたら段階を使わない（phone の現地時間で次の 0 時）。 */
+    val reserveValidUntilEpochMs: Long? = null
 )
 
 @Serializable

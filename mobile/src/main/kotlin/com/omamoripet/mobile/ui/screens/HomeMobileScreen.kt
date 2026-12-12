@@ -75,6 +75,7 @@ import com.omamoripet.mobile.ui.theme.OmamoriMotion
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
+import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.text.DateFormat
@@ -137,6 +138,7 @@ fun HomeMobileScreen(
                 }
                 Box(modifier = Modifier.weight(0.9f)) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        HomeDayReserve(uiState)
                         if (showWatchGuide) {
                             WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
                         }
@@ -180,6 +182,8 @@ fun HomeMobileScreen(
                     onExitDemo = onExitDemo
                 )
 
+                HomeDayReserve(uiState)
+
                 Box {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (showWatchGuide) {
@@ -209,6 +213,15 @@ fun HomeMobileScreen(
             }
         }
     }
+}
+
+@Composable
+private fun HomeDayReserve(uiState: MobileUiState) {
+    if (uiState.dayReserve.level == ReserveLevel.NORMAL) return
+    DayReserveCard(
+        reserve = uiState.dayReserve,
+        alertsActive = uiState.isWatchConnected && uiState.preferences.alertsEnabled
+    )
 }
 
 @Composable

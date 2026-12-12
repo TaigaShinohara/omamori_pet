@@ -2,6 +2,7 @@ package com.omamoripet.mobile.data
 
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.RestingHeartRateBaseline
+import com.omamoripet.shared.domain.forReserve
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.model.BaselineSource
@@ -67,7 +68,7 @@ internal fun MobileUiState.withHealthConnectSnapshot(
                 alertElevationReached = petHeartRateColor == PetHeartRateColor.RED ||
                     petHeartRateColor == PetHeartRateColor.PURPLE,
                 petElevationReached = true,
-                elevationThresholdBpm = preferences.elevationThresholdBpm
+                elevationThresholdBpm = preferences.forReserve(dayReserve.level).elevationThresholdBpm
             )
         else -> null
     }

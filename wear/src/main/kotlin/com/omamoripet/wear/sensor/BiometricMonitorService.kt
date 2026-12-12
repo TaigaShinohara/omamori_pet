@@ -44,6 +44,7 @@ import com.omamoripet.wear.R
 import com.omamoripet.wear.alert.CalmAlertNotifier
 import com.omamoripet.wear.data.SimulationScenario
 import com.omamoripet.wear.data.WatchStateRepository
+import com.omamoripet.wear.data.effectivePreferences
 import com.omamoripet.wear.data.CalibrationResult
 import com.omamoripet.wear.data.WatchUiState
 import com.omamoripet.wear.sync.WatchSyncClient
@@ -654,7 +655,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             }
         }
         val sustainedSec = alertElevationTracker.recordReadings(
-            newReadings, isStillOnBody, baseline.bpm, currentState.preferences.elevationThresholdBpm, nowElapsed
+            newReadings, isStillOnBody, baseline.bpm, currentState.effectivePreferences().elevationThresholdBpm, nowElapsed
         )
         val sustainedPetSec = petElevationTracker.recordReadings(
             newReadings, isStillOnBody, baseline.bpm, CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM, nowElapsed
