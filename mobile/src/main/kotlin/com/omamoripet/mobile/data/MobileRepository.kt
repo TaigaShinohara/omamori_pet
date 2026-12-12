@@ -20,6 +20,8 @@ import com.omamoripet.mobile.health.readFeelingPressure
 import com.omamoripet.mobile.health.resolveHealthConnectRefresh
 import com.omamoripet.mobile.sync.PhoneWearSyncClient
 import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.domain.ReserveSignal
+import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
@@ -127,7 +129,9 @@ data class MobileUiState(
     val watchGuideDismissedOnHome: Boolean = false,
     val petHeartRateColor: PetHeartRateColor? = null,
     val feelingRecords: List<FeelingRecord> = emptyList(),
-    val dayReserve: DayReserve = DayReserve()
+    val dayReserve: DayReserve = DayReserve(),
+    /** 体のサインと気持ちの記録の答え合わせ。 */
+    val signalReviews: List<SignalReview> = emptyList()
 ) {
     val petVisualState: PetVisualState
         get() = resolvePetVisualState(
@@ -204,6 +208,7 @@ class MobileRepository(
         val ONBOARDING_VERSION = intPreferencesKey("completed_onboarding_version")
         val ONBOARDING_ANSWERS = stringPreferencesKey("onboarding_answers_json")
         val BODY_SIGNS = stringPreferencesKey("reserve_body_signs")
+        val SIGN_HISTORY = stringPreferencesKey("reserve_sign_history")
     }
 
     private data class BaselinePushSignature(
@@ -225,6 +230,7 @@ class MobileRepository(
     private var lastPushedSignature: BaselinePushSignature? = null
     @Volatile private var lastRealWatchPayload: WatchLivePayload? = null
     @Volatile private var bodySigns: BodySigns? = null
+    @Volatile private var signHistory: List<BodySigns> = emptyList()
     private var hasConnectedWearNode: Boolean = false
     private val historyStore = MobileHistoryStore(context.mobileDataStore)
     private val permissionAttemptStore = HealthConnectPermissionAttemptStore(context.mobileDataStore)
@@ -328,6 +334,7 @@ class MobileRepository(
         val onboardingAnswers = OmamoriJson.decodeOrNull<OnboardingAnswers>(prefs[Keys.ONBOARDING_ANSWERS])
             ?: OnboardingAnswers()
         bodySigns = OmamoriJson.decodeOrNull<BodySigns>(prefs[Keys.BODY_SIGNS])
+        signHistory = OmamoriJson.decodeOrNull<List<BodySigns>>(prefs[Keys.SIGN_HISTORY]).orEmpty()
 
         _uiState.update { state ->
             state.copy(
@@ -358,7 +365,11 @@ class MobileRepository(
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         _uiState.update {
-            it.copy(dayReserve = resolveDayReserve(bodySigns, it.feelingRecords, today, zone))
+            val reviews = reviewReserveSignals(signHistory, it.feelingRecords, today, zone)
+            it.copy(
+                signalReviews = reviews,
+                dayReserve = resolveDayReserve(bodySigns, it.feelingRecords, today, zone, reviews)
+            )
         }
     }
 
@@ -455,13 +466,24 @@ class MobileRepository(
             val today = LocalDate.now().toEpochDay()
             val previousSigns = bodySigns?.takeIf { it.epochDay == today } ?: BodySigns(today)
             val restingSigns = if (outcome.shouldPersist) {
-                previousSigns.copy(restingAboveBpm = baseline?.aboveTypicalBpm)
+                previousSigns.copy(
+                    restingAboveBpm = baseline?.aboveTypicalBpm,
+                    measured = if (outcome.hasPermission && baseline?.comparable == true) {
+                        previousSigns.measured + ReserveSignal.RESTING
+                    } else {
+                        previousSigns.measured - ReserveSignal.RESTING
+                    }
+                )
             } else {
                 previousSigns
             }
             val signs = healthConnectManager.readNightSigns(granted, restingSigns)
             bodySigns = signs
-            context.mobileDataStore.edit { it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs) }
+            signHistory = updateSignHistory(signHistory, signs)
+            context.mobileDataStore.edit {
+                it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs)
+                it[Keys.SIGN_HISTORY] = OmamoriJson.encode(signHistory)
+            }
             updateDayReserve()
             // 読み取りに失敗しただけなら、保存済みの基準値を消さず Watch にも送らない
             if (!outcome.shouldPersist) return@withLock

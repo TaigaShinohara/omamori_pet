@@ -19,6 +19,9 @@ import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.domain.ReserveSignal
+import com.omamoripet.shared.domain.SignalReview
+import com.omamoripet.shared.domain.SignalVerdict
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import org.junit.Rule
@@ -199,7 +202,12 @@ class MobileScreenshotTest {
                     uiState = MobileUiState(
                         healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
                         reservePermissionsTotal = 4,
-                        reserveSkinTemperatureSupported = true
+                        reserveSkinTemperatureSupported = true,
+                        signalReviews = listOf(
+                            SignalReview(ReserveSignal.SLEEP, SignalVerdict.MATCHES, 31),
+                            SignalReview(ReserveSignal.RESTING, SignalVerdict.NOT_MATCHING, 31),
+                            SignalReview(ReserveSignal.HRV, SignalVerdict.NOT_ENOUGH, 6)
+                        )
                     ),
                     onUpdatePreferences = {},
                     onRequestHealthConnect = {},
@@ -219,7 +227,7 @@ class MobileScreenshotTest {
             }
         }
         composeRule.onNodeWithText("Health Data & AI").performClick()
-        composeRule.onNodeWithText("Health data for today's reserve").performScrollTo()
+        composeRule.onNodeWithText("Checked against your notes").performScrollTo()
         composeRule.onRoot().captureRoboImage()
     }
 

@@ -118,7 +118,7 @@
     <string name="privacy_point_read_title">読み取るデータ</string>
     <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍変動・呼吸数・皮膚温を普段の目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
     <string name="privacy_point_local_title">端末内での完結</string>
-    <string name="privacy_point_local_body">読み取ったHealth Connectのデータは、このスマホ内で処理します。時計には安静時の目安と今日の余裕の段階だけを送ります。</string>
+    <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。時計には安静時の目安と今日の余裕の段階だけを送ります。</string>
 
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
@@ -307,4 +307,15 @@
     <string name="reserve_health_settings_title">今日の余裕の健康データ</string>
     <string name="reserve_health_settings_summary">睡眠・心拍変動・呼吸数・皮膚温</string>
     <string name="reserve_health_settings_summary_no_skin">睡眠・心拍変動・呼吸数</string>
+    <string name="review_title">記録との答え合わせ</string>
+    <string name="review_summary">気持ちを記録した日だけで比べます。</string>
+    <string name="review_line">%1$s：%2$s</string>
+    <string name="review_signal_sleep">睡眠の短さ</string>
+    <string name="review_signal_resting">安静時心拍</string>
+    <string name="review_signal_hrv">心拍の揺らぎ</string>
+    <string name="review_waiting">比べられた日 %1$d / %2$d日</string>
+    <string name="review_few_contrast">サインのある日・ない日がまだ偏っています</string>
+    <string name="review_matches">記録と合っています</string>
+    <string name="review_unclear">まだはっきりしないので数えます</string>
+    <string name="review_not_matching">記録と合わないので数えていません</string>
 </resources>

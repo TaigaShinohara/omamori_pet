@@ -64,6 +64,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.shared.domain.ReserveReviewRules
+import com.omamoripet.shared.domain.ReserveSignal
+import com.omamoripet.shared.domain.SignalReview
+import com.omamoripet.shared.domain.SignalVerdict
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.data.MobileDemoMode
@@ -453,6 +457,9 @@ fun SettingsMobileScreen(
                                         }
                                     }
                                 )
+                                if (uiState.signalReviews.isNotEmpty()) {
+                                    SignalReviewItem(uiState.signalReviews)
+                                }
                                 val openPeriodSettings = uiState.shouldOpenPeriodSettings
                                 ListItem(
                                     leadingContent = { Icon(painterResource(R.drawable.ic_favorite_border_rounded), contentDescription = null) },
@@ -696,4 +703,38 @@ private fun PetExpressionPreview() {
             }
         }
     }
+}
+
+/** 体のサインが本人の気持ちの記録と合っているか。外したサインがあることも隠さない。 */
+@Composable
+private fun SignalReviewItem(reviews: List<SignalReview>) {
+    ListItem(
+        leadingContent = { Icon(painterResource(R.drawable.ic_self_improvement_rounded), contentDescription = null) },
+        headlineContent = { Text(stringResource(R.string.review_title)) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.review_summary))
+                reviews.forEach { review ->
+                    val name = stringResource(
+                        when (review.signal) {
+                            ReserveSignal.SLEEP -> R.string.review_signal_sleep
+                            ReserveSignal.RESTING -> R.string.review_signal_resting
+                            ReserveSignal.HRV -> R.string.review_signal_hrv
+                        }
+                    )
+                    val status = when (review.verdict) {
+                        SignalVerdict.NOT_ENOUGH -> if (review.comparedDays < ReserveReviewRules.MIN_DAYS) {
+                            stringResource(R.string.review_waiting, review.comparedDays, ReserveReviewRules.MIN_DAYS)
+                        } else {
+                            stringResource(R.string.review_few_contrast)
+                        }
+                        SignalVerdict.MATCHES -> stringResource(R.string.review_matches)
+                        SignalVerdict.UNCLEAR -> stringResource(R.string.review_unclear)
+                        SignalVerdict.NOT_MATCHING -> stringResource(R.string.review_not_matching)
+                    }
+                    Text(stringResource(R.string.review_line, name, status))
+                }
+            }
+        }
+    )
 }

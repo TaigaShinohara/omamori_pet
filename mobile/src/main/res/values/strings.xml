@@ -118,7 +118,7 @@
     <string name="privacy_point_read_title">What we read</string>
     <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability, breathing rate and skin temperature set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
     <string name="privacy_point_local_title">Processed on-device</string>
-    <string name="privacy_point_local_body">Health Connect data is processed on this phone. The watch only receives your resting level and today\'s reserve level.</string>
+    <string name="privacy_point_local_body">Health Connect data is processed on this phone, and daily signs are kept for up to 90 days to check them against your notes. The watch only receives your resting level and today\'s reserve level.</string>
 
     <string name="avatar_tap_action">React gently</string>
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
@@ -307,4 +307,15 @@
     <string name="reserve_health_settings_title">Health data for today\'s reserve</string>
     <string name="reserve_health_settings_summary">Sleep, HRV, breathing rate, skin temperature</string>
     <string name="reserve_health_settings_summary_no_skin">Sleep, HRV, breathing rate</string>
+    <string name="review_title">Checked against your notes</string>
+    <string name="review_summary">Compares only days with a feeling note.</string>
+    <string name="review_line">%1$s: %2$s</string>
+    <string name="review_signal_sleep">Short sleep</string>
+    <string name="review_signal_resting">Resting heart rate</string>
+    <string name="review_signal_hrv">HRV</string>
+    <string name="review_waiting">Days compared: %1$d/%2$d</string>
+    <string name="review_few_contrast">Days with and without it are still uneven</string>
+    <string name="review_matches">Matches your notes</string>
+    <string name="review_unclear">Not clear yet, still counted</string>
+    <string name="review_not_matching">Does not match, not counted</string>
 </resources>

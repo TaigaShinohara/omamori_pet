@@ -25,27 +25,35 @@ internal fun summarizeRestingHeartRate(
         .mapValues { DayReserveRules.median(it.value)!! }
     val latestDay = daily.keys.max()
     val isRecent = !latestDay.isBefore(now.atZone(zone).toLocalDate().minusDays(1))
+    val previousDays = daily.filterKeys { it != latestDay }.values.toList()
     return RestingHeartRateBaseline(
         bpm = DayReserveRules.median(daily.values.toList())!!,
         measuredAtEpochMs = latestAt.toEpochMilli(),
-        aboveTypicalBpm = if (isRecent) {
-            DayReserveRules.restingAboveBpm(daily[latestDay], daily.filterKeys { it != latestDay }.values.toList())
-        } else {
-            null
-        }
+        aboveTypicalBpm = if (isRecent) DayReserveRules.restingAboveBpm(daily[latestDay], previousDays) else null,
+        comparable = isRecent && isComparable(daily[latestDay], previousDays)
     )
 }
 
 /** 今朝起きた睡眠が、過去14日の同じ区切りの睡眠よりどれだけ短いか。サインでなければ null。 */
-internal fun shortSleepMinutes(sessions: List<SleepInterval>, now: ZonedDateTime): Int? {
+internal fun shortSleepMinutes(sessions: List<SleepInterval>, now: ZonedDateTime): Int? =
+    sleepNights(sessions, now).let { DayReserveRules.sleepShortMinutes(it.lastNight, it.previousNights) }
+
+/** 睡眠時間を、前夜の分と過去14日の各夜に分けたもの。 */
+internal data class SleepNights(val lastNight: Int?, val previousNights: List<Int>)
+
+internal fun sleepNights(sessions: List<SleepInterval>, now: ZonedDateTime): SleepNights {
     val todayStart = now.toLocalDate().atStartOfDay(now.zone).toInstant()
     // 同期前に前日の夕寝を「前夜」と取り違えないよう、今日になってから起きた睡眠だけを使う
-    val lastNight = previousNight(sessions, now)?.takeIf { it.end >= todayStart } ?: return null
+    val lastNight = previousNight(sessions, now)?.takeIf { it.end >= todayStart }
     val previousNights = (1L..RESERVE_HISTORY_DAYS).mapNotNull {
         previousNight(sessions, now.minusDays(it).with(LocalTime.MAX))?.minutes
     }
-    return DayReserveRules.sleepShortMinutes(lastNight.minutes, previousNights)
+    return SleepNights(lastNight?.minutes, previousNights)
 }
+
+/** 「いつも」と比べられるだけの値がそろっているか。 */
+internal fun isComparable(latest: Any?, previous: List<*>): Boolean =
+    latest != null && previous.size >= DayReserveRules.MIN_COMPARISON_DAYS
 
 /** 夜の計測値を、前夜（今朝まで）の値と、過去14日の各夜の値に分けたもの。 */
 internal data class NightlyValues(val lastNight: Double?, val previousNights: List<Double>)

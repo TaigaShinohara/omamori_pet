@@ -516,6 +516,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                     old.reservePermissionsGranted == new.reservePermissionsGranted &&
                                     old.reservePermissionsTotal == new.reservePermissionsTotal &&
                                     old.reservePermissionAttempted == new.reservePermissionAttempted &&
+                                    old.signalReviews == new.signalReviews &&
                                     old.healthConnectRestingBpm == new.healthConnectRestingBpm &&
                                     old.aiBackendStatus == new.aiBackendStatus &&
                                     old.isAiPreparing == new.isAiPreparing &&
