@@ -67,6 +67,7 @@ import kotlin.random.Random
 @Composable
 fun OmamoriPetWearAvatar(
     state: OmamoriState,
+    modifier: Modifier = Modifier,
     petHeartRateColor: PetHeartRateColor? = null,
     isDataMissing: Boolean = (state == OmamoriState.RESTING),
     feeling: Feeling? = null,
@@ -74,8 +75,7 @@ fun OmamoriPetWearAvatar(
     breathProgressProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 64.dp,
-    celebrateTrigger: Int = 0,
-    modifier: Modifier = Modifier
+    celebrateTrigger: Int = 0
 ) {
     OmamoriPetWearAvatar(
         visualState = resolvePetVisualState(
@@ -104,13 +104,13 @@ fun OmamoriPetWearAvatar(
 @Composable
 fun OmamoriPetWearAvatar(
     visualState: PetVisualState,
+    modifier: Modifier = Modifier,
     feeling: Feeling? = null,
     contentDescriptionText: String? = null,
     breathProgressProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 64.dp,
-    celebrateTrigger: Int = 0,
-    modifier: Modifier = Modifier
+    celebrateTrigger: Int = 0
 ) {
     val animationsEnabled = LocalWearAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current

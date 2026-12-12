@@ -54,12 +54,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen(
     analyticsTracker: OnboardingAnalyticsTracker,
+    modifier: Modifier = Modifier,
     initialAnswers: OnboardingAnswers = OnboardingAnswers(),
     onFinishToBreathing: (OnboardingAnswers) -> Unit,
     onFinishToHome: (OnboardingAnswers) -> Unit,
     onSkip: (OnboardingAnswers) -> Unit,
-    onTryLater: (OnboardingAnswers) -> Unit,
-    modifier: Modifier = Modifier
+    onTryLater: (OnboardingAnswers) -> Unit
 ) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { ONBOARDING_TOTAL_PAGES })
     val scope = rememberCoroutineScope()

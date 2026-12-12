@@ -64,11 +64,11 @@
     <string name="hc_unavailable">Unavailable here. Watch learning and phone breathing still work.</string>
 
     <string name="history_title">History</string>
-    <string name="history_demo_summary">Demo · %1$d breath(s)</string>
+    <string name="history_demo_summary">Demo · Breaths: %1$d</string>
     <string name="history_week_title">Last 7 days</string>
-    <string name="history_week_breaths">%1$d breath(s)</string>
-    <string name="history_week_breaths_today">%1$d breath(s) (%2$d today)</string>
-    <string name="history_week_elevated">%1$d elevated</string>
+    <string name="history_week_breaths">Breaths: %1$d</string>
+    <string name="history_week_breaths_today">Breaths: %1$d (today: %2$d)</string>
+    <string name="history_week_elevated">Elevated: %1$d</string>
     <string name="history_week_counts">%1$s · %2$s</string>
     <string name="history_week_empty">No records in the last 7 days yet</string>
     <string name="history_week_day_a11y">%1$s: %2$s</string>
@@ -249,8 +249,8 @@
     <string name="feeling_detail_legend_heart">Heart rate</string>
     <string name="feeling_detail_legend_movement">Movement</string>
     <string name="feeling_detail_legend_breathing">Breathing</string>
-    <string name="feeling_detail_timeline_a11y_with_watch">Timeline from %1$s to %2$s. Heart rate measured %3$d of %4$d minutes, %5$d breathing sessions</string>
-    <string name="feeling_detail_timeline_a11y_breaths_only">Timeline from %1$s to %2$s. %3$d breathing sessions</string>
+    <string name="feeling_detail_timeline_a11y_with_watch">Timeline from %1$s to %2$s. Heart rate measured (minutes): %3$d of %4$d. Breathing sessions: %5$d</string>
+    <string name="feeling_detail_timeline_a11y_breaths_only">Timeline from %1$s to %2$s. Breathing sessions: %3$d</string>
     <string name="feeling_detail_coverage">Measured %1$d/%2$d min</string>
     <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d min · Base %3$d bpm</string>
     <string name="feeling_detail_minutes_toggle">Minute-by-minute</string>
@@ -261,7 +261,7 @@
     <string name="feeling_detail_off_body">Off wrist</string>
     <string name="feeling_detail_minute">%1$s · %2$s · %3$s</string>
     <string name="feeling_detail_breathing">Breathing</string>
-    <string name="feeling_detail_breath_session">%1$s · %2$d seconds</string>
+    <string name="feeling_detail_breath_session">%1$s · %2$ds</string>
     <string name="feeling_detail_remove_watch_data">Delete watch data</string>
     <string name="feeling_detail_remove_help">This removes the imported heart rate and movement from this phone.</string>
     <string name="feeling_detail_remove">Delete</string>
@@ -281,14 +281,14 @@
     <string name="feeling_health_steps_30">Steps · preceding 30 min</string>
     <string name="feeling_health_heart_5">Average heart rate · preceding 5 min</string>
     <string name="feeling_health_heart_30">Average heart rate · preceding 30 min</string>
-    <string name="feeling_health_steps">%1$d steps</string>
+    <string name="feeling_health_steps">Steps: %1$d</string>
     <string name="feeling_health_measurement">%1$s · %2$s</string>
     <string name="feeling_health_typical">Typical %1$s (%2$s)</string>
     <string name="feeling_health_comparison_missing">Typical needs 3+ days</string>
     <string name="feeling_health_more">+%1$s</string>
     <string name="feeling_health_less">−%1$s</string>
     <string name="feeling_health_same">Same</string>
-    <string name="feeling_health_period_day">Day %1$d from the last recorded period start</string>
+    <string name="feeling_health_period_day">Days since the last recorded period start: %1$d</string>
     <string name="feeling_health_pressure">Air pressure · %1$.1f hPa at %2$s</string>
     <string name="feeling_delete_record">Delete this feeling record</string>
     <string name="feeling_delete_record_detail">This removes the feeling and its saved health observations from this phone.</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Mobile release は R8 と isShrinkResources を意図的に OFF にしている。
+      ML Kit GenAI が R8 / リソース縮小で壊れるため（本人の確定判断）。
+      有効化しない限りこの警告は解消しないので、根拠を残して抑制する。
+    -->
+    <issue id="NotShrinkingResources" severity="ignore" />
+</lint>

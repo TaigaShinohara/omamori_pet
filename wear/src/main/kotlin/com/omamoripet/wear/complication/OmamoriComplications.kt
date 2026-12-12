@@ -1,5 +1,6 @@
 package com.omamoripet.wear.complication
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -32,6 +33,8 @@ import java.time.Instant
 private fun readingValidity(expiresAt: Long?) =
     expiresAt?.let { TimeRange.before(Instant.ofEpochMilli(it)) } ?: TimeRange.ALWAYS
 
+// NEW_TASK は Activity 外 Context / 通知・コンプリケーションの PendingIntent からの起動に必須。Manifest の taskAffinity="" と launchMode=singleTop で Recents の重複は防いでいる。
+@SuppressLint("WearRecents")
 private fun launchWatchAppPendingIntent(context: Context, openBreathing: Boolean): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP

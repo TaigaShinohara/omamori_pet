@@ -374,3 +374,11 @@ Mobile release の中身（非圧縮）：`classes.dex` 33.9 MB（R8 OFF のた�
 **本人に問う判断 2 件（未採用のまま残してある）**
 1. 1 タップ列の先頭に「いい感じ」を置くか：現在は先頭。良い日も残しやすくなる反面、つらいときに最初に目に入るのが「いい感じ」で押しづらくならないか。夜に開いて確かめ、先頭のままか、つらい気持ちを先頭にするか、順序を決める。
 2. 心拍が高いときに深呼吸完了の跳ねを弱めるか：現在は状態に関わらず同じ強さで返す。心拍が高い（赤・紫）まま完了したとき、跳ねが「軽すぎる」「場違い」と感じたら弱める（笑顔の目だけにする）。気にならなければそのままにする。
+
+### lint の整理（Warning 解消）
+
+Mobile 22 件・Wear 17 件の Warning を、挙動と見た目を変えずに解消した（残りは根拠つきの 1 件のみ）。
+
+- **直したもの**：ModifierParameter 7 件（`modifier` を最初の省略可能引数へ。コンパイルで呼び出し側の位置引数を確認）／PluralsCandidate 9 件（英語文言を数に依存しない形へ。日本語は不変）／UseOfNonLambdaOffsetOverload 3 件（ラムダ版 `offset`）／UseKtx 3 件／ObsoleteSdkInt 5 件（Wear の SDK_INT 分岐 4 件、Mobile の `mipmap-anydpi-v26` を `mipmap-anydpi` へ）／MonochromeLauncherIcon（`ic_launcher_monochrome.xml` を追加。前景と同じ円のシルエット）。
+- **根拠つきで保持・抑制したもの**：UnusedResources 8 件は Mobile / Wear 共有の `pet_*` 素材（片方でしか参照しないだけ）なので削除せず `shared/.../values/keep.xml` で `tools:keep`。`NotShrinkingResources` は R8 / `isShrinkResources` を OFF にしている本人判断（ML Kit GenAI が壊れるため）に従い `mobile/lint.xml` で抑制。DiscouragedApi は ZXing の固定向きを `unspecified` に戻している箇所なので `tools:ignore` で意図を明記。WearRecents 5 件は NEW_TASK が Activity 外 Context・通知・コンプリケーションの PendingIntent からの起動に必須のため、`@SuppressLint("WearRecents")` で抑制（`taskAffinity=""` と `singleTop` で Recents の重複は防止済み）。
+- **別途判断として残したもの**：`OldTargetApi`（`targetSdk` 35 の引き上げ）。審査・権限挙動に影響するため今回は上げず、抑制もしない。引き上げる時期と確認項目は別途決める。

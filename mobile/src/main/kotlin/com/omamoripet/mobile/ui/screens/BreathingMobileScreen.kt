@@ -79,13 +79,13 @@ import kotlin.math.ceil
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BreathingMobileScreen(
+    modifier: Modifier = Modifier,
     hapticsEnabled: Boolean = true,
     isFirstBreathing: Boolean = false,
     onBack: () -> Unit,
     onCompleted: (BreathingSessionRecord) -> Unit,
     readBpmAt: (Long) -> Int? = { null },
     simulated: Boolean = false,
-    modifier: Modifier = Modifier,
     visualState: PetVisualState = PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM),
     elapsedRealtimeMs: () -> Long = { SystemClock.elapsedRealtime() }
 ) {

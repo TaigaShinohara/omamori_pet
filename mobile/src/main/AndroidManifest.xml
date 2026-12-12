@@ -36,9 +36,12 @@
             </intent-filter>
         </activity>
 
+        <!-- ZXing 既定の固定向き（sensorLandscape）を unspecified に戻して固定向きを避けている。
+             lint は属性の存在だけで DiscouragedApi を出すため、意図を明記して抑制する。 -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="unspecified"
+            tools:ignore="DiscouragedApi"
             tools:replace="android:screenOrientation" />
 
         <!-- Health Connect 権限説明・プライバシー画面 (Android 13 / 14+ 両対応) -->

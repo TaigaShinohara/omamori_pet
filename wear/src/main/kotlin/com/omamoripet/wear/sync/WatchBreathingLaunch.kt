@@ -1,5 +1,6 @@
 package com.omamoripet.wear.sync
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -30,6 +31,8 @@ internal object WatchBreathingLaunch {
         return reply.task
     }
 
+    // NEW_TASK は Activity 外 Context / 通知・コンプリケーションの PendingIntent からの起動に必須。Manifest の taskAffinity="" と launchMode=singleTop で Recents の重複は防いでいる。
+    @SuppressLint("WearRecents")
     fun openActivity(context: Context, requestId: String? = null) {
         context.startActivity(Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
