@@ -1,0 +1,30 @@
+# 手書きの Baseline Profile（Mobile）。Macrobenchmark を実機で走らせられないため生成せず、
+# 起動 → 「いま」 → 深呼吸 → 「きろく」 → 「設定」の経路で必ず通るアプリ側のクラスを
+# ワイルドカードで列挙している。Compose の生成クラス（ComposableSingletons$…、…Kt$…lambda$n）は
+# 各クラス名の末尾 ** で拾う。Compose／Navigation／DataStore 等はライブラリ同梱のプロファイルが
+# ビルド時に合流する（assembleRelease の baseline.prof に含まれる）。
+# 精度は生成プロファイルに劣る。実機が使えるときは Macrobenchmark で再生成して置き換える。
+HSPLcom/omamoripet/mobile/OmamoriMobileApplication;->**(**)**
+Lcom/omamoripet/mobile/OmamoriMobileApplication;
+HSPLcom/omamoripet/mobile/MainActivity**;->**(**)**
+Lcom/omamoripet/mobile/MainActivity**;
+HSPLcom/omamoripet/mobile/data/**;->**(**)**
+Lcom/omamoripet/mobile/data/**;
+HSPLcom/omamoripet/mobile/sync/**;->**(**)**
+Lcom/omamoripet/mobile/sync/**;
+HSPLcom/omamoripet/mobile/health/**;->**(**)**
+Lcom/omamoripet/mobile/health/**;
+HSPLcom/omamoripet/mobile/ai/**;->**(**)**
+Lcom/omamoripet/mobile/ai/**;
+HSPLcom/omamoripet/mobile/ui/theme/**;->**(**)**
+Lcom/omamoripet/mobile/ui/theme/**;
+HSPLcom/omamoripet/mobile/ui/components/**;->**(**)**
+Lcom/omamoripet/mobile/ui/components/**;
+HSPLcom/omamoripet/mobile/ui/screens/**;->**(**)**
+Lcom/omamoripet/mobile/ui/screens/**;
+HSPLcom/omamoripet/shared/domain/**;->**(**)**
+Lcom/omamoripet/shared/domain/**;
+HSPLcom/omamoripet/shared/model/**;->**(**)**
+Lcom/omamoripet/shared/model/**;
+HSPLcom/omamoripet/shared/sync/**;->**(**)**
+Lcom/omamoripet/shared/sync/**;

@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.ai.splitAdviceLead
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
@@ -685,29 +686,7 @@ private fun AdviceBody(text: String) {
  * 本文を「先頭の 1 文」と「続き」に分ける。短い本文（和文 40 字・欧文 80 字以内）や
  * 1 文だけの本文は分けない。続きがなければ第 2 要素は null。
  */
-internal fun splitAdviceForDisplay(text: String): Pair<String, String?> {
-    val trimmed = text.trim()
-    val hasCjk = trimmed.any { it.code > 0x2E7F }
-    val limit = if (hasCjk) 40 else 80
-    if (trimmed.length <= limit) return trimmed to null
-    var cut = -1
-    for (i in trimmed.indices) {
-        val c = trimmed[i]
-        val isTerminator = when (c) {
-            '。', '！', '？' -> true
-            '.', '!', '?' -> i + 1 >= trimmed.length || trimmed[i + 1].isWhitespace()
-            else -> false
-        }
-        if (isTerminator) {
-            cut = i
-            break
-        }
-    }
-    if (cut < 0 || cut >= trimmed.lastIndex) return trimmed to null
-    val lead = trimmed.substring(0, cut + 1).trim()
-    val rest = trimmed.substring(cut + 1).trim()
-    return if (rest.isEmpty()) trimmed to null else lead to rest
-}
+internal fun splitAdviceForDisplay(text: String): Pair<String, String?> = splitAdviceLead(text)
 
 private val HERO_PET_SIZE = 128.dp
 

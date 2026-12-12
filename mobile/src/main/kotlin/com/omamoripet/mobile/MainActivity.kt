@@ -70,6 +70,7 @@ import androidx.navigation.compose.rememberNavController
 import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.PendingFeelingActivity
 import com.omamoripet.mobile.data.pendingFeelingActivity
+import com.omamoripet.mobile.sync.runWatchConnectionRefresh
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
@@ -81,10 +82,8 @@ import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.model.CURRENT_ONBOARDING_VERSION
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.PetVisualState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private val TOP_LEVEL_HIDDEN_ROUTES = setOf("breathing", "feeling/{id}")
@@ -184,10 +183,10 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
 
     LaunchedEffect(lifecycleOwner, repository) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (isActive) {
-                repository.refreshWatchConnection()
-                delay(15_000L)
-            }
+            // ON_START で 1 回＋時計の接続・切断の通知＋90 秒の保険（15 秒ポーリングから変更）。
+            runWatchConnectionRefresh(
+                changes = repository.watchCapabilityChanges()
+            ) { repository.refreshWatchConnection() }
         }
     }
 

@@ -165,14 +165,16 @@ fun HistoryMobileScreen(
     onOpenFeeling: (FeelingRecord) -> Unit,
     modifier: Modifier = Modifier,
     initialToday: LocalDate = LocalDate.now(),
-    zoneId: ZoneId = ZoneId.systemDefault()
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    /** 画面に戻ったときの「今日」。テストでは固定日付を返して決定的にする。 */
+    todayProvider: () -> LocalDate = { LocalDate.now(zoneId) }
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var today by remember { mutableStateOf(initialToday) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                today = LocalDate.now(zoneId)
+                today = todayProvider()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

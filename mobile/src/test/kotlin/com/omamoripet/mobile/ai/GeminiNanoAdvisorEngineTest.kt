@@ -177,4 +177,27 @@ class GeminiNanoAdvisorEngineTest {
         assertTrue(prepared)
         assertEquals(1, client.downloadCalls)
     }
+
+    @Test
+    fun longGeneration_isTrimmedToFirstSentence() = runBlocking {
+        val long = "Take one slow breath out. Then another one if you like, and let your shoulders drop a little."
+        val client = FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(long))))
+        val output = engine(client).generateReflection(input())
+        assertTrue(output.usedGeminiNano)
+        assertEquals("Take one slow breath out.", output.text)
+
+        val ja = "ゆっくり息を吐いてみましょう。そのあと肩の力をぬいて、もう一度ゆっくり吸ってみてください。"
+        val jaClient = FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(ja))))
+        assertEquals("ゆっくり息を吐いてみましょう。", engine(jaClient).generateReflection(input()).text)
+    }
+
+    @Test
+    fun shortOrUnterminated_isKeptAsIs_andClosingQuoteStaysWithSentence() = runBlocking {
+        val short = "Breathe out slowly. Then rest."
+        assertEquals(short, engine(FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(short))))).generateReflection(input()).text)
+        val noStop = "ゆっくり息を吐いてみましょう そのあと肩の力をぬいて もう一度ゆっくり吸ってみてください ね"
+        assertEquals(noStop, engine(FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(noStop))))).generateReflection(input()).text)
+        val quoted = "「ゆっくり息を吐いてみましょう。」そのあと肩の力をぬいて、もう一度ゆっくり吸ってみてください。"
+        assertEquals("「ゆっくり息を吐いてみましょう。」", engine(FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(quoted))))).generateReflection(input()).text)
+    }
 }

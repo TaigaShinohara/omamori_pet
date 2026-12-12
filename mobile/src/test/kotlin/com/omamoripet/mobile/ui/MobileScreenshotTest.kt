@@ -177,7 +177,8 @@ class MobileScreenshotTest {
                     onTryBreathing = {},
                     onOpenFeeling = {},
                     initialToday = today,
-                    zoneId = zone
+                    zoneId = zone,
+                    todayProvider = { today }
                 )
             }
         }
