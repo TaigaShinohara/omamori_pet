@@ -84,6 +84,7 @@ fun SettingsMobileScreen(
     onRequestHealthConnect: () -> Unit,
     onRequestFeelingHealth: () -> Unit,
     onRequestFeelingPeriod: () -> Unit,
+    onRequestReserveHealth: () -> Unit,
     onOpenHealthConnectSettings: () -> Unit,
     onUpdateHealthConnect: () -> Unit,
     onPrepareGeminiNano: () -> Unit,
@@ -121,6 +122,7 @@ fun SettingsMobileScreen(
 
     val hasAnyIntegration = uiState.hasHealthConnectPermission ||
         uiState.feelingHealthPermissionsGranted > 0 ||
+        uiState.reservePermissionsGranted > 0 ||
         uiState.hasPeriodPermission
     val expandedLabel = stringResource(R.string.section_expanded)
     val collapsedLabel = stringResource(R.string.section_collapsed)
@@ -402,6 +404,46 @@ fun SettingsMobileScreen(
                                             Text(
                                                 stringResource(
                                                     if (openFeelingHealthSettings) {
+                                                        R.string.hc_open_settings_btn
+                                                    } else {
+                                                        R.string.feeling_health_grant
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    }
+                                )
+                                val openReserveSettings = uiState.shouldOpenReserveSettings
+                                ListItem(
+                                    leadingContent = { Icon(painterResource(R.drawable.ic_spa_rounded), contentDescription = null) },
+                                    headlineContent = { Text(stringResource(R.string.reserve_health_settings_title)) },
+                                    supportingContent = {
+                                        val summary = stringResource(
+                                            if (uiState.reserveSkinTemperatureSupported) {
+                                                R.string.reserve_health_settings_summary
+                                            } else {
+                                                R.string.reserve_health_settings_summary_no_skin
+                                            }
+                                        )
+                                        Text(
+                                            if (uiState.reservePermissionsTotal > 0) {
+                                                "$summary · ${uiState.reservePermissionsGranted}/${uiState.reservePermissionsTotal}"
+                                            } else {
+                                                summary
+                                            }
+                                        )
+                                    },
+                                    trailingContent = {
+                                        TextButton(
+                                            onClick = if (openReserveSettings) {
+                                                onOpenHealthConnectSettings
+                                            } else {
+                                                onRequestReserveHealth
+                                            }
+                                        ) {
+                                            Text(
+                                                stringResource(
+                                                    if (openReserveSettings) {
                                                         R.string.hc_open_settings_btn
                                                     } else {
                                                         R.string.feeling_health_grant

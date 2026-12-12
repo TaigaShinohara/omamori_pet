@@ -2,6 +2,7 @@ package com.omamoripet.mobile.health
 
 import com.omamoripet.shared.domain.DayReserveRules
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -45,3 +46,23 @@ internal fun shortSleepMinutes(sessions: List<SleepInterval>, now: ZonedDateTime
     }
     return DayReserveRules.sleepShortMinutes(lastNight.minutes, previousNights)
 }
+
+/** 夜の計測値を、前夜（今朝まで）の値と、過去14日の各夜の値に分けたもの。 */
+internal data class NightlyValues(val lastNight: Double?, val previousNights: List<Double>)
+
+/**
+ * 18時以降の値は翌朝の分として数え、夜ごとの中央値にまとめる。
+ * 今朝の値がまだ届いていなければ、前の夜の値で代用しない。
+ */
+internal fun nightlyValues(samples: List<Pair<Instant, Double>>, now: ZonedDateTime): NightlyValues {
+    val today: LocalDate = now.toLocalDate()
+    val nights = samples.filter { it.first <= now.toInstant() }
+        .groupBy({ it.first.atZone(now.zone).plusHours(HOURS_TO_WAKE_DAY).toLocalDate() }, { it.second })
+        .mapValues { DayReserveRules.medianValue(it.value)!! }
+    return NightlyValues(
+        lastNight = nights[today],
+        previousNights = (1L..RESERVE_HISTORY_DAYS).mapNotNull { nights[today.minusDays(it)] }
+    )
+}
+
+private const val HOURS_TO_WAKE_DAY = 6L

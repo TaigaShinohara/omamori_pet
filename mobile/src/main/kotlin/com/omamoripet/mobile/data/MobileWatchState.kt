@@ -43,6 +43,9 @@ internal fun MobileUiState.withHealthConnectSnapshot(
     hasFeelingStepsPermission: Boolean,
     hasFeelingHeartPermission: Boolean,
     hasPeriodPermission: Boolean,
+    reservePermissionsGranted: Int = this.reservePermissionsGranted,
+    reservePermissionsTotal: Int = this.reservePermissionsTotal,
+    reserveSkinTemperatureSupported: Boolean = this.reserveSkinTemperatureSupported,
     baseline: RestingHeartRateBaseline?,
     fallbackWatchPayload: WatchLivePayload?
 ): MobileUiState {
@@ -79,6 +82,9 @@ internal fun MobileUiState.withHealthConnectSnapshot(
         hasFeelingStepsPermission = hasFeelingStepsPermission,
         hasFeelingHeartPermission = hasFeelingHeartPermission,
         hasPeriodPermission = hasPeriodPermission,
+        reservePermissionsGranted = reservePermissionsGranted,
+        reservePermissionsTotal = reservePermissionsTotal,
+        reserveSkinTemperatureSupported = reserveSkinTemperatureSupported,
         healthConnectRestingBpm = baseline?.bpm,
         healthConnectMeasuredAtMs = baseline?.measuredAtEpochMs,
         restingBaselineBpm = nextRestingBaselineBpm,

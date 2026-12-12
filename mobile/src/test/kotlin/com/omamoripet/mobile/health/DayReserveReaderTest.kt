@@ -49,6 +49,25 @@ class DayReserveReaderTest {
     }
 
     @Test
+    fun nightValuesAreGroupedByTheMorningTheyBelongTo() {
+        fun at(daysAgo: Long, hour: Int, value: Double) =
+            now.minusDays(daysAgo).withHour(hour).toInstant() to value
+
+        val values = nightlyValues(
+            listOf(at(1, 23, 30.0), at(0, 3, 40.0), at(1, 3, 50.0), at(2, 3, 60.0), at(20, 3, 99.0)), now
+        )
+        assertEquals(35.0, values.lastNight!!, 1e-9)
+        assertEquals(listOf(50.0, 60.0), values.previousNights)
+    }
+
+    @Test
+    fun missingLastNightIsNotFilledFromAnEarlierNight() {
+        val values = nightlyValues(listOf(now.minusDays(1).withHour(3).toInstant() to 50.0), now)
+        assertNull(values.lastNight)
+        assertEquals(listOf(50.0), values.previousNights)
+    }
+
+    @Test
     fun yesterdayEveningNapIsNotLastNight() {
         val nap = SleepInterval(
             now.minusDays(1).withHour(19).toInstant(), now.minusDays(1).withHour(20).toInstant()

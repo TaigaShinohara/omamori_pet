@@ -116,7 +116,7 @@
 
     <string name="privacy_title">データとプライバシー</string>
     <string name="privacy_point_read_title">読み取るデータ</string>
-    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍と睡眠を普段の目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
+    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍変動・呼吸数・皮膚温を普段の目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
     <string name="privacy_point_local_title">端末内での完結</string>
     <string name="privacy_point_local_body">読み取ったHealth Connectのデータは、このスマホ内で処理します。時計には安静時の目安と今日の余裕の段階だけを送ります。</string>
 
@@ -298,5 +298,13 @@
     <string name="reserve_reason_resting">安静時心拍が、いつもより%1$d bpm高め</string>
     <string name="reserve_reason_feeling">今日、しんどめの気持ちを記録</string>
     <string name="reserve_note">体調や過ごし方でも変わります。診断ではありません。</string>
-    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・気持ちの記録から余裕が少ない日は、3〜5 bpm早めます。通知は1日3回までです。</string>
+    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・心拍変動・気持ちの記録から余裕が少ない日は、3〜5 bpm早めます。体調の変化かもしれない日は、体の数値では早めません。通知は1日3回までです。</string>
+    <string name="reserve_body_title">体調の変化かも</string>
+    <string name="reserve_alerts_unchanged">時計の通知は、いつもの目安のままです。</string>
+    <string name="reserve_reason_skin">夜の皮膚温が、いつもより%1$.1f℃高め</string>
+    <string name="reserve_reason_breathing">夜の呼吸数が、いつもより1分あたり%1$.1f回多め</string>
+    <string name="reserve_reason_hrv">心拍の揺らぎ（HRV）が、いつもより%1$d%%低め</string>
+    <string name="reserve_health_settings_title">今日の余裕の健康データ</string>
+    <string name="reserve_health_settings_summary">睡眠・心拍変動・呼吸数・皮膚温</string>
+    <string name="reserve_health_settings_summary_no_skin">睡眠・心拍変動・呼吸数</string>
 </resources>

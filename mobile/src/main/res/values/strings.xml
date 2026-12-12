@@ -116,7 +116,7 @@
 
     <string name="privacy_title">Data &amp; Privacy</string>
     <string name="privacy_point_read_title">What we read</string>
-    <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate and sleep set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
+    <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability, breathing rate and skin temperature set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
     <string name="privacy_point_local_title">Processed on-device</string>
     <string name="privacy_point_local_body">Health Connect data is processed on this phone. The watch only receives your resting level and today\'s reserve level.</string>
 
@@ -298,5 +298,13 @@
     <string name="reserve_reason_resting">Resting heart rate is %1$d bpm above usual</string>
     <string name="reserve_reason_feeling">You noted a harder feeling today</string>
     <string name="reserve_note">Health and daily life change this too. It is not a diagnosis.</string>
-    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate or your feelings suggest less reserve, this is 3–5 bpm lower. Up to 3 alerts a day.</string>
+    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate, HRV or your feelings suggest less reserve, this is 3–5 bpm lower. It is not lowered by body readings when your body may be changing. Up to 3 alerts a day.</string>
+    <string name="reserve_body_title">Your body may be changing today</string>
+    <string name="reserve_alerts_unchanged">Watch alerts stay at your usual level.</string>
+    <string name="reserve_reason_skin">Night skin temperature is %1$.1f°C above usual</string>
+    <string name="reserve_reason_breathing">Night breathing rate is %1$.1f per minute above usual</string>
+    <string name="reserve_reason_hrv">Heart rate variability is %1$d%% below usual</string>
+    <string name="reserve_health_settings_title">Health data for today\'s reserve</string>
+    <string name="reserve_health_settings_summary">Sleep, HRV, breathing rate, skin temperature</string>
+    <string name="reserve_health_settings_summary_no_skin">Sleep, HRV, breathing rate</string>
 </resources>

@@ -99,6 +99,10 @@ data class MobileUiState(
     val hcPermissionAttempted: Boolean = false,
     val feelingHealthPermissionAttempted: Boolean = false,
     val periodPermissionAttempted: Boolean = false,
+    val reservePermissionsGranted: Int = 0,
+    val reservePermissionsTotal: Int = 0,
+    val reserveSkinTemperatureSupported: Boolean = false,
+    val reservePermissionAttempted: Boolean = false,
     val hcDismissedOnHome: Boolean = false,
     val healthConnectRestingBpm: Int? = null,
     val healthConnectMeasuredAtMs: Long? = null,
@@ -137,12 +141,17 @@ data class MobileUiState(
 
     val shouldOpenPeriodSettings: Boolean
         get() = hasPeriodPermission || periodPermissionAttempted
+
+    val shouldOpenReserveSettings: Boolean
+        get() = reservePermissionAttempted ||
+            (reservePermissionsTotal > 0 && reservePermissionsGranted >= reservePermissionsTotal)
 }
 
 internal data class HealthConnectPermissionAttempts(
     val restingHeartRate: Boolean = false,
     val feelingHealth: Boolean = false,
-    val period: Boolean = false
+    val period: Boolean = false,
+    val reserve: Boolean = false
 )
 
 internal class HealthConnectPermissionAttemptStore(
@@ -152,11 +161,13 @@ internal class HealthConnectPermissionAttemptStore(
         val HC_ATTEMPTED = booleanPreferencesKey("hc_permission_attempted")
         val FEELING_HEALTH_ATTEMPTED = booleanPreferencesKey("feeling_health_permission_attempted")
         val PERIOD_ATTEMPTED = booleanPreferencesKey("period_permission_attempted")
+        val RESERVE_ATTEMPTED = booleanPreferencesKey("reserve_permission_attempted")
 
         fun read(prefs: Preferences): HealthConnectPermissionAttempts = HealthConnectPermissionAttempts(
             restingHeartRate = prefs[HC_ATTEMPTED] ?: false,
             feelingHealth = prefs[FEELING_HEALTH_ATTEMPTED] ?: false,
-            period = prefs[PERIOD_ATTEMPTED] ?: false
+            period = prefs[PERIOD_ATTEMPTED] ?: false,
+            reserve = prefs[RESERVE_ATTEMPTED] ?: false
         )
     }
 
@@ -170,6 +181,10 @@ internal class HealthConnectPermissionAttemptStore(
 
     suspend fun markPeriodAttempted() {
         dataStore.edit { it[PERIOD_ATTEMPTED] = true }
+    }
+
+    suspend fun markReserveAttempted() {
+        dataStore.edit { it[RESERVE_ATTEMPTED] = true }
     }
 }
 
@@ -326,6 +341,7 @@ class MobileRepository(
                 hcPermissionAttempted = permissionAttempts.restingHeartRate,
                 feelingHealthPermissionAttempted = permissionAttempts.feelingHealth,
                 periodPermissionAttempted = permissionAttempts.period,
+                reservePermissionAttempted = permissionAttempts.reserve,
                 hcDismissedOnHome = hcDismissed,
                 watchGuideDismissedOnHome = watchGuideDismissed,
                 isOnboardingLoaded = true,
@@ -417,6 +433,8 @@ class MobileRepository(
             )
             val hasPerm = outcome.hasPermission
             val baseline = outcome.baseline
+            val reservePermissions = healthConnectManager.reservePermissions()
+            val skinTemperatureSupported = healthConnectManager.isSkinTemperatureSupported()
             val watch = lastRealWatchPayload?.takeIf { isFreshWatchPayload(it) && it.baselineSource != BaselineSource.HEALTH_CONNECT }
             _uiState.update { state ->
                 state.withHealthConnectSnapshot(
@@ -426,19 +444,22 @@ class MobileRepository(
                     hasFeelingStepsPermission = healthConnectManager.feelingStepsPermission in granted,
                     hasFeelingHeartPermission = healthConnectManager.feelingHeartPermission in granted,
                     hasPeriodPermission = granted.containsAll(healthConnectManager.periodPermissions),
+                    reservePermissionsGranted = reservePermissions.count { it in granted },
+                    reservePermissionsTotal = reservePermissions.size,
+                    reserveSkinTemperatureSupported = skinTemperatureSupported,
                     baseline = baseline,
                     fallbackWatchPayload = watch
                 )
             }
             // 体のサインは読めたものだけを差し替え、読めなかったものは今日の値を残す
             val today = LocalDate.now().toEpochDay()
-            val previousSigns = bodySigns?.takeIf { it.epochDay == today }
-            val sleep = healthConnectManager.readShortSleepMinutes()
-            val signs = BodySigns(
-                epochDay = today,
-                sleepShortMinutes = if (sleep.isSuccess) sleep.getOrNull() else previousSigns?.sleepShortMinutes,
-                restingAboveBpm = if (outcome.shouldPersist) baseline?.aboveTypicalBpm else previousSigns?.restingAboveBpm
-            )
+            val previousSigns = bodySigns?.takeIf { it.epochDay == today } ?: BodySigns(today)
+            val restingSigns = if (outcome.shouldPersist) {
+                previousSigns.copy(restingAboveBpm = baseline?.aboveTypicalBpm)
+            } else {
+                previousSigns
+            }
+            val signs = healthConnectManager.readNightSigns(granted, restingSigns)
             bodySigns = signs
             context.mobileDataStore.edit { it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs) }
             updateDayReserve()
@@ -475,6 +496,13 @@ class MobileRepository(
         _uiState.update { it.copy(periodPermissionAttempted = true) }
         scope.launch {
             permissionAttemptStore.markPeriodAttempted()
+        }
+    }
+
+    fun markReservePermissionAttempted() {
+        _uiState.update { it.copy(reservePermissionAttempted = true) }
+        scope.launch {
+            permissionAttemptStore.markReserveAttempted()
         }
     }
 

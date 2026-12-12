@@ -158,6 +158,72 @@ class MobileScreenshotTest {
     }
 
     @Test
+    fun home_bodyChange() {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HomeMobileScreen(
+                    uiState = MobileUiState(
+                        omamoriState = OmamoriState.CALM,
+                        currentHeartRateBpm = 70,
+                        restingBaselineBpm = 62,
+                        isWatchConnected = true,
+                        lastWatchSyncMs = 1_700_000_000_000L,
+                        aiAdviceText = "Steady and calm.",
+                        dayReserve = DayReserve(
+                            restingAboveBpm = 8, hrvLowPercent = 28,
+                            skinTempAboveC = 0.8, respiratoryAbove = 2.4
+                        )
+                    ),
+                    onOpenBreathing = {},
+                    onTriggerWatchBreathing = {},
+                    onRefreshAi = {},
+                    onRequestHealthConnect = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onDismissHealthConnect = {},
+                    onDismissWatchGuide = {},
+                    onExitDemo = {},
+                    onRecordFeeling = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Your body may be changing today").performScrollTo().performClick()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun settings_healthData() {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsMobileScreen(
+                    uiState = MobileUiState(
+                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                        reservePermissionsTotal = 4,
+                        reserveSkinTemperatureSupported = true
+                    ),
+                    onUpdatePreferences = {},
+                    onRequestHealthConnect = {},
+                    onRequestFeelingHealth = {},
+                    onRequestFeelingPeriod = {},
+                    onRequestReserveHealth = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onPrepareGeminiNano = {},
+                    onVerifyAiGeneration = {},
+                    onOpenPrivacyRationale = {},
+                    onReplayOnboarding = {},
+                    onResetOnboardingAnswers = {},
+                    onSelectDemoMode = {},
+                    onClearDemoHistory = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Health Data & AI").performClick()
+        composeRule.onNodeWithText("Health data for today's reserve").performScrollTo()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
     fun onboarding_entry() {
         composeRule.setContent {
             OmamoriM3Theme {
@@ -230,6 +296,7 @@ class MobileScreenshotTest {
                     onRequestHealthConnect = {},
                     onRequestFeelingHealth = {},
                     onRequestFeelingPeriod = {},
+                    onRequestReserveHealth = {},
                     onOpenHealthConnectSettings = {},
                     onUpdateHealthConnect = {},
                     onPrepareGeminiNano = {},
