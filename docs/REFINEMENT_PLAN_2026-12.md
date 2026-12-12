@@ -269,7 +269,29 @@ Mobile release の中身（非圧縮）：`classes.dex` 33.9 MB（R8 OFF のた�
 - 審査：独立審査（別エージェント、コンセプト・§4・差分だけを入力）は条件付き合格。必須 2 件を修正：連続タップの揺れと視線の傾きが重なって 4° を超える → 反応中は視線の傾きを外し、合計を `totalTiltDeg` で 4° に収める（テスト追加）／状態の切り替えで視線の傾きが瞬時に跳ぶ → 傾きの重みをばねで補間。推奨から採用：完了の跳ねの目標を 5.8% にしてばねの行き過ぎ込みで 6% 以内、空の列の無限ループ防止、Wear でまばたき間隔と視線の保持を分割前に同じ倍率で伸ばす、深呼吸中に届いた反応を消費せず保留、動き軽減モードでは連続タップでもウインクを返す、ドキュメントの周期・減衰比の表記。不採用：心拍が赤・紫のときの跳ねの弱め（表が許しており、完了のよろこびは状態に関わらず返す判断。人間確認項目に回す）、Wear の完了反応を Saveable にする（完了画面に入るたびに 1 回で害がないため）。
 - 未確認：エミュレータ（`arm64_v8a_emulator`）を画面なしで起動したが adb が unauthorized のまま認可できず、画面録画による動きの確認はできなかった。実機・エミュレータでの見え方（周期・跳ねの強さの体感、Wear の電池への影響、TalkBack）は未確認。
 
-### 9.7 審査記録・最終照合
+### 9.7 PR-E 軽量化の残り（2026-12-12）
+
+**計測（release 未署名 APK、基準は PR-D merge 後の `14ad4bd`、同じ Mac の `./gradlew --no-daemon`）**
+
+| 項目 | 基準 | PR-E 後 |
+| --- | --- | --- |
+| Mobile release APK | 12,640,745 B | 12,657,129 B（+16 KB：新規コードと Baseline Profile） |
+| Mobile dex（非圧縮） | 33,913,048 B | 33,925,144 B |
+| Mobile `assets/dexopt/baseline.prof` | 13,349 B（ライブラリ同梱分のみ） | 13,081 B（ライブラリ分 12,465 B＋アプリ分 約 600 B 圧縮後。`profgen dumpProfile` で app 側 1,943 クラス・約 5,900 行が入ることを確認） |
+| Wear release APK／dex | 3,651,973 B／3,206,848 B | 変更なし |
+
+（§9.2 の 12,622,713 B からの増は PR-B〜D のコード分。）
+
+- **L3 Baseline Profile（Mobile）**：`mobile/src/main/baseline-prof.txt` を**手書き（ワイルドカード）**で追加。`MainActivity`・`OmamoriMobileApplication`・`data`／`sync`／`health`／`ai`／`ui/theme`／`ui/components`／`ui/screens` 全体と `:shared` の `domain`／`model`／`sync` を `HSPL…;->**(**)**` と `L…;` で列挙（Compose の生成ラムダは末尾 `**` で拾う）。`profileinstaller` は release に含まれ、APK に `assets/dexopt/baseline.prof` が入ることを `unzip -l` で確認。**限界**：実機・エミュレータで Macrobenchmark を走らせていないため、実際に使われたメソッドだけを選んだ生成プロファイルではなく、画面経路のクラスを広めに含める近似（不要なメソッドも先にコンパイルされ、dex2oat 時間・ディスクがわずかに増える側に倒れる）。起動時間の短縮量は未計測。実機が使えるときに Macrobenchmark で再生成して置き換える。
+- **L4 Watch 接続確認**：15 秒ポーリングを廃止し、`runWatchConnectionRefresh`（`sync/WatchConnectionRefresher.kt`）に置換。呼ぶのは ① 画面が STARTED になった直後に 1 回、② `CapabilityClient.addListener`（`PhoneWearSyncClient.watchCapabilityChanges()`。呼吸ガイド capability の接続・切断）の通知時、③ **90 秒ごとの保険**。③を残す理由：時計からの最後の受信が `WATCH_STATE_MAX_AGE_MS`（240 秒）を過ぎると「未接続」に落とす判定が時間経過だけで変わり、通知が来ないため（90 秒は 240 秒の半分未満。落ちる遅れは最大 +90 秒）。Data Layer の受信は従来どおり `PhoneWearSyncListenerService` が即時に `applyWatchLivePayload` へ流すので、ここでは待たない。確認は 2 重に直列化（`Mutex`）し、通知は `conflate`、購読は `try/finally` で必ず解除。テスト（`WatchConnectionRefresherTest` 4 件）：通知なしでは開始時 1 回＋90 秒ごと（画面表示 10 分で 7 回。従来の 15 秒間隔なら 41 回）、通知で即時に呼ばれる、確認が重ならない、保険間隔が鮮度上限の半分未満。実機で Capability 通知が実際に届くか、電池への効果は未確認。
+- **L7 ひとことの文字数**：`GeminiNanoAdvisorEngine` の生成結果を、`splitAdviceForDisplay` と同じ基準（和文 40 字・欧文 80 字）を超えるとき先頭 1 文に切り詰める（基準の本体を `splitAdviceLead` に移し、表示側はそれを呼ぶ。「もっと読む」は残る）。終止記号がなく超える場合は切らずそのまま（文の途中では切らない）。生成リクエストに `maxOutputTokens = 64` を渡した（ML Kit GenAI の `generateContentRequest` に項目あり、コンパイル確認済み）。`GeminiNanoAdvisorEngineTest` に和文・欧文の 1 件を追加。実機での出力トークン上限の効き方は未確認。
+- **L8 Wear**：`apkanalyzer dex packages --defined-only` で release の dex をパッケージ別に確認。`androidx.wear.protolayout` と `kotlinx.coroutines.guava` は定義済みパッケージに現れない（R8 で削られている）。`kotlinx.coroutines` は 183 B、`androidx.wear.compose` は 707 B 相当、上位はアプリ自身（`com.omamoripet` 51 KB 相当）と `android.support.wearable.complications`（26 KB 相当）。**計測のみ・変更なし**。
+- **審査**：独立審査（別エージェント、差分と計画の該当行だけを入力）。必須 3 件を修正：Capability リスナーが登録中のキャンセルで解除されない恐れ → `try/finally` で無条件解除／通知側と保険側の確認が並行して古い結果が新しい結果を上書きしうる → `Mutex` で直列化＋`conflate`／通知テストが実時間待ちで不安定 → 待機なしの `Channel` で決定的に。推奨から採用：終端記号直後の閉じ括弧（「…です。」）を文に含める、無句点の長文は切らない旨を KDoc に明記、短文・無句点・括弧のテスト追加、10 分の呼び出し回数テストを旧実装との比較ではなく「開始時 1 回＋間隔ごと」の性質検証に変更。不採用：`ai`／`health` を Baseline Profile から外す（ホームの初期化で `refreshAiAdvice`／`refreshHealthConnect` が走るため起動経路に含まれる）、間隔を 60 秒に（最大の遅れ 240＋90 秒で許容）、`maxOutputTokens` を増やす（64 は和文 1 文に十分と判断。実機未確認）。
+- **付随修正**：`history_weekGlance` の golden が、実日付が 2026-12-12 に変わったことで失敗した（`HistoryMobileScreen` が ON_RESUME で固定日付を実日付に上書きしていた既存の日付依存）。`todayProvider` 引数を足し、テストで固定日付を返すようにして決定的にした（画面の挙動は不変）。
+- **検証**：`:shared:test :mobile:verifyRoborazziDebug :wear:verifyRoborazziDebug :mobile:assembleDebug :wear:assembleDebug :mobile:assembleRelease :wear:assembleRelease` すべて成功。Mobile ユニットテスト 69 件。golden の更新なし。
+- **未確認**：実機の起動時間・Jank・電池（Baseline Profile・ポーリング削減の効果）、Capability 通知の実機での到達、Gemini Nano の実出力。
+
+### 9.8 審査記録・最終照合
 
 - 審査記録：PR-A は機械的〜軽微のため時間差自己審査（PR 本文）。PR-B・PR-C・PR-D は独立審査を実施（各 PR 本文と §9.4〜9.6）。PR-E 以降も同様に追記する。
 - 最終照合：未実施（PR-F で実施）。

@@ -327,6 +327,8 @@ class MobileRepository(
         }
     }
 
+    fun watchCapabilityChanges() = wearSyncClient.watchCapabilityChanges()
+
     suspend fun refreshWatchConnection() {
         awaitInitialized()
         val latestWatchPayload = wearSyncClient.syncExistingData(

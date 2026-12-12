@@ -21,6 +21,10 @@ import com.omamoripet.shared.sync.OmamoriJson
 import com.omamoripet.shared.sync.PhoneBaselinePayload
 import com.omamoripet.shared.sync.PreferencesSyncPayload
 import com.omamoripet.shared.sync.WatchLivePayload
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -146,6 +150,25 @@ class PhoneWearSyncClient(private val context: Context) {
     private suspend fun breathingNode() = Wearable.getCapabilityClient(context)
         .getCapability(DataLayerPaths.BREATHING_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await()
         .nodes.sortedWith(compareByDescending<Node> { it.isNearby }.thenBy { it.id }).firstOrNull()
+
+    /**
+     * 呼吸ガイドを受けられる時計の接続・切断（Capability の変化）を通知する。
+     * 購読は collect している間だけ。値は変化があったという合図のみで、内容は見ない。
+     */
+    fun watchCapabilityChanges(): Flow<Unit> = callbackFlow {
+        val capabilityClient = Wearable.getCapabilityClient(context)
+        val listener = CapabilityClient.OnCapabilityChangedListener { trySend(Unit) }
+        try {
+            runCatching {
+                capabilityClient.addListener(listener, DataLayerPaths.BREATHING_CAPABILITY).await()
+            }.onFailure { if (it is CancellationException) throw it }
+            // 登録に失敗しても保険の定期確認が残る。
+            awaitCancellation()
+        } finally {
+            // 登録中にキャンセルされても必ず解除する（未登録なら何も起きない）。
+            runCatching { capabilityClient.removeListener(listener) }
+        }
+    }.conflate()
 
     suspend fun hasConnectedWatch(hasRecentWatchData: Boolean): Boolean = try {
         breathingNode() != null || (hasRecentWatchData && nodeClient.connectedNodes.await().isNotEmpty())
