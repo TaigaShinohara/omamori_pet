@@ -170,6 +170,28 @@ class PetBodyScriptsTest {
     }
 
     @Test
+    fun `celebration is softened to half when the heart rate is high`() {
+        val soft = PetBodyScripts.CELEBRATE_SOFT
+        val full = PetBodyScripts.CELEBRATE
+        assertEquals(full.size, soft.size)
+        assertEquals(PetBodyScripts.CELEBRATE_DURATION_MS, soft.sumOf { it.holdMs })
+        assertEquals(2, soft.count { it.pose.offsetY < 0f })
+        assertEquals(full.minOf { it.pose.offsetY } * PetBodyScripts.CELEBRATE_SOFT_SCALE, soft.minOf { it.pose.offsetY }, eps)
+        // オーラと長さはそのまま、伸縮だけ半分
+        full.zip(soft).forEach { (f, s) ->
+            assertEquals(f.pose.haloScale, s.pose.haloScale, eps)
+            assertEquals(f.holdMs, s.holdMs)
+            assertEquals((f.pose.scaleX - 1f) * PetBodyScripts.CELEBRATE_SOFT_SCALE, s.pose.scaleX - 1f, eps)
+        }
+        assertEquals(soft, PetBodyScripts.celebrateFor(PetBodyTone.RED))
+        assertEquals(soft, PetBodyScripts.celebrateFor(PetBodyTone.PURPLE))
+        assertEquals(full, PetBodyScripts.celebrateFor(PetBodyTone.GREEN))
+        assertEquals(full, PetBodyScripts.celebrateFor(PetBodyTone.YELLOW))
+        assertEquals(full, PetBodyScripts.celebrateFor(PetBodyTone.DATA_MISSING))
+        assertEquals(soft, PetBodyScripts.reaction(PetReaction.CELEBRATE, 0, PetBodyTone.RED))
+    }
+
+    @Test
     fun `wear dwell scale stretches only the long holds`() {
         val s = PetBodyScripts.scriptFor(PetVisualState(PetBodyTone.YELLOW, PetExpressionMode.ELEVATED), null)
         val scaled = s.withDwellScale(PetEyeScripts.WEAR_DWELL_SCALE)

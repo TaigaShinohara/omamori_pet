@@ -500,11 +500,35 @@ object PetBodyScripts {
         REST hold 440L
     )
 
-    /** 一度きりの反応の体のキーフレーム。 */
-    fun reaction(reaction: PetReaction, tapStreak: Int): List<PetBodyKeyframe> = when (reaction) {
-        PetReaction.TAP -> tapReaction(tapStreak)
-        PetReaction.CELEBRATE -> CELEBRATE
+    /** 心拍が高め以上（赤・紫）で深呼吸を終えたときの跳ねの倍率。本人の判断（2026-12-12）で半分にする。 */
+    const val CELEBRATE_SOFT_SCALE = 0.5f
+
+    /**
+     * 深呼吸完了：心拍がかなり高め・とても高めのときは、落ち着きたい場面ではしゃぎすぎないよう
+     * 跳ねの高さと伸縮を半分にする。笑顔の目・オーラの広がり・長さはそのまま。
+     */
+    val CELEBRATE_SOFT: List<PetBodyKeyframe> = CELEBRATE.map { frame ->
+        frame.copy(
+            pose = frame.pose.copy(
+                offsetY = frame.pose.offsetY * CELEBRATE_SOFT_SCALE,
+                scaleX = 1f + (frame.pose.scaleX - 1f) * CELEBRATE_SOFT_SCALE,
+                scaleY = 1f + (frame.pose.scaleY - 1f) * CELEBRATE_SOFT_SCALE
+            )
+        )
     }
+
+    /** 体色に応じた完了のよろこび。赤・紫は控えめな [CELEBRATE_SOFT]。 */
+    fun celebrateFor(tone: PetBodyTone): List<PetBodyKeyframe> = when (tone) {
+        PetBodyTone.RED, PetBodyTone.PURPLE -> CELEBRATE_SOFT
+        PetBodyTone.GREEN, PetBodyTone.YELLOW, PetBodyTone.DATA_MISSING -> CELEBRATE
+    }
+
+    /** 一度きりの反応の体のキーフレーム。[tone] は完了のよろこびの強さにだけ効く。 */
+    fun reaction(reaction: PetReaction, tapStreak: Int, tone: PetBodyTone = PetBodyTone.GREEN): List<PetBodyKeyframe> =
+        when (reaction) {
+            PetReaction.TAP -> tapReaction(tapStreak)
+            PetReaction.CELEBRATE -> celebrateFor(tone)
+        }
 
     private infix fun PetBodyPose.hold(ms: Long): PetBodyKeyframe = PetBodyKeyframe(this, ms)
     private infix fun PetBodyKeyframe.ease(ease: PetBodyEase): PetBodyKeyframe = copy(ease = ease)
