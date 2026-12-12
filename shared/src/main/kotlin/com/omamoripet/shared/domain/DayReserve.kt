@@ -16,14 +16,38 @@ data class DayReserve(
     /** 安静時心拍がいつもより高い bpm。サインでなければ null。 */
     val restingAboveBpm: Int? = null,
     /** 今日、よくない気持ちを記録した。 */
-    val hardFeeling: Boolean = false
+    val hardFeeling: Boolean = false,
+    /** 心拍変動がいつもより低い割合（%）。サインでなければ null。 */
+    val hrvLowPercent: Int? = null,
+    /** 夜の皮膚温がいつもより高い度数（℃）。単独ではサインにしない。 */
+    val skinTempAboveC: Double? = null,
+    /** 夜の呼吸数がいつもより多い回数（1分あたり）。単独ではサインにしない。 */
+    val respiratoryAbove: Double? = null
 ) {
+    /**
+     * 皮膚温と呼吸数がそろって高い日は「体調の変化かも」として分ける。
+     * 体の数値の変化は体調で説明がつくので、通知を早める根拠にしない。
+     */
+    val bodyChange: Boolean
+        get() = skinTempAboveC != null && respiratoryAbove != null
+
     val level: ReserveLevel
-        get() = when (listOf(sleepShortMinutes != null, restingAboveBpm != null, hardFeeling).count { it }) {
-            0 -> ReserveLevel.NORMAL
-            1 -> ReserveLevel.LOWER
-            else -> ReserveLevel.LOW
+        get() {
+            val bodySigns = if (bodyChange) {
+                emptyList()
+            } else {
+                listOf(sleepShortMinutes != null, restingAboveBpm != null, hrvLowPercent != null)
+            }
+            return when ((bodySigns + hardFeeling).count { it }) {
+                0 -> ReserveLevel.NORMAL
+                1 -> ReserveLevel.LOWER
+                else -> ReserveLevel.LOW
+            }
         }
+
+    /** ホームで知らせることがあるか。 */
+    val isNoteworthy: Boolean
+        get() = bodyChange || level != ReserveLevel.NORMAL
 }
 
 object DayReserveRules {
@@ -31,6 +55,10 @@ object DayReserveRules {
     const val MIN_COMPARISON_DAYS = 5
     const val SHORT_SLEEP_MINUTES = 90
     const val HIGH_RESTING_BPM = 5
+    private const val LOW_HRV_RATIO = 0.8
+    const val HIGH_SKIN_TEMP_C = 0.5
+    const val HIGH_RESPIRATORY_RATE = 2.0
+    private const val ROUNDING_SLACK = 1e-9
 
     private const val LOWER_OFFSET_BPM = 3
     private const val LOW_OFFSET_BPM = 5
@@ -41,6 +69,33 @@ object DayReserveRules {
         val sorted = values.sorted()
         val middle = sorted.size / 2
         return if (sorted.size % 2 == 1) sorted[middle] else ((sorted[middle - 1] + sorted[middle]) / 2.0).roundToInt()
+    }
+
+    fun medianValue(values: List<Double>): Double? {
+        if (values.isEmpty()) return null
+        val sorted = values.sorted()
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2.0
+    }
+
+    private fun typicalValue(previousDays: List<Double>): Double? =
+        if (previousDays.size < MIN_COMPARISON_DAYS) null else medianValue(previousDays)
+
+    fun hrvLowPercent(latest: Double?, previousDays: List<Double>): Int? {
+        val usual = typicalValue(previousDays)?.takeIf { it > 0.0 } ?: return null
+        if (latest == null || latest > usual * LOW_HRV_RATIO + ROUNDING_SLACK) return null
+        return ((usual - latest) / usual * 100).roundToInt()
+    }
+
+    fun skinTempAboveC(latest: Double?, previousDays: List<Double>): Double? =
+        aboveUsual(latest, previousDays, HIGH_SKIN_TEMP_C)
+
+    fun respiratoryAbove(latest: Double?, previousDays: List<Double>): Double? =
+        aboveUsual(latest, previousDays, HIGH_RESPIRATORY_RATE)
+
+    private fun aboveUsual(latest: Double?, previousDays: List<Double>, margin: Double): Double? {
+        val usual = typicalValue(previousDays) ?: return null
+        return latest?.let { it - usual }?.takeIf { it >= margin - ROUNDING_SLACK }
     }
 
     fun typical(previousDays: List<Int>): Int? =

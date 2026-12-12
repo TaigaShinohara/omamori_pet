@@ -36,7 +36,7 @@ mobile (`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`):
 - `MobileScreenshotTest` (Roborazzi, SDK 35, 411x891dp):
   home first screen (phone-only default), home calm + watch connected,
   onboarding entry (page 1), history (empty), settings (default),
-  home on a low-reserve day (reasons opened).
+  home on a low-reserve day and on a body-change day (reasons opened).
   Goldens: `mobile/src/test/screenshots/` (5 of them visually inspected
   2026-11-23 — all render fully, no collapse).
 - `MobileNavigationTest` (Robolectric): onboarding Next advances to the

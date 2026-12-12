@@ -39,13 +39,15 @@ import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.model.ReserveLevel
 
 /**
- * 今日の余裕が少ない日だけ出す、控えめな 1 枚。不調とは言わず、理由は開いたときだけ見せる。
- * [alertsActive] は時計の通知が実際に早まるときだけ true。
+ * 今日の余裕が少ない日や、体調の変化かもしれない日だけ出す控えめな 1 枚。
+ * 不調とは言わず、理由は開いたときだけ見せる。
+ * [watchAlerts] は時計の通知が届く状態のときだけ true。
  */
 @Composable
-internal fun DayReserveCard(reserve: DayReserve, alertsActive: Boolean) {
+internal fun DayReserveCard(reserve: DayReserve, watchAlerts: Boolean) {
     val animationsEnabled = LocalAnimationsEnabled.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(
@@ -79,12 +81,20 @@ internal fun DayReserveCard(reserve: DayReserve, alertsActive: Boolean) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.reserve_title),
+                        text = stringResource(
+                            if (reserve.bodyChange) R.string.reserve_body_title else R.string.reserve_title
+                        ),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    if (alertsActive) {
+                    if (watchAlerts) {
                         Text(
-                            text = stringResource(R.string.reserve_alerts_earlier),
+                            text = stringResource(
+                                if (reserve.level == ReserveLevel.NORMAL) {
+                                    R.string.reserve_alerts_unchanged
+                                } else {
+                                    R.string.reserve_alerts_earlier
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -106,6 +116,20 @@ internal fun DayReserveCard(reserve: DayReserve, alertsActive: Boolean) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                 ) {
+                    if (reserve.bodyChange) {
+                        reserve.skinTempAboveC?.let {
+                            Text(
+                                text = stringResource(R.string.reserve_reason_skin, it),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        reserve.respiratoryAbove?.let {
+                            Text(
+                                text = stringResource(R.string.reserve_reason_breathing, it),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                     reserve.sleepShortMinutes?.let { minutes ->
                         val amount = if (minutes < 60) {
                             stringResource(R.string.feeling_health_minutes, minutes)
@@ -120,6 +144,12 @@ internal fun DayReserveCard(reserve: DayReserve, alertsActive: Boolean) {
                     reserve.restingAboveBpm?.let {
                         Text(
                             text = stringResource(R.string.reserve_reason_resting, it),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    reserve.hrvLowPercent?.let {
+                        Text(
+                            text = stringResource(R.string.reserve_reason_hrv, it),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }

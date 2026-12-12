@@ -2,10 +2,14 @@ package com.omamoripet.mobile.health
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.MenstruationPeriodRecord
+import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -15,8 +19,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
+import com.omamoripet.mobile.data.BodySigns
 import com.omamoripet.mobile.data.FeelingHealth
 import com.omamoripet.mobile.data.PendingFeelingActivity
+import com.omamoripet.shared.domain.DayReserveRules
 
 enum class HealthConnectAvailability {
     AVAILABLE,
@@ -47,6 +53,24 @@ class HealthConnectManager(private val context: Context) {
     val periodPermissions: Set<String> = setOf(
         HealthPermission.getReadPermission(MenstruationPeriodRecord::class)
     )
+    private val hrvPermission = HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class)
+    private val respiratoryPermission = HealthPermission.getReadPermission(RespiratoryRateRecord::class)
+    private val skinTemperaturePermission = HealthPermission.getReadPermission(SkinTemperatureRecord::class)
+    private val reserveCandidatePermissions =
+        setOf(sleepPermission, hrvPermission, respiratoryPermission, skinTemperaturePermission)
+
+    /** この端末が皮膚温の読み取りに対応しているか。未対応の端末では許可の一覧に含めない。 */
+    fun isSkinTemperatureSupported(): Boolean =
+        checkAvailability() == HealthConnectAvailability.AVAILABLE && runCatching {
+            HealthConnectClient.getOrCreate(context).features
+                .getFeatureStatus(HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE) ==
+                HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+        }.getOrDefault(false)
+
+    /** 「今日の余裕」に使うデータの許可。 */
+    fun reservePermissions(): Set<String> =
+        if (isSkinTemperatureSupported()) reserveCandidatePermissions
+        else reserveCandidatePermissions - skinTemperaturePermission
 
     fun checkAvailability(): HealthConnectAvailability {
         return when (HealthConnectClient.getSdkStatus(context)) {
@@ -97,16 +121,58 @@ class HealthConnectManager(private val context: Context) {
         }.onFailure { if (it is CancellationException) throw it }
     }
 
-    /** 前夜の睡眠がいつもより短い分数。睡眠の許可がなければ null。 */
-    suspend fun readShortSleepMinutes(): Result<Int?> {
-        if (sleepPermission !in grantedPermissions()) return Result.success(null)
-        return runCatching {
-            val client = HealthConnectClient.getOrCreate(context)
-            val now = ZonedDateTime.now()
-            val sessions = client.readAll(
-                SleepSessionRecord::class, now.minusDays(RESERVE_HISTORY_DAYS + 2).toInstant(), now.toInstant()
+    /**
+     * 睡眠と夜の計測値から体のサインを読み直す。許可がないものは null、
+     * 読み取りに失敗したものは [previous] の値を残す。
+     */
+    internal suspend fun readNightSigns(granted: Set<String>, previous: BodySigns): BodySigns {
+        if (granted.none { it in reserveCandidatePermissions }) {
+            return previous.copy(
+                sleepShortMinutes = null, hrvLowPercent = null, skinTempAboveC = null, respiratoryAbove = null
             )
-            shortSleepMinutes(sessions.map { SleepInterval(it.startTime, it.endTime) }, now)
-        }.onFailure { if (it is CancellationException) throw it }
+        }
+        val client = runCatching { HealthConnectClient.getOrCreate(context) }.getOrNull() ?: return previous
+        val now = ZonedDateTime.now()
+        val from = now.minusDays(RESERVE_HISTORY_DAYS + 2).toInstant()
+        val to = now.toInstant()
+
+        suspend fun <T> read(permission: String, current: T?, block: suspend () -> T?): T? =
+            if (permission !in granted) {
+                null
+            } else {
+                runCatching { block() }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrElse { current }
+            }
+
+        return previous.copy(
+            sleepShortMinutes = read(sleepPermission, previous.sleepShortMinutes) {
+                val sessions = client.readAll(SleepSessionRecord::class, from, to)
+                shortSleepMinutes(sessions.map { SleepInterval(it.startTime, it.endTime) }, now)
+            },
+            hrvLowPercent = read(hrvPermission, previous.hrvLowPercent) {
+                val values = nightlyValues(
+                    client.readAll(HeartRateVariabilityRmssdRecord::class, from, to)
+                        .map { it.time to it.heartRateVariabilityMillis },
+                    now
+                )
+                DayReserveRules.hrvLowPercent(values.lastNight, values.previousNights)
+            },
+            skinTempAboveC = read(skinTemperaturePermission, previous.skinTempAboveC) {
+                val values = nightlyValues(
+                    client.readAll(SkinTemperatureRecord::class, from, to)
+                        .flatMap { record -> record.deltas.map { it.time to it.delta.inCelsius } },
+                    now
+                )
+                DayReserveRules.skinTempAboveC(values.lastNight, values.previousNights)
+            },
+            respiratoryAbove = read(respiratoryPermission, previous.respiratoryAbove) {
+                val values = nightlyValues(
+                    client.readAll(RespiratoryRateRecord::class, from, to).map { it.time to it.rate },
+                    now
+                )
+                DayReserveRules.respiratoryAbove(values.lastNight, values.previousNights)
+            }
+        )
     }
 }

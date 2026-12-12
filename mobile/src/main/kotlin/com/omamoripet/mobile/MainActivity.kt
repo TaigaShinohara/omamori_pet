@@ -223,6 +223,14 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
         repository.refreshRecentFeelingHealth(force = true)
         scope.launch { repository.refreshHealthConnect() }
     }
+    val reserveHealthLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) {
+        repository.markReservePermissionAttempted()
+        // 睡眠の許可は気持ちの記録にも使うので、直近の記録も読み直す
+        repository.refreshRecentFeelingHealth(force = true)
+        scope.launch { repository.refreshHealthConnect() }
+    }
 
     if (!gateState.isOnboardingLoaded) {
         Surface(
@@ -505,6 +513,9 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                     old.hcPermissionAttempted == new.hcPermissionAttempted &&
                                     old.feelingHealthPermissionAttempted == new.feelingHealthPermissionAttempted &&
                                     old.periodPermissionAttempted == new.periodPermissionAttempted &&
+                                    old.reservePermissionsGranted == new.reservePermissionsGranted &&
+                                    old.reservePermissionsTotal == new.reservePermissionsTotal &&
+                                    old.reservePermissionAttempted == new.reservePermissionAttempted &&
                                     old.healthConnectRestingBpm == new.healthConnectRestingBpm &&
                                     old.aiBackendStatus == new.aiBackendStatus &&
                                     old.isAiPreparing == new.isAiPreparing &&
@@ -526,6 +537,9 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             },
                             onRequestFeelingHealth = {
                                 feelingHealthLauncher.launch(repository.healthConnectManager.feelingPermissions)
+                            },
+                            onRequestReserveHealth = {
+                                reserveHealthLauncher.launch(repository.healthConnectManager.reservePermissions())
                             },
                             onRequestFeelingPeriod = {
                                 feelingPeriodLauncher.launch(repository.healthConnectManager.periodPermissions)

@@ -75,7 +75,6 @@ import com.omamoripet.mobile.ui.theme.OmamoriMotion
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
-import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.text.DateFormat
@@ -217,10 +216,10 @@ fun HomeMobileScreen(
 
 @Composable
 private fun HomeDayReserve(uiState: MobileUiState) {
-    if (uiState.dayReserve.level == ReserveLevel.NORMAL) return
+    if (!uiState.dayReserve.isNoteworthy) return
     DayReserveCard(
         reserve = uiState.dayReserve,
-        alertsActive = uiState.isWatchConnected && uiState.preferences.alertsEnabled
+        watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
     )
 }
 

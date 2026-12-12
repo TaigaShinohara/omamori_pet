@@ -41,6 +41,44 @@ class DayReserveTest {
     }
 
     @Test
+    fun hrvCountsAsOneSign() {
+        assertEquals(ReserveLevel.LOWER, DayReserve(hrvLowPercent = 25).level)
+        assertEquals(ReserveLevel.LOW, DayReserve(sleepShortMinutes = 100, hrvLowPercent = 25).level)
+    }
+
+    @Test
+    fun skinTemperatureAndBreathingTogetherAreTreatedAsBodyChange() {
+        val oneOnly = DayReserve(skinTempAboveC = 0.8)
+        assertFalse(oneOnly.bodyChange)
+        assertFalse(oneOnly.isNoteworthy)
+
+        val both = DayReserve(sleepShortMinutes = 120, restingAboveBpm = 8, hrvLowPercent = 30,
+            skinTempAboveC = 0.8, respiratoryAbove = 2.5)
+        assertTrue(both.bodyChange)
+        assertTrue(both.isNoteworthy)
+        assertEquals(ReserveLevel.NORMAL, both.level)
+        // 本人が記録した気持ちは、体調の日でも数える
+        assertEquals(ReserveLevel.LOWER, both.copy(hardFeeling = true).level)
+    }
+
+    @Test
+    fun nightValuesNeedEnoughDifferenceFromUsual() {
+        val hrv = listOf(50.0, 48.0, 52.0, 50.0, 50.0)
+        assertEquals(20, DayReserveRules.hrvLowPercent(40.0, hrv))
+        assertNull(DayReserveRules.hrvLowPercent(40.5, hrv))
+        assertNull(DayReserveRules.hrvLowPercent(10.0, hrv.take(4)))
+        assertNull(DayReserveRules.hrvLowPercent(null, hrv))
+
+        val skin = listOf(0.1, 0.0, 0.1, 0.2, 0.1)
+        assertEquals(0.5, DayReserveRules.skinTempAboveC(0.6, skin)!!, 1e-6)
+        assertNull(DayReserveRules.skinTempAboveC(0.5, skin))
+
+        val breathing = listOf(14.0, 14.5, 14.0, 13.5, 14.0)
+        assertEquals(2.0, DayReserveRules.respiratoryAbove(16.0, breathing)!!, 1e-6)
+        assertNull(DayReserveRules.respiratoryAbove(15.9, breathing))
+    }
+
+    @Test
     fun onlyGoodFeelingIsNotASign() {
         assertFalse(DayReserveRules.isHardFeeling(Feeling.GOOD))
         assertTrue(Feeling.entries.filter { it != Feeling.GOOD }.all(DayReserveRules::isHardFeeling))

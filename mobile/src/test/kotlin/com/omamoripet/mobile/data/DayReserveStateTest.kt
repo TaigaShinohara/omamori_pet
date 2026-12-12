@@ -25,6 +25,16 @@ class DayReserveStateTest {
     }
 
     @Test
+    fun nightSignsOfBodyChangeDoNotLowerTheThreshold() {
+        val signs = BodySigns(
+            today.toEpochDay(), restingAboveBpm = 8, skinTempAboveC = 0.7, respiratoryAbove = 2.5
+        )
+        val reserve = resolveDayReserve(signs, emptyList(), today, zone)
+        assertEquals(true, reserve.bodyChange)
+        assertEquals(ReserveLevel.NORMAL, reserve.level)
+    }
+
+    @Test
     fun yesterdaysSignsAndFeelingsExpire() {
         val signs = BodySigns(today.toEpochDay() - 1, sleepShortMinutes = 100, restingAboveBpm = 8)
         val records = listOf(record(Feeling.LOW, 1), record(Feeling.GOOD, 0))

@@ -12,7 +12,10 @@ import kotlinx.serialization.Serializable
 internal data class BodySigns(
     val epochDay: Long,
     val sleepShortMinutes: Int? = null,
-    val restingAboveBpm: Int? = null
+    val restingAboveBpm: Int? = null,
+    val hrvLowPercent: Int? = null,
+    val skinTempAboveC: Double? = null,
+    val respiratoryAbove: Double? = null
 )
 
 internal fun resolveDayReserve(
@@ -25,6 +28,9 @@ internal fun resolveDayReserve(
     return DayReserve(
         sleepShortMinutes = todaySigns?.sleepShortMinutes,
         restingAboveBpm = todaySigns?.restingAboveBpm,
+        hrvLowPercent = todaySigns?.hrvLowPercent,
+        skinTempAboveC = todaySigns?.skinTempAboveC,
+        respiratoryAbove = todaySigns?.respiratoryAbove,
         hardFeeling = records.any {
             DayReserveRules.isHardFeeling(it.feeling) &&
                 Instant.ofEpochMilli(it.recordedAtEpochMs).atZone(zone).toLocalDate() == today
