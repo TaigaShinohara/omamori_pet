@@ -9,10 +9,6 @@
     <string name="comp_still_elevated_bpm">静止 %1$d (+%2$d)</string>
     <string name="comp_calm_bpm">安静 %1$d (%2$s)</string>
 
-    <string name="status_calm_detail">平常時の落ち着いた心拍です。</string>
-    <string name="status_elevated_detail">静止中に普段より +%1$d bpm 高めです。</string>
-    <string name="status_breathing_detail">ゆっくり吸って吐くリズムで整えています。</string>
-    <string name="status_resting_detail">ウォッチを装着すると静かに見守ります。</string>
 
     <string name="action_breathe_1m">1分深呼吸</string>
     <string name="action_snooze_1h">1時間休止</string>

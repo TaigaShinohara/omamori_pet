@@ -1,7 +1,7 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-11-17
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.1` に準拠
+- 最終更新：2026-12-12（PR-F：実装の場所とサイズ表記を現行コードに合わせた）
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.8` に準拠
 
 ---
 
@@ -10,21 +10,21 @@
 | パーツ名 | 役割 | 正本の場所（コード／ファイル） | 状態 |
 | --- | --- | --- | --- |
 | OmamoriPetAvatar | 4状態の感情・呼吸リズムを伝えるお守りシンボル | `mobile/.../OmamoriPetMobileCanvas.kt` / `wear/.../OmamoriPetWearCanvas.kt` | 使用中（双子正本） |
-| HeroStatusCard | 今画面の主役（状態・心拍・1分深呼吸への導入） | `mobile/.../MobileScreens.kt` | 使用中 |
+| HeroStatusCard | 今画面の主役（状態・心拍・1分深呼吸への導入） | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | BiometricSummaryPanel | Wear ホームの非インタラクティブ心拍・静止状態表示 | `wear/.../WatchScreens.kt` | 使用中 |
-| AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../MobileScreens.kt` | 使用中 |
-| HealthConnectRecoveryCard | Health Connect 権限未許可時の復旧導線 | `mobile/.../MobileScreens.kt` | 使用中 |
-| WellnessNoticeCard | 医療非該当・自己観察目的の共通注記カード | `mobile/.../MobileScreens.kt` | 使用中（統合済み） |
-| SectionHeader | 一覧・設定画面の統一セクション見出し | `mobile/.../MobileScreens.kt` / `wear/.../WatchScreens.kt` (`ListSubHeader`) | 使用中（統合済み） |
-| DemoModeFilterGroup | 動作確認用デモ状態の排他選択（Mobile） | `mobile/.../MobileScreens.kt` (`DemoModeSelector`) | 使用中 |
-| HistoryTimelineRow | 呼吸・気づきイベントのタイムライン行（＋DemoTagBadge） | `mobile/.../MobileScreens.kt` | 使用中 |
-| SettingsSwitchRow | 即時反映される ON/OFF 設定行（行全体トグル対応） | `mobile/.../MobileScreens.kt` / `wear/.../WatchScreens.kt` (`SwitchButton`) | 使用中 |
-| SettingsThresholdSlider | 心拍上昇しきい値（+10〜+25 bpm）の段階調整 | `mobile/.../MobileScreens.kt` | 使用中 |
-| BreathingProgressDisplay | 4-2-6 呼吸フェーズ案内と残り時間・セット進捗 | `mobile/.../MobileScreens.kt` / `wear/.../WatchScreens.kt` | 使用中 |
+| AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
+| HealthConnectRecoveryCard | Health Connect 権限未許可時の復旧導線 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
+| WellnessNoticeCard | 医療非該当・自己観察目的の共通注記カード | `mobile/.../ui/screens/MobileScreenCommon.kt` | 使用中（統合済み） |
+| SectionHeader | 一覧・設定画面の統一セクション見出し | `mobile/.../ui/screens/MobileScreenCommon.kt` / `wear/.../WatchScreens.kt` (`ListSubHeader`) | 使用中（統合済み） |
+| DemoModeFilterGroup | 動作確認用デモ状態の排他選択（Mobile） | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`DemoModeSelector`) | 使用中 |
+| HistoryTimelineRow | 呼吸・気づきイベントのタイムライン行（＋DemoTagBadge） | `mobile/.../ui/screens/HistoryMobileScreen.kt` | 使用中 |
+| SettingsSwitchRow | 即時反映される ON/OFF 設定行（行全体トグル対応） | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`） / `wear/.../WatchScreens.kt` (`SwitchButton`) | 使用中 |
+| SettingsThresholdSlider | 心拍上昇しきい値（+10〜+25 bpm）の段階調整 | `mobile/.../ui/screens/SettingsMobileScreen.kt` | 使用中 |
+| BreathingProgressDisplay | 4-2-6 呼吸フェーズ案内と残り時間・セット進捗 | `mobile/.../ui/screens/BreathingMobileScreen.kt` / `wear/.../WatchScreens.kt` (`BreathingWatchScreen`) | 使用中 |
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt` | 使用中 |
-| OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../OnboardingScreen.kt` | 使用中（新規） |
-| OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../OnboardingScreen.kt` | 使用中（新規） |
-| WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../HomeMobileScreen.kt` | 使用中（新規） |
+| OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
+| OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
+| WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
 | FeelingQuickRecordRow | 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の印、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
 
@@ -51,7 +51,7 @@
   - 外周オーラと心拍高めの輪は体が動いても中心に留まり、体と目だけが移動・傾き・伸縮する。Wear は電池のため保持時間を `WEAR_DWELL_SCALE` 倍に伸ばす。
 - 狙い：数値を読む前に「今の自分は大丈夫か／息を整えるときか」を柔らかい表情と色で一瞬で感じてもらう。
 - アート方針との対応：「世界の言葉」「形の言語（ミニマル球体＋丸四角目）」「動きの性格」に準拠。
-- バリエーション：サイズ（Mobile Hero `92dp` / 呼吸 `160dp`、Wear ホーム `48dp` / 呼吸 `70dp` / 完了 `54dp`）。
+- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `72dp` / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp` / 完了 `54dp`）。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
@@ -123,7 +123,7 @@
 - 狙い：安心感と法的な明確さを同じ見た目で統一して伝える。
 - アート方針との対応：補助注記向けの `OutlinedCard`（`shapes.medium` + `onSurfaceVariant`）。
 - バリエーション：外部からの `Modifier`（余白・幅）のみ許可。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`internal fun WellnessNoticeCard`)
+- 実装の場所：`mobile/.../ui/screens/MobileScreenCommon.kt` (`internal fun WellnessNoticeCard`)
 - 登録日と経緯：2026-11-17 `SettingsMobileScreen` と `PrivacyRationaleActivity` に重複していた `OutlinedCard` を統合。
 
 ### SectionHeader
@@ -134,7 +134,7 @@
 - 狙い：一覧のスキャン性を高め、画面間で同じ視覚リズムを保つ。
 - アート方針との対応：`titleSmall` + `primary`、統一パディング（16dp 横、上 16dp、下 4dp）。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`internal fun SectionHeader`)
+- 実装の場所：`mobile/.../ui/screens/MobileScreenCommon.kt` (`internal fun SectionHeader`)
 - 登録日と経緯：2026-11-17 `DemoModeSelector` 内の独自見出しと履歴セクション見出しを統合して登録。
 
 ### DemoModeFilterGroup
@@ -145,7 +145,7 @@
 - 狙い：狭い画面・文字拡大・日英切替でも文字が切れず安全に切り替えられる。
 - アート方針との対応：`FlowRow` + `FilterChip` による非色伝達（チェックアイコン併用）。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`DemoModeSelector`)
+- 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`DemoModeSelector`)
 - 登録日と経緯：2026-11-17 `SingleChoiceSegmentedButtonRow` の文字切れ懸念解消のため変更・登録。
 
 ### WeekGlanceCard
@@ -167,7 +167,7 @@
 - 狙い：カードで囲みすぎず、アイコンの種類（`Spa` / `FavoriteBorder` / `NotificationsPaused`）と時系列で振り返りやすくする。
 - アート方針との対応：M3 `ListItem` + `HorizontalDivider`（末尾を除く）、デモタグは控えめな `labelSmall` バッジ。
 - バリエーション：Breath / Event（Snoozed vs Elevated）/ 気持ち（「前後のようす」を開く）。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`HistoryTimelineRow`, `DemoTagBadge`)
+- 実装の場所：`mobile/.../ui/screens/HistoryMobileScreen.kt` (`HistoryTimelineRow`, `DemoTagBadge`)
 - 登録日と経緯：2026-11-17 タイムライン描画の重複整理として登録。
 
 ### 気持ちの記録の「前後のようす」
@@ -180,13 +180,13 @@
 
 ### SettingsSwitchRow
 - 役割：即時反映される ON/OFF 設定を提供する。
-- 使う場面：`SettingsMobileScreen`（通知・おやすみ時間）、`DemoSettingsWatchScreen`（`SwitchButton`）。
+- 使う場面：`SettingsMobileScreen`（通知・おやすみ時間など）、`DemoSettingsWatchScreen`（`SwitchButton`）。
 - 使わない場面：複数値の選択。
 - 状態：ON / OFF（行全体 `Modifier.toggleable` または Wear `SwitchButton`）。
 - 狙い：小さなトグルを狙わせず、どの領域をタップ・音声操作しても確実に切り替えられる。
 - アート方針との対応：標準 M3 `ListItem` + `Switch` / Wear `SwitchButton`。
 - バリエーション：補足説明（`supportingContent` / `secondaryLabel`）の有無。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt`、`wear/.../ui/WatchScreens.kt`
+- 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`）、`wear/.../ui/WatchScreens.kt` (`SwitchButton`)
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 
 ### SettingsThresholdSlider
@@ -197,7 +197,7 @@
 - 狙い：ドラッグ中のガタつきや過剰通信を防ぎ、両端の意味（敏感／控えめ）を添えて迷わせない。
 - アート方針との対応：M3 `Slider` + `tnum` 数値＋`stateDescription`。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt`
+- 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`）
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 
 ### BreathingProgressDisplay
@@ -208,7 +208,7 @@
 - 狙い：Mobile では「残り秒数＋横バー＋5ドット」に情報を絞り、数字の重複ノイズをなくして呼吸に集中させる。
 - アート方針との対応：連続補間（Mobile `Animatable` / Wear `animateFloatAsState`）＋穏やかな `AnimatedContent`＋控えめな中断ボタン（Mobile `TextButton` / Wear 低強調 `OutlinedButton`）。
 - バリエーション：Mobile（ドットインジケータ付き）と Wear（省スペースな `N/5` 表記）。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt`、`wear/.../ui/WatchScreens.kt`
+- 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt`（`LinearProgressIndicator`＋5 ドット）、`wear/.../ui/WatchScreens.kt` (`BreathingWatchScreen`)
 - 登録日と経緯：2026-11-17 3問テストにより Mobile 側の `cycle / total` 文字重複を削減して登録。
 
 ### OmamoriTopAndNavChrome
@@ -230,7 +230,7 @@
 - 狙い：ページ数を数えて離脱する認知負荷を防ぎ、「1歩ずつ進んでいる」テンポ感を保つ。
 - アート方針との対応：主色 `primary`（現在・完了）＋ `outlineVariant`（未到達）、200ms の穏やかな幅・色遷移（Reduced Motion 時は即時）。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/OnboardingScreen.kt` (`OnboardingWindowDots`)
+- 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingWindowDots`)
 - 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲート（狙い・流用検討・統一感確認）を通過して登録。
 
 ### OnboardingChoiceCard
@@ -241,7 +241,7 @@
 - 狙い：タップした瞬間の気持ちいい手応えで「自分のために整えられている」実感を作る。
 - アート方針との対応：`shapes.large` と `primaryContainer` / `surfaceContainerLow` の低刺激ロールを継承。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/OnboardingScreen.kt` (`OnboardingChoiceCard`)
+- 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingChoiceCard`)
 - 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲートを通過して登録。
 
 ### WatchSetupGuideCard
@@ -252,7 +252,7 @@
 - 狙い：Watch 未接続時の初回ホームを長文で圧迫せず、必要な人だけ 1 タップで確認できるようにする。
 - アート方針との対応：`HealthConnectRecoveryCard` と同じ `OutlinedCard`（`shapes.large` + `TextButton`）を流用し、Hero と競合させない。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreens.kt` (`WatchSetupGuideCard`)
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`WatchSetupGuideCard`)
 - 登録日と経緯：2026-11-17 情報削減監査により初期折りたたみ式へ改善して登録。
 
 ---
@@ -261,8 +261,8 @@
 
 | 似ているパーツ | 正本に選ぶもの | 理由 | 統合の状態 |
 | --- | --- | --- | --- |
-| Settings 内の注意カード と PrivacyRationale 内の注意カード | `WellnessNoticeCard`（`MobileScreens.kt`） | 同一メッセージ・同一構造の `OutlinedCard` の重複をなくしデザインを一貫させるため | 完了（2026-11-17） |
-| Settings 各セクション見出し と DemoModeSelector 見出し と 履歴セクション見出し | `SectionHeader`（`MobileScreens.kt`） | パディングとタイポグラフィの揺れをなくし画面間のリズムを揃えるため | 完了（2026-11-17） |
+| Settings 内の注意カード と PrivacyRationale 内の注意カード | `WellnessNoticeCard`（`MobileScreenCommon.kt`） | 同一メッセージ・同一構造の `OutlinedCard` の重複をなくしデザインを一貫させるため | 完了（2026-11-17） |
+| Settings 各セクション見出し と DemoModeSelector 見出し と 履歴セクション見出し | `SectionHeader`（`MobileScreenCommon.kt`） | パディングとタイポグラフィの揺れをなくし画面間のリズムを揃えるため | 完了（2026-11-17） |
 | `OmamoriPetMobileAvatar` と `OmamoriPetWearAvatar` | `:shared` の `PetEyeScripts` / `PetPalette` を正本とし、両描画はそれを読む | 手書きの数値が両モジュールでずれていたため（CALM の待ち時間、気持ち・心拍高め時の目の形）、Compose 非依存の純データとして 1 か所に寄せた | 完了（2026-12-11） |
 
 ---

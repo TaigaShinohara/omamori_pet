@@ -169,7 +169,7 @@
 - `ON_RESUME` でセンサー権限（心拍＋身体活動）および `POST_NOTIFICATIONS` 権限を再判定し、許可済みなら即 `BiometricMonitorService.start()` を実行する。
 - `POST_NOTIFICATIONS` が未許可かつ `alertsEnabled == true` の場合は、`DemoSettingsWatchScreen` 通知セクション直下に「通知許可がオフです（設定でオンにする）」の控えめなボタンを出し、タップで許可要求／アプリ設定を開けるようにする。
 - `HomeWatchScreen` の `snooze_cta`（「いま大丈夫 (1時間休止)」）押下後は `isCurrentlySnoozed` または一時フィードバックにより即座に `settings_snoozed_confirm`（`1時間おやすみにしました`）表示・連打抑止を行う。
-- `status_breathing_detail`：`ゆっくり吸って吐くリズムで整えています。` / `Following a slow, gentle breathing pace.`（`4-2-6` を排除）
+- `status_breathing_detail`：`ゆっくり吸って吐くリズムで整えています。` / `Following a slow, gentle breathing pace.`（`4-2-6` を排除。2026-12 に未使用のため削除済み）
 - `breathing_cycle_label`：`%1$d/%2$d回目` / `Set %1$d/%2$d`
 - `calibration_running`：`基準を計測中… あと %1$d秒` / `Measuring baseline… %1$ds`
 - `calibration_done`：`落ち着き基準を更新しました（%1$d bpm）` / `Resting baseline updated (%1$d bpm)`
@@ -210,3 +210,9 @@
 
 - **独立審査（`ux-independent-reviewer`）**：初回審査（不合格：`[F-01]`〜`[F-05]`）→ 改訂 2.0 再審査（条件付き合格：`[R-01]`〜`[R-03]`）。
 - **条件解消および実装開始OK（ディレクター主担当記録）**：`[R-01]`（15ページ統一・#12→#13遷移シーケンスと文言重複解消）、`[R-02]`（Watch未接続時65bpm非表示・AI未接続時文言・Health Connect `PHONE_ONLY`/`UPDATE_REQUIRED`/拒否後動作）、`[R-03]`（Wear `POST_NOTIFICATIONS` 拒否時設定誘導・ホーム1時間休止即時確認）を本計画へ反映完了。上記範囲について **実装開始OK** とする。
+
+---
+
+## 9. 2026-12 整備計画との関係
+
+2026-12-11〜12 に、本書 §1 のコンセプトと契約を変えないまま、「見やすさを保った情報整理」「ペットの見た目を保ったコミカルな動き」「自分のメンタル状況の参考にできる記録と俯瞰」「軽量化」を `docs/REFINEMENT_PLAN_2026-12.md`（PR-A〜PR-F）で実施した。主役カードの再構成と 1 タップ記録、「この 7 日」、ペットの体の動き（アート方針 1.8）、Watch 接続確認のイベント駆動化などが含まれる。判断の根拠・審査記録・コンセプト達成の最終照合・本人が実機で確かめる手順は同書 §9 を参照。本書のオンボーディングに関する達成条件は今回変更しておらず、初見ユーザーによる確認は引き続き未実施である。

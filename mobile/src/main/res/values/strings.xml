@@ -210,8 +210,6 @@
     <string name="ob_p12_inhale">Breathe in gently…</string>
     <string name="ob_p12_hold">Hold softly…</string>
     <string name="ob_p12_exhale">Let it out slowly…</string>
-    <string name="ob_p12_haptics_on">Vibration guide: On</string>
-    <string name="ob_p12_haptics_off">Vibration guide: Off</string>
 
     <string name="ob_p13_title">That was a calm breath.</string>
     <string name="ob_p13_body">In the full 1-minute guide, you\'ll settle at this same unhurried pace.</string>
@@ -269,7 +267,6 @@
     <string name="feeling_detail_remove">Delete</string>
     <string name="feeling_health_settings_title">Health data for feelings</string>
     <string name="feeling_health_settings_summary">Sleep, steps &amp; heart rate</string>
-    <string name="feeling_health_permissions_count">%1$d of 3 data types allowed</string>
     <string name="feeling_health_grant">Allow access</string>
     <string name="feeling_period_settings_title">Menstrual records</string>
     <string name="feeling_period_settings_summary">Days since last period</string>
