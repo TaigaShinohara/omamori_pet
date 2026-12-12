@@ -150,7 +150,7 @@ fun OmamoriPetMobileAvatar(
             bodyEase = PetBodyEase.SLOW
             return@LaunchedEffect
         }
-        var oneShot = pending?.let { PetBodyScripts.reaction(it, tapStreak.count) }
+        var oneShot = pending?.let { PetBodyScripts.reaction(it, tapStreak.count, visualState.tone) }
         // 反応のあとは状態の導入（イライラの揺れなど）を繰り返さない
         var playIntro = oneShot == null
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
