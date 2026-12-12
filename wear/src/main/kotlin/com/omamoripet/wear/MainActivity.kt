@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 hasSensorPermission = sensorNow
                 hasNotificationPermission = notifNow
                 if (!sensorNow) {
-                    uiPrefs.edit().putBoolean(KEY_SENSOR_PERM_REQUESTED, true).apply()
+                    uiPrefs.edit { putBoolean(KEY_SENSOR_PERM_REQUESTED, true) }
                     permissionDeniedBefore = true
                 } else {
                     permissionDeniedBefore = false
@@ -149,8 +149,8 @@ class MainActivity : ComponentActivity() {
                         BiometricMonitorService.start(this)
                     }
                 }
-                if (!notifNow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    uiPrefs.edit().putBoolean(KEY_NOTIF_PERM_REQUESTED, true).apply()
+                if (!notifNow) {
+                    uiPrefs.edit { putBoolean(KEY_NOTIF_PERM_REQUESTED, true) }
                     notifDeniedBefore = true
                 }
             }
@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                 val notifNow = checkNotificationPermission()
                 hasNotificationPermission = notifNow
                 if (!notifNow) {
-                    uiPrefs.edit().putBoolean(KEY_NOTIF_PERM_REQUESTED, true).apply()
+                    uiPrefs.edit { putBoolean(KEY_NOTIF_PERM_REQUESTED, true) }
                     notifDeniedBefore = true
                 } else {
                     notifDeniedBefore = false
@@ -302,7 +302,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onRequestOrOpenNotificationSettings = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifDeniedBefore) {
+                                    if (!notifDeniedBefore) {
                                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
                                         openAppSettings()
@@ -361,9 +361,7 @@ class MainActivity : ComponentActivity() {
     private fun requiredPermissions(): Array<String> = buildList {
         add(BiometricMonitorService.heartRatePermission())
         add(Manifest.permission.ACTIVITY_RECOGNITION)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
 
     private fun checkRequiredPermissions(): Boolean =
@@ -371,9 +369,5 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
 
     private fun checkNotificationPermission(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 }

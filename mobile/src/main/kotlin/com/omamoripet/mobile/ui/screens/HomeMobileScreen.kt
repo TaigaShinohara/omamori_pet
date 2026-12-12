@@ -83,6 +83,7 @@ import java.util.Date
 @Composable
 fun HomeMobileScreen(
     uiState: MobileUiState,
+    modifier: Modifier = Modifier,
     isExpanded: Boolean = false,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
@@ -93,8 +94,7 @@ fun HomeMobileScreen(
     onDismissHealthConnect: () -> Unit,
     onDismissWatchGuide: () -> Unit,
     onExitDemo: () -> Unit,
-    onRecordFeeling: suspend (Feeling) -> Unit,
-    modifier: Modifier = Modifier
+    onRecordFeeling: suspend (Feeling) -> Unit
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val feeling = activeFeelingFace(uiState.feelingRecords.firstOrNull())

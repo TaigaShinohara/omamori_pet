@@ -1,6 +1,7 @@
 package com.omamoripet.wear.alert
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -44,6 +45,8 @@ object CalmAlertNotifier {
         manager.createNotificationChannel(alertChannel)
     }
 
+    // NEW_TASK は通知の PendingIntent からの起動に必須。Manifest の taskAffinity="" と launchMode=singleTop で Recents の重複は防いでいる。
+    @SuppressLint("WearRecents")
     fun notifyGentleElevation(context: Context, currentBpm: Int, deltaBpm: Int): Boolean {
         ensureChannels(context)
 

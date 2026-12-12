@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
@@ -253,14 +254,14 @@ internal fun MatchDeclarationPage(
                 // ハートは心拍専用のため使わず、お守り輪の重なりで一致を表現
                 Box(
                     modifier = Modifier
-                        .offset(x = -ringOffset)
+                        .offset { IntOffset(-ringOffset.roundToPx(), 0) }
                         .size(164.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
                 )
                 Box(
                     modifier = Modifier
-                        .offset(x = ringOffset)
+                        .offset { IntOffset(ringOffset.roundToPx(), 0) }
                         .size(136.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))

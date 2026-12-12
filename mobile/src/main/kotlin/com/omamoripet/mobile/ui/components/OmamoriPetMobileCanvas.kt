@@ -75,13 +75,13 @@ import kotlin.random.Random
 @Composable
 fun OmamoriPetMobileAvatar(
     visualState: PetVisualState,
+    modifier: Modifier = Modifier,
     feeling: Feeling? = null,
     description: String? = null,
     breathFractionProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 112.dp,
-    celebrateTrigger: Int = 0,
-    modifier: Modifier = Modifier
+    celebrateTrigger: Int = 0
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -433,11 +433,11 @@ fun OmamoriPetMobileAvatar(
 @Composable
 fun OmamoriPetMobileAvatar(
     state: OmamoriState,
+    modifier: Modifier = Modifier,
     description: String? = null,
     breathFractionProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 112.dp,
-    modifier: Modifier = Modifier,
     petHeartRateColor: PetHeartRateColor? = null,
     isDataMissing: Boolean = (state == OmamoriState.RESTING),
     feeling: Feeling? = null,

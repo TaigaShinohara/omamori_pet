@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mobile と Wear が共有する素材。片方のモジュールだけ見ると未使用に見えるため、lint の UnusedResources から守る。
+  - pet_calm / pet_strain_*: Wear の Tile・プレビューで使用（Mobile では未参照）
+  - pet_feeling_*: Mobile で使用（Wear では未参照）
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/pet_calm,@drawable/pet_strain_*,@drawable/pet_feeling_*" />

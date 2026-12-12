@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
@@ -681,7 +682,7 @@ internal fun ExpectationPage(
                         shape = CircleShape,
                         modifier = Modifier
                             .size(circleSize)
-                            .offset(y = offsetY)
+                            .offset { IntOffset(0, offsetY.roundToPx()) }
                             .alpha(alpha)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
