@@ -9,10 +9,6 @@
     <string name="comp_still_elevated_bpm">Still %1$d (+%2$d)</string>
     <string name="comp_calm_bpm">Calm %1$d (%2$s)</string>
 
-    <string name="status_calm_detail">Heart rate is steady at rest.</string>
-    <string name="status_elevated_detail">Heart rate is +%1$d bpm above rest while still.</string>
-    <string name="status_breathing_detail">Following a slow, gentle breathing pace.</string>
-    <string name="status_resting_detail">Wear your watch to begin quiet sensing.</string>
 
     <string name="action_breathe_1m">1-min Breathe</string>
     <string name="action_snooze_1h">Pause 1h</string>

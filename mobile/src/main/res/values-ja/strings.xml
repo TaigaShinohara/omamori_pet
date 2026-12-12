@@ -210,8 +210,6 @@
     <string name="ob_p12_inhale">ゆっくり吸って…</string>
     <string name="ob_p12_hold">そっと止めて…</string>
     <string name="ob_p12_exhale">細く長く吐き出しましょう…</string>
-    <string name="ob_p12_haptics_on">振動ガイド：オン</string>
-    <string name="ob_p12_haptics_off">振動ガイド：オフ</string>
 
     <string name="ob_p13_title">ひと息つけました。</string>
     <string name="ob_p13_body">1分間の本番でも、同じようにゆったり整えられます。</string>
@@ -269,7 +267,6 @@
     <string name="feeling_detail_remove">削除</string>
     <string name="feeling_health_settings_title">気持ち記録の健康データ</string>
     <string name="feeling_health_settings_summary">睡眠・歩数・心拍</string>
-    <string name="feeling_health_permissions_count">3項目中%1$d項目を許可済み</string>
     <string name="feeling_health_grant">読み取りを許可</string>
     <string name="feeling_period_settings_title">生理周期の記録</string>
     <string name="feeling_period_settings_summary">最終月経からの日数</string>
