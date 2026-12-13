@@ -64,6 +64,8 @@ android {
                     it.systemProperty("robolectric.dependency.repo.url", "http://127.0.0.1:18080/central")
                     it.systemProperty("robolectric.dependency.repo.id", "local-mirror")
                 }
+                // golden の日時表示が実行環境の時刻帯で変わらないようにする
+                it.systemProperty("user.timezone", "Asia/Tokyo")
                 it.maxHeapSize = "1g"
             }
         }
