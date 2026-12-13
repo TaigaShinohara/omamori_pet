@@ -52,8 +52,6 @@
     <string name="ai_verifying">Trying…</string>
 
     <string name="hc_title">Resting HR Sync</string>
-    <string name="hc_ready">Connected (%1$d bpm)</string>
-    <string name="hc_connected_badge">Connected</string>
     <string name="hc_missing_perm">Reads resting HR to tailor your baseline.</string>
     <string name="hc_denied_recovery">Permission off. Breathing still works.</string>
     <string name="hc_update_required">Health Connect update needed.</string>
@@ -94,6 +92,18 @@
     <string name="settings_threshold_relaxed">Relaxed</string>
     <string name="settings_quiet_hours">Quiet hours (23:00–07:00)</string>
     <string name="settings_haptics_toggle">Breathing vibration</string>
+    <string name="settings_breathing_section">Breathing</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_threshold_note">A little earlier on lower-reserve days, with at most 3 alerts a day.</string>
+    <string name="settings_threshold_detail_show">When it alerts earlier</string>
+    <string name="settings_threshold_detail_hide">Close</string>
+    <string name="settings_health_data_title">Read from Health Connect</string>
+    <string name="settings_health_data_purpose">Sleep, heart rate and more, for alerts and your notes.</string>
+    <string name="settings_health_data_none">Not allowed yet</string>
+    <string name="settings_health_data_partial">Partly allowed</string>
+    <string name="settings_health_data_all">Allowed</string>
+    <string name="settings_health_data_all_with_baseline">Allowed (resting base %1$d bpm)</string>
+    <string name="settings_demo_state_label">State shown on Now</string>
     <string name="settings_integrations_section">Health Data &amp; AI</string>
     <string name="settings_integrations_connected">Connected</string>
     <string name="settings_integrations_not_set">Not set</string>
@@ -264,9 +274,6 @@
     <string name="feeling_detail_remove_watch_data">Delete watch data</string>
     <string name="feeling_detail_remove_help">This removes the imported heart rate and movement from this phone.</string>
     <string name="feeling_detail_remove">Delete</string>
-    <string name="feeling_health_settings_title">Health data for feelings</string>
-    <string name="feeling_health_settings_summary">Sleep, steps &amp; heart rate</string>
-    <string name="feeling_health_grant">Allow access</string>
     <string name="feeling_period_settings_title">Menstrual records</string>
     <string name="feeling_period_settings_summary">Days since last period</string>
     <string name="feeling_health_detail_title">Data around this record</string>
@@ -297,15 +304,12 @@
     <string name="reserve_reason_resting">Resting heart rate is %1$d bpm above usual</string>
     <string name="reserve_reason_feeling">You noted a harder feeling today</string>
     <string name="reserve_note">Health and daily life change this too. It is not a diagnosis.</string>
-    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate, HRV or your feelings suggest less reserve, this is 3–5 bpm lower. It is not lowered by body readings when your body may be changing. Up to 3 alerts a day.</string>
+    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate, HRV or your feelings suggest less reserve, this is 3–5 bpm lower. It is not lowered by body readings when your body may be changing.</string>
     <string name="reserve_body_title">Your body may be changing today</string>
     <string name="reserve_alerts_unchanged">Watch alerts stay at your usual level.</string>
     <string name="reserve_reason_skin">Night skin temperature is %1$.1f°C above usual</string>
     <string name="reserve_reason_breathing">Night breathing rate is %1$.1f per minute above usual</string>
     <string name="reserve_reason_hrv">Heart rate variability is %1$d%% below usual</string>
-    <string name="reserve_health_settings_title">Health data for today\'s reserve</string>
-    <string name="reserve_health_settings_summary">Sleep, HRV, breathing rate, skin temperature</string>
-    <string name="reserve_health_settings_summary_no_skin">Sleep, HRV, breathing rate</string>
     <string name="review_title">Checked against your notes</string>
     <string name="review_summary">Compares only days with a feeling note.</string>
     <string name="review_line">%1$s: %2$s</string>

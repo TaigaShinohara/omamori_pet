@@ -152,7 +152,26 @@ data class MobileUiState(
     val shouldOpenReserveSettings: Boolean
         get() = reservePermissionAttempted ||
             (reservePermissionsTotal > 0 && reservePermissionsGranted >= reservePermissionsTotal)
+
+    /** 健康データ（安静時心拍・気持ちの記録・今日の余裕）の読み取りの許可状況。月経記録は含めない。 */
+    val healthDataAccess: HealthDataAccess
+        get() = when {
+            hasHealthConnectPermission && feelingHealthPermissionsGranted >= 3 &&
+                reservePermissionsTotal > 0 && reservePermissionsGranted >= reservePermissionsTotal ->
+                HealthDataAccess.ALL
+            hasHealthConnectPermission || feelingHealthPermissionsGranted > 0 || reservePermissionsGranted > 0 ->
+                HealthDataAccess.PARTIAL
+            else -> HealthDataAccess.NONE
+        }
+
+    /** 足りない許可がどれも一度尋ねたもの（または全部そろっている）なら、Health Connect の設定から変えてもらう。 */
+    val shouldOpenHealthDataSettings: Boolean
+        get() = (hasHealthConnectPermission || hcPermissionAttempted) &&
+            shouldOpenFeelingHealthSettings &&
+            shouldOpenReserveSettings
 }
+
+enum class HealthDataAccess { NONE, PARTIAL, ALL }
 
 internal data class HealthConnectPermissionAttempts(
     val restingHeartRate: Boolean = false,

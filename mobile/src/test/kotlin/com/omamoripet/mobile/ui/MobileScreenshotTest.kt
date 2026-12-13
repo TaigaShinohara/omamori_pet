@@ -170,10 +170,8 @@ class MobileScreenshotTest {
         SettingsMobileScreen(
             uiState = uiState,
             onUpdatePreferences = {},
-            onRequestHealthConnect = {},
-            onRequestFeelingHealth = {},
+            onRequestHealthData = {},
             onRequestFeelingPeriod = {},
-            onRequestReserveHealth = {},
             onOpenHealthConnectSettings = {},
             onUpdateHealthConnect = {},
             onPrepareGeminiNano = {},
@@ -293,35 +291,44 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    @Test
-    fun settings_healthData() {
-        // 答え合わせ（31日分）が出るのは、許可して読み取れている端末だけ
-        composeRule.setContent {
-            AppSurface {
-                Settings(
-                    MobileUiState(
-                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
-                        hasHealthConnectPermission = true,
-                        hcPermissionAttempted = true,
-                        healthConnectRestingBpm = 62,
-                        feelingHealthPermissionsGranted = 1,
-                        reservePermissionsGranted = 4,
-                        reservePermissionsTotal = 4,
-                        reservePermissionAttempted = true,
-                        reserveSkinTemperatureSupported = true,
-                        signalReviews = listOf(
-                            SignalReview(ReserveSignal.SLEEP, SignalVerdict.MATCHES, 31),
-                            SignalReview(ReserveSignal.RESTING, SignalVerdict.NOT_MATCHING, 31),
-                            SignalReview(ReserveSignal.HRV, SignalVerdict.NOT_ENOUGH, 6)
-                        )
-                    )
-                )
-            }
-        }
-        composeRule.onNodeWithText("Health Data & AI").performClick()
-        composeRule.onNodeWithText("Checked against your notes").performScrollTo()
+    /** 一部だけ許可した端末。答え合わせ（31日分）が出るのは、許可して読み取れている端末だけ。 */
+    private fun partlyAllowedHealthData() = MobileUiState(
+        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+        hasHealthConnectPermission = true,
+        hcPermissionAttempted = true,
+        healthConnectRestingBpm = 62,
+        feelingHealthPermissionsGranted = 1,
+        reservePermissionsGranted = 4,
+        reservePermissionsTotal = 4,
+        reservePermissionAttempted = true,
+        reserveSkinTemperatureSupported = true,
+        signalReviews = listOf(
+            SignalReview(ReserveSignal.SLEEP, SignalVerdict.MATCHES, 31),
+            SignalReview(ReserveSignal.RESTING, SignalVerdict.NOT_MATCHING, 31),
+            SignalReview(ReserveSignal.HRV, SignalVerdict.NOT_ENOUGH, 6)
+        )
+    )
+
+    /** 設定の折りたたみを開いて撮る。[scrollTo] は開いた中身のうち画面に入れたい文言。 */
+    private fun captureSettingsOpened(uiState: MobileUiState, section: String, scrollTo: String? = null) {
+        composeRule.setContent { AppSurface { Settings(uiState) } }
+        composeRule.onNodeWithText(section).performClick()
+        if (scrollTo != null) composeRule.onNodeWithText(scrollTo).performScrollTo()
         composeRule.onRoot().captureRoboImage()
     }
+
+    @Test
+    fun settings_healthData() = captureSettingsOpened(
+        partlyAllowedHealthData(), "Health Data & AI", scrollTo = "Checked against your notes"
+    )
+
+    @Test
+    @Config(qualifiers = "+ja-night-h1200dp")
+    fun settings_ja_dark_healthData() = captureSettingsOpened(partlyAllowedHealthData(), "健康データ・AI連携")
+
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun settings_ja_demo() = captureSettingsOpened(MobileUiState(), "使い方・体験デモ")
 
     @Test
     fun onboarding_entry() {
