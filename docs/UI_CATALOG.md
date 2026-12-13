@@ -1,7 +1,7 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）。`master` は `d399581` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）。`master` は `63da64e` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.10` に準拠
 
@@ -13,7 +13,8 @@
 | --- | --- | --- | --- |
 | OmamoriPetAvatar | 4状態の感情・呼吸リズムを伝えるお守りシンボル | `mobile/.../OmamoriPetMobileCanvas.kt` (`OmamoriPetMobileAvatar`) / `wear/.../OmamoriPetWearCanvas.kt` (`OmamoriPetWearAvatar`) | 使用中（双子正本） |
 | HeroStatusCard | 今画面の主役（状態・心拍・1分深呼吸への導入） | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
-| BiometricSummaryPanel | Wear ホームの非インタラクティブ心拍・静止状態表示 | `wear/.../WatchScreens.kt` | 使用中 |
+| WatchPetHeader | Wear ホームの主役（ペット・気持ちの名前・状態の見出し） | `wear/.../WatchScreens.kt` (`WatchPetHeader`) | 使用中 |
+| BiometricSummaryPanel | Wear ホームの非インタラクティブ心拍・静止状態表示 | `wear/.../WatchScreens.kt` (`BiometricSummaryPanel`) | 使用中 |
 | AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | HealthConnectRecoveryCard | Health Connect 権限未許可時の復旧導線 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | WellnessNoticeCard | 医療非該当・自己観察目的の注記カード | `mobile/.../ui/screens/MobileScreenCommon.kt` | 使用中（プライバシー画面のみ） |
@@ -59,7 +60,7 @@
   - 外周オーラと心拍高めの輪は体が動いても中心に留まり、体と目だけが移動・傾き・伸縮する。Wear は電池のため保持時間を `WEAR_DWELL_SCALE` 倍に伸ばす。
 - 狙い：数値を読む前に「今の自分は大丈夫か／息を整えるときか」を柔らかい表情と色で一瞬で感じてもらう。
 - アート方針との対応：「世界の言葉」「形の言語（ミニマル球体＋丸四角目）」「動きの性格」に準拠。
-- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`）。
+- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`（同 `48dp`））。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
@@ -91,16 +92,27 @@
 - 実装の場所：`mobile/.../ui/screens/FeelingRecordUi.kt` (`FeelingQuickRecordRow`)
 - 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。
 
+### WatchPetHeader
+- 役割：Wear ホームの主役。ペット、状態の見出し（「おだやか」「心拍が高め」「待機中」など）を縦に並べ、スマホで気持ちを記録した直後の 3 分だけ、ペットの下に気持ちの名前を添える。
+- 使う場面：`HomeWatchScreen` の先頭。
+- 使わない場面：呼吸・完了・設定の画面。
+- 状態：状態の見出し（デモ中は「(デモ中)」を添える）／気持ちあり（見出しは残し、名前は見出しより小さく `onSurfaceVariant`。ペットは目だけが気持ちに従い、体の色は心拍のまま）。TalkBack は気持ちの名前を追加の読み上げで知らせる。
+- 狙い：スマホの「いま」と同じく、実測の状態と自己申告の気持ちを別のものとして同時に読めるようにする。
+- アート方針との対応：§3「気持ちを記録したときの表情」。見出しが主役で、気持ちの名前は従属させる。
+- バリエーション：なし。
+- 実装の場所：`wear/.../ui/WatchScreens.kt` (`WatchPetHeader`)
+- 登録日と経緯：2026-12-14 の監査で、Wear だけ気持ちの名前が状態の見出しに置き換わっていたため、スマホと同じ形にして登録。
+
 ### BiometricSummaryPanel
 - 役割：Wear OS ホーム画面で現在の心拍・動作判定・平常時目安を誤タップなしで読ませる。
 - 使う場面：`HomeWatchScreen` の `TransformingLazyColumn` 内。
-- 使わない場面：タップ操作が必要な設定やボタン。
-- 状態：平常・静止上昇（`primary`）／未計測（`-- bpm`）。
+- 使わない場面：タップ操作が必要な設定やボタン。心拍が届くのを待つ間（見出しの「待機中」が伝えるので枠ごと出さない）。
+- 状態：実測あり（数値は `onSurface`、ハートは `onSurfaceVariant`）／未装着（「未装着」の 1 行）。状態の色は数値に使わず、ペットの体と見出しが伝える（スマホの主役カードと同じ）。
 - 狙い：誤って押して呼吸画面に飛ばさず、実測根拠だけを静かに伝える。
 - アート方針との対応：Wear M3 `SurfaceTransformation` + `transformedHeight` 準拠、`ic_favorite_rounded` と `tnum` 統一。
 - バリエーション：なし（1パターン固定）。
 - 実装の場所：`wear/.../ui/WatchScreens.kt` (`HomeWatchScreen` 内 `biometric_panel`)
-- 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。
+- 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。2026-12-14 の監査対応で、心拍待ちの「計測を待っています」を外し、数値の色をミント（`primary`）から `onSurface` にした。
 
 ### AiReflectionCard
 - 役割：今日の記録からの気づきか、そばにいると伝える 1 文を届ける。状態・心拍の数値・深呼吸への導入は `HeroStatusCard` の役割なので繰り返さない（深呼吸中だけは、いまの呼吸のこつを添える）。端末AIの文が数値・心拍・深呼吸の提案（おだやかのときは状態名も）を含むときは、定型文に差し替える（`repeatsHeroCard`）。
@@ -251,7 +263,7 @@
 - アート方針との対応：`secondary`（青磁）と `outline`（背景との比 3:1 以上。塗りは 5.9:1 以上、輪郭はスマホ 4.0:1・Wear 3.0:1）。色だけに頼らず形でも区別する。TalkBack には「5セット中 n セット目」を読み、指示文の読み上げも「吸う」の始まりで何回目かを添える。
 - バリエーション：Mobile と Wear で同じ形（点の間隔だけ 8dp／6dp）。
 - 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`)、`wear/.../ui/WatchScreens.kt` (`WearBreathCycleDots`)
-- 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、「おわる」まで 1 画面に収める。
+- 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、呼吸中の「おわる」と完了の「完了」まで 1 画面に収める。
 
 ### OmamoriTopAndNavChrome
 - 役割：モバイルの現在地表示と 3 つのトップレベル画面（いま・きろく・設定）間の移動を担う。
@@ -345,6 +357,7 @@
 | `FeelingRecordDialog`（気持ち記録の 3 択ダイアログ） | 2026-12-11 | 依頼 4（メンタルの参考）の中核行為が文字だけのテキストボタンの奥に隠れ、記録のたびに 2 段階の操作だったため | `FeelingQuickRecordRow`（主役カード内の 1 タップ列） |
 | 「きろく」の「きょうの深呼吸 · N 回」サマリーカード | 2026-12-11 | 今日の回数だけでは「最近の自分」が読めず、依頼 4（メンタルの参考）を満たす俯瞰が無かったため | `WeekGlanceCard`（この 7 日。きょうの回数は括弧で残す） |
 | 呼吸画面のフェーズ進捗バーと残り秒数（Mobile・Wear）、Wear の `N/5回目` 表記 | 2026-12-14 | ペットの大きさ・点と同じ意味の進捗を何重にも出していて、主役から視線が離れていたため | ペットの呼吸と `BreathingCycleDots`（残り秒数は動きを減らす設定のときだけ） |
+| Wear ホームの「計測を待っています」の枠 | 2026-12-14 | すぐ上の見出し「待機中」と同じ意味で、深呼吸のボタンを下へ押し出していたため | 見出し「待機中」（未装着のときだけ「未装着」の枠を出す） |
 | 記録詳細の月齢表示 | 2026-12-11 | 根拠の薄い相関を誘い、「参考にする」判断材料として弱いため | なし（気圧は折りたたみ内に残す） |
 | Mobile 設定の表情プレビュー静止画（`pet_calm` / `pet_strain_*` の `Image`） | 2026-12-11 | 動くペットの魅力を伝えられず、ホームと別の見た目になっていたため | `OmamoriPetMobileAvatar` を 4 状態で並べる動くプレビュー（静止画は Wear プレビュー・Tile・オンボーディングで継続使用） |
 | 設定の Health Connect「許可」ボタン 4 つと「n/3」「n/4」の表示 | 2026-12-14 | 何を許すボタンなのか分かりにくく、数の記号が意味を伝えなかったため | `HealthDataItem`（状況は文）と生理周期の行 |
@@ -356,4 +369,5 @@
 - 専用の `WatchFaceHeartRateComplicationService` が数値を短いテキスト、状況をタイトルとして渡す。既存の心拍サービスは従来の文字盤向けに保持し、計測更新時は両方を更新する。新スロット3で旧スロット2の割当と分ける。
 - 時計本体の `BATTERY_PERCENT` に連動する84度の短い弧を外周の内側に置く。0%は空、100%は全長。通常時の電池アイコンと残量は心拍枠より下へ寄せる。アンビエントでは背景を黒にし、外周リング・心拍枠の塗り面・弧を隠して文字とアイコンを減光する。電池アイコンと残量だけは上へ寄せ、OSの下部ステータス表示の領域を空ける。
 - 実装の場所：`watchface/src/main/res/raw/watchface.xml`、`wear/.../complication/OmamoriComplications.kt`、`WatchFaceHeartRateDisplay.kt`。
+- 色の出どころ：Wear の画面とタイルは `wear/.../ui/OmamoriWearTheme.kt` を読む。文字盤（Watch Face Format）はテーマを参照できないため、同じ値を `watchface.xml` に手で写している。テーマの色を変えるときは `watchface.xml` も直す。
 - 決定日：2026-11-22。本人が比較案2（下部の弧ゲージ）と電池表示の下寄せを採用した最終モックアップに基づく。
