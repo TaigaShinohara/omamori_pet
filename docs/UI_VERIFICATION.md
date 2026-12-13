@@ -50,7 +50,8 @@ VM 全体のビルドロック（`with-build-lock.sh`）の下で動く。
   （例：心拍が届いている「おだやか」は、静止確認・装着・同期時刻もそろえる）。
   ひとことカードの定型文は `TemplateCalmAdvisorEngine` から作る。
 - **再現性**：時刻帯は `Asia/Tokyo`。Wear の時刻表示は時計を固定する。
-  呼吸画面は時計を途中で止め、動きを減らす設定で撮る。
+  呼吸画面は時計を途中で止めて撮る。通常の動き（`*_motion`）は描画の時計（`mainClock`）も手で進め、
+  動きを減らす設定は残り秒数が出る状態を撮る。
 - **監査の条件の代表**：標準の golden に次だけを足してある。件数は増やしすぎない。
   - 日本語・ダーク（Mobile）：`qualifiers = "+ja-night"`
   - 日本語・狭い幅＋文字 1.3 倍（Mobile）：`qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f`
@@ -69,12 +70,13 @@ mobile（`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`）：
   - きろく：空、この 7 日。
   - 初回案内：入口、質問、価値、手順 1・3。
   - 監査の条件：ホーム・呼吸・きろく・設定の日本語ダークと、狭い幅＋文字 1.3 倍。
+  - 呼吸の通常の動き：日本語のライトとダーク。読み上げの文と、秒数の有無も確かめる。
 - `MobileNavigationTest`（Robolectric）：初回案内の「次へ」で質問に進む、
   ホームの「1-min Breath」で呼び出しが起きる。
 
 wear（`wear/src/test/kotlin/com/omamoripet/wear/ui/`）：
 - `WearScreenshotTest`：起動直後のホーム（英語、227dp）と、日本語の丸画面のホーム・呼吸
-  （227dp と 192dp ＋文字 1.3 倍）。
+  （227dp と 192dp ＋文字 1.3 倍。呼吸は通常の動きと動きを減らす設定の両方）。
 
 まだ golden にない状態：ひとことカードが空のとき、設定の各折りたたみの中身すべて、
 呼吸の完了画面。これらを直すときは、ケースを足してから確認する。
