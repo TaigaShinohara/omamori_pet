@@ -1,73 +1,105 @@
-# Pre-delivery UI verification (no emulator)
+# 納品前の画面確認（エミュレーターなし）
 
-Standard adopted 2026-11-23 (user decision, all projects): main screens are
-verified on the JVM before delivery — screenshot tests (Roborazzi) plus
-Robolectric transition/logic tests — to catch layout collapse, clipping and
-broken transitions without a device. Bodily-sensation checks stay in the
-device queue.
+2026-11-23 に採用した全プロジェクト共通の基準：主な画面は、渡す前に JVM 上で確認する。
+スクリーンショットテスト（Roborazzi）と Robolectric の遷移・ロジックテストで、
+実機なしでもレイアウト崩れ、切れ、遷移の壊れを見つける。
+体の感覚で確かめる項目は、実機確認の待ち列に残す。
 
-Tiered runs (user decision 2026-11-24): during iteration, run logic/unit
-tests plus screenshot tests ONLY for the screens changed in that iteration;
-run the FULL screenshot suite once, at the final pre-delivery check.
+段階的な実行（2026-11-24 の決定）：作業の途中は、ロジック・単体テストと、
+その回で変えた画面のスクリーンショットテストだけを実行する。
+全画面の撮影は、納品前の最後に 1 回だけ行う。
 
-Re-applied on master 2026-12-07 (v1.1.0): the suite was ported from the old
-feature branch to master (PR #20–#23 era code) and the goldens re-recorded,
-because the screens changed (feeling records, new settings entries).
+2026-12-07（v1.1.0）に旧ブランチから `master` へ移し、golden を撮り直した。
+2026-12-13 の監査で、golden にページ背景がなく、実機と違う見え方で、
+データも実際には起こらない組み合わせだったため、撮影条件を直した。
 
-## How to run (this build VM)
+## 実行方法
 
-```sh
-./run-tests.sh           # verify all modules against the goldens
-./run-tests.sh record    # (re)record the goldens
-./run-tests.sh mobile    # one module only (or: wear)
+この Mac（Gradle プラグインを使う）：
+
+```bash
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
+./gradlew --no-daemon :mobile:verifyRoborazziDebug :wear:verifyRoborazziDebug   # golden と照合
+./gradlew --no-daemon :mobile:recordRoborazziDebug :wear:recordRoborazziDebug   # golden を撮り直す
 ```
 
-`run-tests.sh` is the supported path here: Gradle compiles, then JUnitCore
-runs the suite in a single modest JVM. The Gradle daemon + test worker
-combination was repeatedly OOM-killed on this VM, and the Roborazzi Gradle
-plugin (1.79) resolves goldens under `build/outputs/roborazzi`, while this
-project keeps goldens in `src/test/screenshots` — `run-tests.sh` passes
-`-Droborazzi.output.dir` accordingly. Everything runs under the VM-wide
-build lock (`with-build-lock.sh`, via `build.sh` / self-wrap).
+golden の置き場は、各モジュールの `build.gradle.kts` の `roborazzi { outputDir }` で
+`src/test/screenshots` にしてある。`ANDROID_HOME` は `local.properties` がない
+作業ツリー（git worktree など）では別に指定する。
 
-## Coverage
+ビルド用 VM（メモリが少なく、Gradle の daemon と test worker が落ちる環境）：
 
-mobile (`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`):
-- `MobileScreenshotTest` (Roborazzi, SDK 35, 411x891dp):
-  home first screen (phone-only default), home calm + watch connected,
-  onboarding entry (page 1), history (empty), settings (default),
-  home on a low-reserve day and on a body-change day (reasons opened).
-  Onboarding pages rendered on their own (motion off, final state):
-  a question page (question and options only), the 1-week value page,
-  step 1 (pet highlighted) and step 3 (feelings row highlighted).
-  Goldens: `mobile/src/test/screenshots/` (5 of them visually inspected
-  2026-11-23 — all render fully, no collapse; the 4 onboarding page
-  goldens visually inspected 2026-12-13).
-- `MobileNavigationTest` (Robolectric): onboarding Next advances to the
-  first question; home "1-min Breath" button fires its callback.
+```sh
+./run-tests.sh           # 全モジュールを golden と照合
+./run-tests.sh record    # golden を撮り直す
+./run-tests.sh mobile    # 片方だけ（または wear）
+```
 
-wear (`wear/src/test/kotlin/com/omamoripet/wear/ui/`):
-- `WearScreenshotTest`: watch home at 227x227dp. Golden in
-  `wear/src/test/screenshots/`. Note: under Robolectric the wear theme
-  renders light, so status/button text looks pale; on real Wear OS (dark)
-  it is the app's dark theme. Layout itself is verified.
+`run-tests.sh` は Gradle でコンパイルし、JUnitCore を小さな JVM 1 つで動かす。
+`-Droborazzi.output.dir` と `user.timezone=Asia/Tokyo` も渡し、
+VM 全体のビルドロック（`with-build-lock.sh`）の下で動く。
 
-## Environment notes
+## 撮影の条件
 
-- Robolectric is pinned to 4.14.1: 4.18.1's SDK-35 android-all
-  (`14663667-2-i7`) aborted in native graphics ("Unable to find static
-  field mNativePtr") on this VM. 4.14.1 + Roborazzi 1.79.0 works.
-- Robolectric's android-all jar is pre-fetched to
-  `.local/robolectric-deps/` and resolved offline
-  (`robolectric.offline=true`); without that directory the build falls
-  back to the local mirror repo (see `mobile/build.gradle.kts` /
-  `wear/build.gradle.kts` testOptions).
-- Roborazzi rule capture type is `None` + explicit
-  `onRoot().captureRoboImage()`: the rule-driven LastImage/AllImage modes
-  fail with "captureRoot is required" in this setup (same finding as the
-  sibling projects).
-- Wear unit tests need the unit-test manifest/config generated once by a
-  Gradle test run (`./build.sh :wear:testDebugUnitTest`); afterwards
-  `run-tests.sh` works standalone.
+- **ページ背景**：実アプリと同じ構成にしてから撮る。
+  - Mobile：`MobileScreenshotTest` の `AppSurface`（`OmamoriM3Theme` ＋ `background` の `Surface`。
+    `MainActivity` の `Scaffold` と同じ）。上部バーと下のナビゲーションは golden に含まれない。
+  - Wear：`MainActivity` と同じ `AppScaffold` ＋ `SwipeDismissableNavHost`。常時ダークの背景になる。
+    画面は丸形に切り抜く。
+- **実際に起こり得るデータ**：テストの状態は、アプリで同時に起こる値の組み合わせにする
+  （例：心拍が届いている「おだやか」は、静止確認・装着・同期時刻もそろえる）。
+  ひとことカードの定型文は `TemplateCalmAdvisorEngine` から作る。
+- **再現性**：時刻帯は `Asia/Tokyo`。Wear の時刻表示は時計を固定する。
+  呼吸画面は時計を途中で止め、動きを減らす設定で撮る。
+- **監査の条件の代表**：標準の golden に次だけを足してある。件数は増やしすぎない。
+  - 日本語・ダーク（Mobile）：`qualifiers = "+ja-night"`
+  - 日本語・狭い幅＋文字 1.3 倍（Mobile）：`qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f`
+  - 日本語の丸画面（Wear）：227dp と、192dp ＋文字 1.3 倍
 
-Result on 2026-11-23: mobile OK (11 tests), wear OK (1 test), verify mode.
+画面を足すときは、Mobile は `AppSurface`、Wear は `WearScreenshotTest` の `capture` を使う。
+撮った画像は、必ず開いて目で確かめる。
+
+## 確認している範囲
+
+mobile（`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`）：
+- `MobileScreenshotTest`（Roborazzi、SDK 35、411x891dp）
+  - ホーム：時計なしの最初の画面、時計連携の「おだやか」、長いひとことと Health Connect の案内、
+    余裕が少ない日と体の変化の日（理由を開いた状態）。
+  - 設定：既定、健康データと答え合わせ。
+  - きろく：空、この 7 日。
+  - 初回案内：入口、質問、価値、手順 1・3。
+  - 監査の条件：ホーム・呼吸・きろく・設定の日本語ダークと、狭い幅＋文字 1.3 倍。
+- `MobileNavigationTest`（Robolectric）：初回案内の「次へ」で質問に進む、
+  ホームの「1-min Breath」で呼び出しが起きる。
+
+wear（`wear/src/test/kotlin/com/omamoripet/wear/ui/`）：
+- `WearScreenshotTest`：起動直後のホーム（英語、227dp）と、日本語の丸画面のホーム・呼吸
+  （227dp と 192dp ＋文字 1.3 倍）。
+
+まだ golden にない状態：ひとことカードが空のとき、設定の各折りたたみの中身すべて、
+呼吸の完了画面。これらを直すときは、ケースを足してから確認する。
+
+## UI カタログの照合
+
+パーツを追加・削除・改名したら、`docs/UI_CATALOG.md` も同じ変更で直し、次を実行する。
+
+```bash
+./scripts/check_ui_catalog.sh
+```
+
+「パーツ一覧」の表と「実装の場所：」の行に書いたファイルと識別子が、コードに実在するかを調べる。
+「### パーツ名」の節の有無と、パーツ名か識別子で実装にたどれるかも確認する。
+説明の文章の正しさは確かめないので、実装と読み合わせる。
+
+## 環境についての注記
+
+- Robolectric は 4.14.1 に固定する：4.18.1 の SDK 35 用 android-all（`14663667-2-i7`）は、
+  ビルド用 VM でネイティブ描画が止まった（"Unable to find static field mNativePtr"）。
+  4.14.1 ＋ Roborazzi 1.79.0 は動く。
+- Robolectric の android-all は、`.local/robolectric-deps/` があれば先に取得したものを
+  オフラインで使う（`robolectric.offline=true`）。ない場合は、`OMAMORI_MIRROR` があれば
+  ローカルのミラー、なければ通常の取得先を使う（各 `build.gradle.kts` の testOptions）。
+- Roborazzi のルールは `None` にして、`onRoot().captureRoboImage()` を明示的に呼ぶ。
+  ルール任せの LastImage / AllImage は、この構成では "captureRoot is required" で失敗する。
+- Wear の単体テストは、一度 Gradle のテスト実行でマニフェストと設定を生成する必要がある
+  （`./build.sh :wear:testDebugUnitTest`）。その後は `run-tests.sh` だけで動く。
