@@ -1,5 +1,13 @@
 package com.omamoripet.wear.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -35,8 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -546,7 +552,7 @@ fun BreathingWatchScreen(
         onDispose { view.keepScreenOn = false }
     }
 
-    // 1フェーズ単位で Animatable を駆動し、Canvas と ProgressBar にはラムダ渡しで Recomposition を 1秒1回に抑制
+    // 1フェーズ単位で Animatable を駆動し、Canvas にはラムダ渡しで Recomposition を 1秒1回に抑制
     val phaseProgressAnim = remember { Animatable(0f) }
     val latestPhase by rememberUpdatedState(breathingState.phase)
 
@@ -596,18 +602,14 @@ fun BreathingWatchScreen(
             }
         }
     }
-    val linearProgressProvider = remember {
-        { phaseProgressAnim.value.coerceIn(0f, 1f) }
-    }
-
     ScreenScaffold(timeText = {}) { contentPadding ->
-        Box(
+        BoxWithConstraints(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxSize()
         ) {
+            // 小さい画面では、呼吸中のペットと間隔を詰めて「おわる」まで 1 画面に収める
+            val smallScreen = maxHeight < 225.dp
+            val screenHeight = maxHeight
             AnimatedContent(
                 targetState = breathingState.phase == BreathPhase.COMPLETED,
                 transitionSpec = {
@@ -624,7 +626,17 @@ fun BreathingWatchScreen(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = screenHeight)
+                        // 呼吸中は操作が下端の 1 つだけなので、丸画面の上下まで使う
+                        .then(
+                            if (isCompleted) {
+                                Modifier.padding(contentPadding).padding(vertical = 8.dp)
+                            } else {
+                                Modifier.padding(vertical = if (smallScreen) 4.dp else 8.dp)
+                            }
+                        )
+                        .padding(horizontal = 16.dp)
                 ) {
                     if (isCompleted) {
                         OmamoriPetWearAvatar(
@@ -675,41 +687,61 @@ fun BreathingWatchScreen(
                             contentDescriptionText = null,
                             breathProgressProvider = breathFractionProvider,
                             interactive = false,
-                            size = 70.dp
+                            size = if (smallScreen) 52.dp else 70.dp
                         )
-                        Spacer(Modifier.height(6.dp))
-                        AnimatedContent(
-                            targetState = cueText,
-                            transitionSpec = {
-                                if (animationsEnabled) {
-                                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                                } else {
-                                    EnterTransition.None togetherWith ExitTransition.None
-                                }
-                            },
-                            label = "watchBreathCue"
-                        ) { label ->
+                        Spacer(Modifier.height(if (smallScreen) 2.dp else 6.dp))
+                        val cycleSummary = stringResource(
+                            R.string.breathing_cycle_progress,
+                            breathingState.cycleIndex,
+                            breathingState.totalCycles
+                        )
+                        // 読み上げは「吸う」の始まりで何回目かも一緒に伝える
+                        val announcement = if (breathingState.phase == BreathPhase.INHALE) {
+                            stringResource(R.string.breathing_announce, cueText, cycleSummary)
+                        } else {
+                            cueText
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.clearAndSetSemantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = announcement
+                            }
+                        ) {
+                            AnimatedContent(
+                                targetState = cueText,
+                                transitionSpec = {
+                                    if (animationsEnabled) {
+                                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                                    } else {
+                                        EnterTransition.None togetherWith ExitTransition.None
+                                    }
+                                },
+                                label = "watchBreathCue"
+                            ) { label ->
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        // 進み具合はペットの呼吸が主。動きを減らす設定ではペットが伸縮しないので、代わりに残り秒数を出す
+                        if (!animationsEnabled) {
                             Text(
-                                text = label,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                text = stringResource(R.string.breathing_seconds_left, breathingState.remainingSecondsInPhase),
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Text(
-                            text = "${stringResource(R.string.breathing_seconds_left, breathingState.remainingSecondsInPhase)} · ${stringResource(R.string.breathing_cycle_label, breathingState.cycleIndex, breathingState.totalCycles)}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Spacer(Modifier.height(if (smallScreen) 4.dp else 8.dp))
+                        WearBreathCycleDots(
+                            cycle = breathingState.cycleIndex,
+                            totalCycles = breathingState.totalCycles,
+                            description = cycleSummary
                         )
-                        Spacer(Modifier.height(6.dp))
-                        WearBreathProgressBar(
-                            progressProvider = linearProgressProvider,
-                            modifier = Modifier
-                                .fillMaxWidth(0.65f)
-                                .height(4.dp)
-                        )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (smallScreen) 4.dp else 10.dp))
                         OutlinedButton(
                             onClick = onStop,
                             colors = ButtonDefaults.outlinedButtonColors(
@@ -724,29 +756,25 @@ fun BreathingWatchScreen(
     }
 }
 
+/** 何回目かを示す点（スマホと同じ形）。済は塗り、今は横長、これからは輪郭だけ。 */
 @Composable
-private fun WearBreathProgressBar(
-    progressProvider: () -> Float,
-    modifier: Modifier = Modifier
-) {
-    // Wear M3 LinearProgressIndicator 内部の snapshotFlow + Animatable 再起動を避け、Draw フェーズのみで描画する
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val indicatorColor = MaterialTheme.colorScheme.primary
-    Canvas(modifier = modifier) {
-        val radius = size.height / 2f
-        val corner = CornerRadius(radius, radius)
-        drawRoundRect(
-            color = trackColor,
-            size = size,
-            cornerRadius = corner
-        )
-        val fraction = progressProvider().coerceIn(0f, 1f)
-        val fillWidth = size.width * fraction
-        if (fillWidth > 0f) {
-            drawRoundRect(
-                color = indicatorColor,
-                size = Size(width = fillWidth, height = size.height),
-                cornerRadius = corner
+private fun WearBreathCycleDots(cycle: Int, totalCycles: Int, description: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = description
+        }
+    ) {
+        for (index in 1..totalCycles) {
+            val shape = Modifier.size(width = if (index == cycle) 18.dp else 8.dp, height = 8.dp)
+            Box(
+                modifier = if (index <= cycle) {
+                    shape.clip(CircleShape).background(accent)
+                } else {
+                    shape.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                }
             )
         }
     }

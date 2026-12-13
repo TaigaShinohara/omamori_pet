@@ -4,7 +4,13 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
@@ -20,6 +26,7 @@ import com.omamoripet.wear.breathing.BreathPhase
 import com.omamoripet.wear.breathing.BreathingUiState
 import com.omamoripet.wear.data.WatchUiState
 import com.omamoripet.wear.data.evaluate
+import com.omamoripet.wear.R
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +68,9 @@ class WearScreenshotTest {
     }
 
     /** 実アプリと同じ構成。ページ背景は SwipeDismissableNavHost が塗る。 */
-    private fun capture(content: @Composable () -> Unit) {
+    private fun capture(advanceMs: Long? = null, content: @Composable () -> Unit) {
+        // 途中の時点を撮るときは、描画の時計を手で進める
+        if (advanceMs != null) composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             OmamoriWearTheme {
                 AppScaffold(timeText = {}) {
@@ -74,6 +83,7 @@ class WearScreenshotTest {
                 }
             }
         }
+        if (advanceMs != null) composeRule.mainClock.advanceTimeBy(advanceMs)
         composeRule.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true)
@@ -99,19 +109,58 @@ class WearScreenshotTest {
     /** 2回目の「吐く」の途中。動きを止めて、何度撮っても同じ画像にする。 */
     private fun captureBreathing() = capture {
         CompositionLocalProvider(LocalWearAnimationsEnabled provides false) {
-            BreathingWatchScreen(
-                breathingState = BreathingUiState(
-                    isRunning = true,
-                    phase = BreathPhase.EXHALE,
-                    phaseDurationMs = 6_000,
-                    remainingSecondsInPhase = 4,
-                    cycleIndex = 2
-                ),
-                visualState = calmOnWrist().petVisualState,
-                onStop = {},
-                onDoneBack = {}
-            )
+            Breathing(BreathPhase.EXHALE, phaseDurationMs = 6_000, remainingSeconds = 4, cycle = 2)
         }
+    }
+
+    /** 通常の動き。3回目の「吸う」4秒のうち、約2秒の時点。 */
+    private fun captureBreathingInMotion() = capture(advanceMs = 2_000L) {
+        Breathing(BreathPhase.INHALE, phaseDurationMs = 4_000, remainingSeconds = 2, cycle = 3)
+    }
+
+    @Composable
+    private fun Breathing(phase: BreathPhase, phaseDurationMs: Int, remainingSeconds: Int, cycle: Int) {
+        BreathingWatchScreen(
+            breathingState = BreathingUiState(
+                isRunning = true,
+                phase = phase,
+                phaseDurationMs = phaseDurationMs,
+                remainingSecondsInPhase = remainingSeconds,
+                cycleIndex = cycle
+            ),
+            visualState = calmOnWrist().petVisualState,
+            onStop = {},
+            onDoneBack = {}
+        )
+    }
+
+    private fun assertAnnounced(description: String) {
+        composeRule.onNodeWithContentDescription(description)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun assertSecondsShown(count: Int) {
+        composeRule.onAllNodesWithText("あと", substring = true).assertCountEquals(count)
+    }
+
+    /** 進み具合はペットと点だけ。秒数は出さず、読み上げは何回目かも知らせる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_motion() {
+        captureBreathingInMotion()
+        with(composeRule.activity) {
+            val cycle = getString(R.string.breathing_cycle_progress, 3, 5)
+            assertAnnounced(getString(R.string.breathing_announce, getString(R.string.breathing_inhale), cycle))
+            composeRule.onNodeWithContentDescription(cycle).assertExists()
+        }
+        assertSecondsShown(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun breathing_ja_motion_smallLargeText() {
+        captureBreathingInMotion()
+        assertSecondsShown(0)
     }
 
     /** 装着して静止中に心拍が届いた「おだやか」。判定は実際の評価器に任せる。 */
@@ -143,7 +192,12 @@ class WearScreenshotTest {
 
     @Test
     @Config(qualifiers = "+ja")
-    fun breathing_ja() = captureBreathing()
+    fun breathing_ja() {
+        captureBreathing()
+        // 動きを減らす設定では、ペットの伸縮の代わりに残り秒数が出る
+        assertAnnounced(composeRule.activity.getString(R.string.breathing_exhale))
+        assertSecondsShown(1)
+    }
 
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)

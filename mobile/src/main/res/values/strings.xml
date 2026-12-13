@@ -124,6 +124,7 @@
 
     <string name="avatar_tap_action">React gently</string>
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
+    <string name="breathing_announce">%1$s. %2$s</string>
 
     <string name="breathing_inhale">Inhale softly</string>
     <string name="breathing_hold">Hold gently</string>

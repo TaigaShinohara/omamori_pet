@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-13（監査の指摘：`DayReserveCard`・`SignalReviewItem` を追加し、`WellnessNoticeCard` の使用場所と主役カードの色を実装に合わせた）
-- 対象コミット：`3f5f9ae`（この更新ではアプリ本体のコードは変えていない）
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえた。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新）
+- 対象コミット：`0e6376c`（深呼吸の画面の変更まで。`master` は `4383ee5` を取り込み済み）
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.8` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.9` に準拠
 
 ---
 
@@ -22,7 +22,7 @@
 | HistoryTimelineRow | 呼吸・気づきイベントのタイムライン行（＋DemoTagBadge） | `mobile/.../ui/screens/HistoryMobileScreen.kt` | 使用中 |
 | SettingsSwitchRow | 即時反映される ON/OFF 設定行（行全体トグル対応） | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`） / `wear/.../WatchScreens.kt` (`SwitchButton`) | 使用中 |
 | SettingsThresholdSlider | 心拍上昇しきい値（+10〜+25 bpm）の段階調整 | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`） | 使用中 |
-| BreathingProgressDisplay | 4-2-6 呼吸フェーズ案内と残り時間・セット進捗 | `mobile/.../ui/screens/BreathingMobileScreen.kt` / `wear/.../WatchScreens.kt` (`BreathingWatchScreen`) | 使用中 |
+| BreathingCycleDots | 深呼吸が何回目かを示す 5 つの点 | `mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`) / `wear/.../WatchScreens.kt` (`WearBreathCycleDots`) | 使用中 |
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt`（`CenterAlignedTopAppBar`＋`NavigationBar` / `NavigationRail`） | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
@@ -57,7 +57,7 @@
   - 外周オーラと心拍高めの輪は体が動いても中心に留まり、体と目だけが移動・傾き・伸縮する。Wear は電池のため保持時間を `WEAR_DWELL_SCALE` 倍に伸ばす。
 - 狙い：数値を読む前に「今の自分は大丈夫か／息を整えるときか」を柔らかい表情と色で一瞬で感じてもらう。
 - アート方針との対応：「世界の言葉」「形の言語（ミニマル球体＋丸四角目）」「動きの性格」に準拠。
-- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `72dp` / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp` / 完了 `54dp`）。
+- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `72dp` / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`）。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
@@ -228,16 +228,16 @@
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`）
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 
-### BreathingProgressDisplay
-- 役割：4-2-6 呼吸の今どのフェーズか、あと何秒か、何セット目かを静かに伝える。
+### BreathingCycleDots
+- 役割：4-2-6 呼吸の 5 回のうち何回目かを静かに伝える。1 回の中の進みはペットの呼吸と指示文が伝え、この部品は持たない。
 - 使う場面：`BreathingMobileScreen`、`BreathingWatchScreen`。
-- 使わない場面：他画面。
-- 状態：吸う（4s）／止める（2s）／吐く（6s）／完了。
-- 狙い：Mobile では「残り秒数＋横バー＋5ドット」に情報を絞り、数字の重複ノイズをなくして呼吸に集中させる。
-- アート方針との対応：連続補間（Mobile `Animatable` / Wear `animateFloatAsState`）＋穏やかな `AnimatedContent`＋控えめな中断ボタン（Mobile `TextButton` / Wear 低強調 `OutlinedButton`）。
-- バリエーション：Mobile（ドットインジケータ付き）と Wear（省スペースな `N/5` 表記）。
-- 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt`（`LinearProgressIndicator`＋5 ドット）、`wear/.../ui/WatchScreens.kt` (`BreathingWatchScreen`)
-- 登録日と経緯：2026-11-17 3問テストにより Mobile 側の `cycle / total` 文字重複を削減して登録。
+- 使わない場面：他画面（オンボーディングの進捗は `OnboardingWindowDots`）。
+- 状態：済（塗り）／今（横長の塗り）／これから（輪郭だけ）。完了画面では出さない。
+- 狙い：あと何回で終わるかの見通しだけを渡し、視線をペットに残して「合わせるだけでいい」と感じてもらう（仮説）。
+- アート方針との対応：`primary` と `outline`（背景との比 3:1 以上）。色だけに頼らず形でも区別する。TalkBack には「5セット中 n セット目」を読み、指示文の読み上げも「吸う」の始まりで何回目かを添える。
+- バリエーション：Mobile と Wear で同じ形（点の間隔だけ 8dp／6dp）。
+- 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`)、`wear/.../ui/WatchScreens.kt` (`WearBreathCycleDots`)
+- 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、「おわる」まで 1 画面に収める。
 
 ### OmamoriTopAndNavChrome
 - 役割：モバイルの現在地表示と 3 つのトップレベル画面（いま・きろく・設定）間の移動を担う。
@@ -329,6 +329,7 @@
 | Wear 設定画面のテキスト流用ボタン（`"通知: オン"`, `"✓ $label"`） | 2026-11-17 | パーツの役割がテキストに依存しており、Wear M3 標準コントロールとの統一感を欠いていたため | Wear M3 `SwitchButton` / `RadioButton` へ置換 |
 | `FeelingRecordDialog`（気持ち記録の 3 択ダイアログ） | 2026-12-11 | 依頼 4（メンタルの参考）の中核行為が文字だけのテキストボタンの奥に隠れ、記録のたびに 2 段階の操作だったため | `FeelingQuickRecordRow`（主役カード内の 1 タップ列） |
 | 「きろく」の「きょうの深呼吸 · N 回」サマリーカード | 2026-12-11 | 今日の回数だけでは「最近の自分」が読めず、依頼 4（メンタルの参考）を満たす俯瞰が無かったため | `WeekGlanceCard`（この 7 日。きょうの回数は括弧で残す） |
+| 呼吸画面のフェーズ進捗バーと残り秒数（Mobile・Wear）、Wear の `N/5回目` 表記 | 2026-12-14 | ペットの大きさ・点と同じ意味の進捗を何重にも出していて、主役から視線が離れていたため | ペットの呼吸と `BreathingCycleDots`（残り秒数は動きを減らす設定のときだけ） |
 | 記録詳細の月齢表示 | 2026-12-11 | 根拠の薄い相関を誘い、「参考にする」判断材料として弱いため | なし（気圧は折りたたみ内に残す） |
 | Mobile 設定の表情プレビュー静止画（`pet_calm` / `pet_strain_*` の `Image`） | 2026-12-11 | 動くペットの魅力を伝えられず、ホームと別の見た目になっていたため | `OmamoriPetMobileAvatar` を 4 状態で並べる動くプレビュー（静止画は Wear プレビュー・Tile・オンボーディングで継続使用） |
 
