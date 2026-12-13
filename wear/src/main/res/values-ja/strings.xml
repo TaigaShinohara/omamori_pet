@@ -23,7 +23,8 @@
     <string name="breathing_hold">そっと止める</string>
     <string name="breathing_exhale">長く吐く</string>
     <string name="breathing_seconds_left">あと %1$d秒</string>
-    <string name="breathing_cycle_label">%1$d/%2$d回目</string>
+    <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
+    <string name="breathing_announce">%1$s。%2$s</string>
     <string name="breathing_done_title">おつかれさま</string>
     <string name="breathing_done_reduced">心拍 %1$d → %2$d bpm（-%3$d）</string>
     <string name="breathing_done_steady">1分間おつかれさま（%1$d bpm）</string>

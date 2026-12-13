@@ -134,6 +134,7 @@
 
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
+    <string name="breathing_announce">%1$s。%2$s</string>
 
     <string name="breathing_inhale">ゆっくり吸う</string>
     <string name="breathing_hold">そっと止める</string>

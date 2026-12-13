@@ -23,7 +23,8 @@
     <string name="breathing_hold">Hold gently</string>
     <string name="breathing_exhale">Exhale slowly</string>
     <string name="breathing_seconds_left">%1$ds</string>
-    <string name="breathing_cycle_label">%1$d/%2$d</string>
+    <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
+    <string name="breathing_announce">%1$s. %2$s</string>
     <string name="breathing_done_title">Nice and steady</string>
     <string name="breathing_done_reduced">HR %1$d → %2$d bpm (-%3$d)</string>
     <string name="breathing_done_steady">1 calm minute (%1$d bpm)</string>
