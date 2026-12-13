@@ -8,6 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -224,26 +230,66 @@ class MobileScreenshotTest {
     }
 
     /**
-     * 呼吸画面は、開始から8秒後（1回目の「吐く」の途中）で時計を止め、動きを減らす設定で撮る。
-     * これで何度撮っても同じ画像になる。
+     * 呼吸画面は、開始から [elapsedMs] 後で時計を止めて撮る。
+     * 既定は8秒後（1回目の「吐く」の途中）の、動きを減らす設定。
+     * 通常の動きでは描画の時計も手で進め、何度撮っても同じ画像にする。
      */
-    private fun captureBreathing() {
+    private fun captureBreathing(elapsedMs: Long = 8_000L, animationsEnabled: Boolean = false) {
         var started = false
+        if (animationsEnabled) composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             AppSurface {
-                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                CompositionLocalProvider(LocalAnimationsEnabled provides animationsEnabled) {
                     BreathingMobileScreen(
                         hapticsEnabled = false,
                         onBack = {},
                         onCompleted = {},
                         elapsedRealtimeMs = {
-                            if (started) 8_000L else { started = true; 0L }
+                            if (started) elapsedMs else { started = true; 0L }
                         }
                     )
                 }
             }
         }
+        if (animationsEnabled) composeRule.mainClock.advanceTimeBy(1_000L)
         composeRule.onRoot().captureRoboImage()
+    }
+
+    /** 読み上げは、作り直されない 1 つの要素がフェーズ（吸うときは何回目かも）を知らせる。 */
+    private fun assertAnnounced(description: String) {
+        composeRule.onNodeWithContentDescription(description)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    private fun assertSecondsShown(count: Int) {
+        composeRule.onAllNodesWithText("あと", substring = true).assertCountEquals(count)
+    }
+
+    private fun inhaleAnnouncement(cycle: Int): String = with(composeRule.activity) {
+        getString(
+            R.string.breathing_announce,
+            getString(R.string.breathing_inhale),
+            getString(R.string.breathing_cycle_progress, cycle, 5)
+        )
+    }
+
+    /** 進み具合はペットと点だけ（3回目の「吸う」の途中）。秒数は出さない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_motion() {
+        captureBreathing(elapsedMs = 26_000L, animationsEnabled = true)
+        assertAnnounced(inhaleAnnouncement(3))
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.breathing_cycle_progress, 3, 5)
+        ).assertExists()
+        assertSecondsShown(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun breathing_ja_dark_motion() {
+        captureBreathing(elapsedMs = 26_000L, animationsEnabled = true)
+        assertSecondsShown(0)
     }
 
     @Test
@@ -450,7 +496,12 @@ class MobileScreenshotTest {
 
     @Test
     @Config(qualifiers = "+ja-night")
-    fun breathing_ja_dark() = captureBreathing()
+    fun breathing_ja_dark() {
+        captureBreathing()
+        // 動きを減らす設定では、ペットの伸縮の代わりに残り秒数が出る
+        assertAnnounced(composeRule.activity.getString(R.string.breathing_exhale))
+        assertSecondsShown(1)
+    }
 
     @Test
     @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
