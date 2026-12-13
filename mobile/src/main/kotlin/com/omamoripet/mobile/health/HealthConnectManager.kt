@@ -125,21 +125,17 @@ class HealthConnectManager(private val context: Context) {
     }
 
     /**
-     * 睡眠と夜の計測値から体のサインを読み直す。許可がないものは null、
-     * 読み取りに失敗したものは [previous] の値を残す。
+     * 睡眠と夜の計測値から今日の体のサインを読み直す。許可がないものは null、
+     * 読み取りに失敗したものは [previous] の値を残す。読めた計測値は過去の日の埋め直しにも使う。
      */
-    internal suspend fun readNightSigns(granted: Set<String>, previous: BodySigns): BodySigns {
-        if (granted.none { it in reserveCandidatePermissions }) {
-            return previous.copy(
-                sleepShortMinutes = null, hrvLowPercent = null, skinTempAboveC = null, respiratoryAbove = null,
-                measured = previous.measured - setOf(ReserveSignal.SLEEP, ReserveSignal.HRV)
-            )
-        }
-        val client = runCatching { HealthConnectClient.getOrCreate(context) }.getOrNull() ?: return previous
+    internal suspend fun readNightSigns(granted: Set<String>, previous: BodySigns): NightSigns {
+        val client = runCatching { HealthConnectClient.getOrCreate(context) }.getOrNull()
+            ?: return NightSigns(previous, SignSamples())
         val now = ZonedDateTime.now()
-        val from = now.minusDays(RESERVE_HISTORY_DAYS + 2).toInstant()
+        val from = now.minusDays(SIGN_READ_DAYS).toInstant()
         val to = now.toInstant()
         val measured = previous.measured.toMutableSet()
+        var samples = SignSamples()
 
         fun mark(signal: ReserveSignal, comparable: Boolean) {
             if (comparable) measured += signal else measured -= signal
@@ -158,40 +154,52 @@ class HealthConnectManager(private val context: Context) {
         if (hrvPermission !in granted) mark(ReserveSignal.HRV, false)
         val sleepShort = read(sleepPermission, previous.sleepShortMinutes) {
             val sessions = client.readAll(SleepSessionRecord::class, from, to)
-            val nights = sleepNights(sessions.map { SleepInterval(it.startTime, it.endTime) }, now)
+                .map { SleepInterval(it.startTime, it.endTime) }
+            samples = samples.copy(sleep = sessions)
+            val nights = sleepNights(sessions, now)
             mark(ReserveSignal.SLEEP, isComparable(nights.lastNight, nights.previousNights))
             DayReserveRules.sleepShortMinutes(nights.lastNight, nights.previousNights)
         }
         val hrvLow = read(hrvPermission, previous.hrvLowPercent) {
-            val values = nightlyValues(
-                client.readAll(HeartRateVariabilityRmssdRecord::class, from, to)
-                    .map { it.time to it.heartRateVariabilityMillis },
-                now
-            )
+            val hrv = client.readAll(HeartRateVariabilityRmssdRecord::class, from, to)
+                .map { it.time to it.heartRateVariabilityMillis }
+            samples = samples.copy(hrv = hrv)
+            val values = nightlyValues(hrv, now)
             mark(ReserveSignal.HRV, isComparable(values.lastNight, values.previousNights))
             DayReserveRules.hrvLowPercent(values.lastNight, values.previousNights)
         }
         val skinAbove = read(skinTemperaturePermission, previous.skinTempAboveC) {
-            val values = nightlyValues(
-                client.readAll(SkinTemperatureRecord::class, from, to)
-                    .flatMap { record -> record.deltas.map { it.time to it.delta.inCelsius } },
-                now
-            )
+            val deltas = client.readAll(SkinTemperatureRecord::class, from, to)
+                .flatMap { record -> record.deltas.map { it.time to it.delta.inCelsius } }
+            samples = samples.copy(skinTemp = deltas)
+            val values = nightlyValues(deltas, now)
             DayReserveRules.skinTempAboveC(values.lastNight, values.previousNights)
         }
         val respiratoryAbove = read(respiratoryPermission, previous.respiratoryAbove) {
-            val values = nightlyValues(
-                client.readAll(RespiratoryRateRecord::class, from, to).map { it.time to it.rate },
-                now
-            )
+            val rates = client.readAll(RespiratoryRateRecord::class, from, to).map { it.time to it.rate }
+            samples = samples.copy(respiratory = rates)
+            val values = nightlyValues(rates, now)
             DayReserveRules.respiratoryAbove(values.lastNight, values.previousNights)
         }
-        return previous.copy(
-            sleepShortMinutes = sleepShort,
-            hrvLowPercent = hrvLow,
-            skinTempAboveC = skinAbove,
-            respiratoryAbove = respiratoryAbove,
-            measured = measured
+        // 今日の安静時心拍は readRestingHeartRate が出すので、ここでは過去の日の分だけ集める
+        if (requiredPermissions.all { it in granted }) {
+            runCatching { client.readAll(RestingHeartRateRecord::class, from, to) }
+                .onFailure { if (it is CancellationException) throw it }
+                .onSuccess { records ->
+                    samples = samples.copy(resting = records.map { it.time to it.beatsPerMinute.toInt() })
+                }
+        }
+        return NightSigns(
+            previous.copy(
+                sleepShortMinutes = sleepShort,
+                hrvLowPercent = hrvLow,
+                skinTempAboveC = skinAbove,
+                respiratoryAbove = respiratoryAbove,
+                measured = measured
+            ),
+            samples
         )
     }
 }
+
+internal data class NightSigns(val today: BodySigns, val samples: SignSamples)
