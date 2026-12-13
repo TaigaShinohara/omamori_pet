@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -178,7 +179,7 @@ fun BreathingMobileScreen(
             }
         }
     }
-    val linearProgressProvider = remember {
+    val phaseProgressProvider = remember {
         { phaseProgressAnim.value.coerceIn(0f, 1f) }
     }
 
@@ -205,85 +206,66 @@ fun BreathingMobileScreen(
                 celebrateTrigger = celebrateCount
             )
 
-            AnimatedContent(
-                targetState = if (completed) -1 else phaseIndex,
-                transitionSpec = {
-                    if (animationsEnabled) {
-                        (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 8 }) togetherWith
-                            fadeOut(tween(150))
-                    } else {
-                        EnterTransition.None togetherWith ExitTransition.None
-                    }
-                },
-                label = "breathingCue"
-            ) { targetPhase ->
-                val targetCueText = when (targetPhase) {
-                    -1 -> stringResource(R.string.breathing_complete)
-                    0 -> stringResource(R.string.breathing_inhale)
-                    1 -> stringResource(R.string.breathing_hold)
-                    else -> stringResource(R.string.breathing_exhale)
+            val shownPhase = if (completed) -1 else phaseIndex
+            val cueText = breathingCueText(shownPhase)
+            val praiseText = if (completed && wasFirstBreathing) stringResource(R.string.ob_praise_complete_2) else null
+            val cycleSummary = stringResource(R.string.breathing_cycle_progress, cycle, totalCycles)
+            // 読み上げは「吸う」の始まりで何回目かも一緒に伝える（読み上げ同士が打ち消し合わないように 1 文にする）
+            val announcement = when {
+                praiseText != null -> "$praiseText $cueText"
+                shownPhase == 0 -> stringResource(R.string.breathing_announce, cueText, cycleSummary)
+                else -> cueText
+            }
+            // 中身は切り替えで作り直されるため、読み上げは作り直されない外側の要素が受け持つ
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.clearAndSetSemantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = announcement
                 }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (targetPhase == -1 && wasFirstBreathing) {
+            ) {
+                AnimatedContent(
+                    targetState = shownPhase,
+                    transitionSpec = {
+                        if (animationsEnabled) {
+                            (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 8 }) togetherWith
+                                fadeOut(tween(150))
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
+                    },
+                    label = "breathingCue"
+                ) { targetPhase ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (targetPhase == -1 && wasFirstBreathing) {
+                            Text(
+                                text = stringResource(R.string.ob_praise_complete_2),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.ob_praise_complete_2),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            text = breathingCueText(targetPhase),
+                            style = MaterialTheme.typography.headlineMedium,
                             textAlign = TextAlign.Center
                         )
                     }
-                    Text(
-                        text = targetCueText,
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
                 }
             }
 
             if (running) {
-                val cycleSummary = stringResource(R.string.breathing_cycle_progress, cycle, totalCycles)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // 進み具合はペットの呼吸が主。動きを減らす設定ではペットが伸縮しないので、代わりに残り秒数を出す
+                if (!animationsEnabled) {
                     BreathingCountdownText(
                         phaseDurationMs = phaseDurations[phaseIndex],
-                        progressProvider = linearProgressProvider
+                        progressProvider = phaseProgressProvider
                     )
-                    LinearProgressIndicator(
-                        progress = linearProgressProvider,
-                        modifier = Modifier
-                            .fillMaxWidth(0.72f)
-                            .height(6.dp)
-                    )
-                    // サイクル位置の穏やかなインジケータ（セット数テキストの重複をなくしドットに一本化）
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = cycleSummary
-                        }
-                    ) {
-                        for (index in 1..totalCycles) {
-                            val dotColor = when {
-                                index < cycle -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                                index == cycle -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.outlineVariant
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(width = if (index == cycle) 18.dp else 8.dp, height = 8.dp)
-                                    .clip(CircleShape)
-                                    .background(dotColor)
-                            )
-                        }
-                    }
                 }
+                BreathingCycleDots(cycle = cycle, totalCycles = totalCycles, description = cycleSummary)
             }
 
             Spacer(Modifier.height(4.dp))
@@ -341,6 +323,38 @@ fun BreathingMobileScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun breathingCueText(phase: Int): String = when (phase) {
+    -1 -> stringResource(R.string.breathing_complete)
+    0 -> stringResource(R.string.breathing_inhale)
+    1 -> stringResource(R.string.breathing_hold)
+    else -> stringResource(R.string.breathing_exhale)
+}
+
+/** 何回目かを示す点。済は塗り、今は横長、これからは輪郭だけにして、色がなくても見分けられるようにする。 */
+@Composable
+private fun BreathingCycleDots(cycle: Int, totalCycles: Int, description: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = description
+        }
+    ) {
+        for (index in 1..totalCycles) {
+            val shape = Modifier.size(width = if (index == cycle) 18.dp else 8.dp, height = 8.dp)
+            Box(
+                modifier = if (index <= cycle) {
+                    shape.clip(CircleShape).background(accent)
+                } else {
+                    shape.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                }
+            )
         }
     }
 }
