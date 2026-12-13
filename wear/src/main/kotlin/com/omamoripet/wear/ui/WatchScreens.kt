@@ -645,13 +645,15 @@ fun BreathingWatchScreen(
                             interactive = false,
                             size = 54.dp,
                             // 完了画面に入ったときに 1 回だけ、跳ねて笑顔の目になる
-                            celebrateTrigger = 1
+                            celebrateTrigger = 1,
+                            // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
+                            inBreathingSession = true
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = stringResource(R.string.breathing_done_title),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
                         val pre = breathingState.preBpm
@@ -759,7 +761,7 @@ fun BreathingWatchScreen(
 /** 何回目かを示す点（スマホと同じ形）。済は塗り、今は横長、これからは輪郭だけ。 */
 @Composable
 private fun WearBreathCycleDots(cycle: Int, totalCycles: Int, description: String) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = MaterialTheme.colorScheme.secondary
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -22,6 +22,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.MotionState
+import com.omamoripet.shared.model.PetBodyTone
+import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.wear.breathing.BreathPhase
 import com.omamoripet.wear.breathing.BreathingUiState
 import com.omamoripet.wear.data.WatchUiState
@@ -113,13 +116,39 @@ class WearScreenshotTest {
         }
     }
 
+    /** 完了の画面。心拍が下がりきらなかった想定（赤から始めて、まだ高め）。 */
+    private fun captureCompleted() = capture {
+        CompositionLocalProvider(LocalWearAnimationsEnabled provides false) {
+            BreathingWatchScreen(
+                breathingState = BreathingUiState(
+                    isRunning = false,
+                    phase = BreathPhase.COMPLETED,
+                    cycleIndex = 5,
+                    preBpm = 101,
+                    postBpm = 98
+                ),
+                visualState = veryHighPet,
+                onStop = {},
+                onDoneBack = {}
+            )
+        }
+    }
+
     /** 通常の動き。3回目の「吸う」4秒のうち、約2秒の時点。 */
-    private fun captureBreathingInMotion() = capture(advanceMs = 2_000L) {
-        Breathing(BreathPhase.INHALE, phaseDurationMs = 4_000, remainingSeconds = 2, cycle = 3)
+    private fun captureBreathingInMotion(
+        visualState: PetVisualState = calmOnWrist().petVisualState
+    ) = capture(advanceMs = 2_000L) {
+        Breathing(BreathPhase.INHALE, phaseDurationMs = 4_000, remainingSeconds = 2, cycle = 3, visualState)
     }
 
     @Composable
-    private fun Breathing(phase: BreathPhase, phaseDurationMs: Int, remainingSeconds: Int, cycle: Int) {
+    private fun Breathing(
+        phase: BreathPhase,
+        phaseDurationMs: Int,
+        remainingSeconds: Int,
+        cycle: Int,
+        visualState: PetVisualState = calmOnWrist().petVisualState
+    ) {
         BreathingWatchScreen(
             breathingState = BreathingUiState(
                 isRunning = true,
@@ -128,7 +157,7 @@ class WearScreenshotTest {
                 remainingSecondsInPhase = remainingSeconds,
                 cycleIndex = cycle
             ),
-            visualState = calmOnWrist().petVisualState,
+            visualState = visualState,
             onStop = {},
             onDoneBack = {}
         )
@@ -161,6 +190,20 @@ class WearScreenshotTest {
     fun breathing_ja_motion_smallLargeText() {
         captureBreathingInMotion()
         assertSecondsShown(0)
+    }
+
+    /** 心拍がかなり高め（赤）から始めても、呼吸中のペットと点は青磁になる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_fromRed_motion() {
+        captureBreathingInMotion(veryHighPet)
+    }
+
+    /** 完了の画面も青磁のまま（よろこびの瞬間に赤へ戻さない）。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_fromRed_completed() {
+        captureCompleted()
     }
 
     /** 装着して静止中に心拍が届いた「おだやか」。判定は実際の評価器に任せる。 */
@@ -205,5 +248,6 @@ class WearScreenshotTest {
 
     private companion object {
         const val FIXED_NOW_MS = 1_700_000_000_000L
+        val veryHighPet = PetVisualState(PetBodyTone.RED, PetExpressionMode.ELEVATED)
     }
 }

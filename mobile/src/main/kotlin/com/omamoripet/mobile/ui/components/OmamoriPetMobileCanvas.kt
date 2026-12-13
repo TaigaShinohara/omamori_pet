@@ -65,12 +65,14 @@ import kotlin.random.Random
 
 /**
  * 角丸スクエア／カプセル型の目が立体球面上で穏やかに動くお守りボットアイコン。
- * 体の色は [PetVisualState.tone]（緑 / 黄 / 赤 / 紫、未装着・データ欠損時のみグレー）だけで決まり、
+ * 体の色は [PetVisualState.tone]（緑 / 黄 / 赤 / 紫、未装着・データ欠損時のみグレー）で決まる。
+ * ただし深呼吸の時間（[inBreathingSession]）は心拍の色を引きずらず、青磁（secondary）にそろえる。
  * 表情は [PetVisualState.mode] と [feeling] に沿って描画する。
  * 目の姿勢・待ち時間・体の動き・固有色の数値は `:shared` の [PetEyeScripts] / [PetBodyScripts] /
  * [PetPalette] が正本で、この Composable は描画とアニメーション駆動だけを持つ。
  * [celebrateTrigger] を増やすと深呼吸完了のよろこび（2 回の跳ね・笑顔の目）を 1 回起こす。
  * 気分記録中（[feeling] != null）も体の健康色は維持される。
+ * [inBreathingSession] の既定は呼吸中の表情だけ。深呼吸の画面は、完了のよろこびまで true を渡す。
  */
 @Composable
 fun OmamoriPetMobileAvatar(
@@ -81,7 +83,8 @@ fun OmamoriPetMobileAvatar(
     breathFractionProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 112.dp,
-    celebrateTrigger: Int = 0
+    celebrateTrigger: Int = 0,
+    inBreathingSession: Boolean = visualState.mode == PetExpressionMode.BREATHING
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -236,12 +239,16 @@ fun OmamoriPetMobileAvatar(
     )
 
     val cs = MaterialTheme.colorScheme
-    val targetBodyColor = when (visualState.tone) {
-        PetBodyTone.DATA_MISSING -> cs.outline
-        PetBodyTone.GREEN -> cs.primary
-        PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
-        PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
-        PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
+    val targetBodyColor = if (inBreathingSession) {
+        cs.secondary
+    } else {
+        when (visualState.tone) {
+            PetBodyTone.DATA_MISSING -> cs.outline
+            PetBodyTone.GREEN -> cs.primary
+            PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
+            PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
+            PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
+        }
     }
     val bodyColorState = animateColorAsState(
         targetValue = targetBodyColor,
@@ -252,7 +259,7 @@ fun OmamoriPetMobileAvatar(
     val interactionSource = remember { MutableInteractionSource() }
     // 動きを減らす設定でもタップでき、目のウインクだけが即時に返る
     val canTap = interactive && !isBreathing
-    val showElevatedRing = activeFeeling == null &&
+    val showElevatedRing = !inBreathingSession && activeFeeling == null &&
         visualState.mode == PetExpressionMode.ELEVATED &&
         (visualState.tone == PetBodyTone.RED || visualState.tone == PetBodyTone.PURPLE)
 

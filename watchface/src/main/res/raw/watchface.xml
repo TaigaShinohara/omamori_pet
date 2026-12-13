@@ -88,12 +88,12 @@
 
                     <!--
                         状態コード: <0.5=CALM / 0.5〜1.5=ELEVATED_AT_REST（1.125・1.25・1.375は黄・赤・紫）/
-                        1.5〜2.5=RESTING / 2.5以上=BREATHING（2.625・2.75・2.875は黄・赤・紫）。
+                        1.5〜2.5=RESTING / 2.5以上=BREATHING（2.625・2.75・2.875は黄・赤・紫。体の色は青磁でそろえる）。
                         色は式で切り替えられないため、体（色と大きさ）と目（形）を別々に分岐する。
                     -->
                     <Default>
                         <Group name="pet" height="96" width="140" x="0" y="0">
-                            <!-- 体：光輪・本体（通常）と輪郭（Ambient）。DefaultはCALMと緑の呼吸。 -->
+                            <!-- 体：光輪・本体（通常）と輪郭（Ambient）。DefaultはCALM。呼吸中は心拍の色に関わらず青磁。 -->
                             <Condition>
                                 <Expressions>
                                     <Expression name="state_yellow">
@@ -111,14 +111,8 @@
                                     <Expression name="state_resting">
                                         <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] >= 1.5 && [COMPLICATION.RANGED_VALUE_VALUE] < 2.5]]>
                                     </Expression>
-                                    <Expression name="state_breathing_yellow">
-                                        <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 2.625]]>
-                                    </Expression>
-                                    <Expression name="state_breathing_red">
-                                        <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 2.75]]>
-                                    </Expression>
-                                    <Expression name="state_breathing_purple">
-                                        <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 2.875]]>
+                                    <Expression name="state_breathing">
+                                        <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] >= 2.5]]>
                                     </Expression>
                                 </Expressions>
                                 <Compare expression="state_yellow">
@@ -215,53 +209,19 @@
                                         <Variant mode="AMBIENT" target="alpha" value="255" />
                                     </PartDraw>
                                 </Compare>
-                                <Compare expression="state_breathing_yellow">
+                                <Compare expression="state_breathing">
                                     <PartDraw alpha="255" height="96" width="96" x="22" y="0">
                                         <Ellipse height="84" width="84" x="6" y="6">
-                                            <Fill color="#28DCCB8D" />
+                                            <Fill color="#2893C7B5" />
                                         </Ellipse>
                                         <Ellipse height="68" width="68" x="14" y="14">
-                                            <Fill color="#FFDCCB8D" />
+                                            <Fill color="#FF93C7B5" />
                                         </Ellipse>
                                         <Variant mode="AMBIENT" target="alpha" value="0" />
                                     </PartDraw>
                                     <PartDraw alpha="0" height="96" width="96" x="22" y="0">
                                         <Ellipse height="68" width="68" x="14" y="14">
-                                            <Stroke color="#FFDCCB8D" thickness="2.5" />
-                                        </Ellipse>
-                                        <Variant mode="AMBIENT" target="alpha" value="255" />
-                                    </PartDraw>
-                                </Compare>
-                                <Compare expression="state_breathing_red">
-                                    <PartDraw alpha="255" height="96" width="96" x="22" y="0">
-                                        <Ellipse height="84" width="84" x="6" y="6">
-                                            <Fill color="#28DDA0A0" />
-                                        </Ellipse>
-                                        <Ellipse height="68" width="68" x="14" y="14">
-                                            <Fill color="#FFDDA0A0" />
-                                        </Ellipse>
-                                        <Variant mode="AMBIENT" target="alpha" value="0" />
-                                    </PartDraw>
-                                    <PartDraw alpha="0" height="96" width="96" x="22" y="0">
-                                        <Ellipse height="68" width="68" x="14" y="14">
-                                            <Stroke color="#FFDDA0A0" thickness="2.5" />
-                                        </Ellipse>
-                                        <Variant mode="AMBIENT" target="alpha" value="255" />
-                                    </PartDraw>
-                                </Compare>
-                                <Compare expression="state_breathing_purple">
-                                    <PartDraw alpha="255" height="96" width="96" x="22" y="0">
-                                        <Ellipse height="84" width="84" x="6" y="6">
-                                            <Fill color="#28BBA4DC" />
-                                        </Ellipse>
-                                        <Ellipse height="68" width="68" x="14" y="14">
-                                            <Fill color="#FFBBA4DC" />
-                                        </Ellipse>
-                                        <Variant mode="AMBIENT" target="alpha" value="0" />
-                                    </PartDraw>
-                                    <PartDraw alpha="0" height="96" width="96" x="22" y="0">
-                                        <Ellipse height="68" width="68" x="14" y="14">
-                                            <Stroke color="#FFBBA4DC" thickness="2.5" />
+                                            <Stroke color="#FF93C7B5" thickness="2.5" />
                                         </Ellipse>
                                         <Variant mode="AMBIENT" target="alpha" value="255" />
                                     </PartDraw>

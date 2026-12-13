@@ -49,6 +49,9 @@ import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingValuePriority
+import com.omamoripet.shared.model.PetBodyTone
+import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.PraiseSelector
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -232,7 +235,11 @@ class MobileScreenshotTest {
      * 既定は8秒後（1回目の「吐く」の途中）の、動きを減らす設定。
      * 通常の動きでは描画の時計も手で進め、何度撮っても同じ画像にする。
      */
-    private fun captureBreathing(elapsedMs: Long = 8_000L, animationsEnabled: Boolean = false) {
+    private fun captureBreathing(
+        elapsedMs: Long = 8_000L,
+        animationsEnabled: Boolean = false,
+        visualState: PetVisualState = PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM)
+    ) {
         var started = false
         if (animationsEnabled) composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
@@ -242,6 +249,7 @@ class MobileScreenshotTest {
                         hapticsEnabled = false,
                         onBack = {},
                         onCompleted = {},
+                        visualState = visualState,
                         elapsedRealtimeMs = {
                             if (started) elapsedMs else { started = true; 0L }
                         }
@@ -288,6 +296,32 @@ class MobileScreenshotTest {
     fun breathing_ja_dark_motion() {
         captureBreathing(elapsedMs = 26_000L, animationsEnabled = true)
         assertSecondsShown(0)
+    }
+
+    /** 心拍がかなり高め（赤）から始めても、呼吸中のペットと点は青磁になる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_fromRed_motion() {
+        captureBreathing(elapsedMs = 26_000L, animationsEnabled = true, visualState = veryHighPet)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun breathing_ja_dark_fromRed_motion() {
+        captureBreathing(elapsedMs = 26_000L, animationsEnabled = true, visualState = veryHighPet)
+    }
+
+    /** 完了の画面も青磁のまま（よろこびの瞬間に赤へ戻さない）。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_fromRed_completed() {
+        captureBreathing(elapsedMs = 61_000L, visualState = veryHighPet)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun breathing_ja_dark_fromRed_completed() {
+        captureBreathing(elapsedMs = 61_000L, visualState = veryHighPet)
     }
 
     @Test
@@ -532,5 +566,6 @@ class MobileScreenshotTest {
 
     private companion object {
         const val SYNC_TIME_MS = 1_700_000_000_000L
+        val veryHighPet = PetVisualState(PetBodyTone.RED, PetExpressionMode.ELEVATED)
     }
 }

@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.guava.future
 
-private const val RESOURCES_VERSION = "5"
+private const val RESOURCES_VERSION = "6"
 private val petDrawables = intArrayOf(
     R.drawable.pet_calm,
     R.drawable.pet_elevated,
@@ -40,9 +40,6 @@ private val petDrawables = intArrayOf(
     R.drawable.pet_strain_red,
     R.drawable.pet_strain_purple,
     R.drawable.pet_breathing,
-    R.drawable.pet_breathing_yellow,
-    R.drawable.pet_breathing_red,
-    R.drawable.pet_breathing_purple,
     R.drawable.pet_resting
 )
 

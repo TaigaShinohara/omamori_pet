@@ -47,7 +47,7 @@ class ComplicationUpdateTrackerTest {
     }
 
     @Test
-    fun `breathing colors have distinct drawables and compatible watch face codes`() {
+    fun `breathing uses one celadon drawable for every heart rate color and keeps watch face codes`() {
         val state = OmamoriState.BREATHING
         val colors = PetHeartRateColor.entries
         assertEquals(
@@ -55,7 +55,7 @@ class ComplicationUpdateTrackerTest {
             resolvePetDrawableRes(state, petHeartRateColor = null)
         )
         assertEquals(
-            listOf(R.drawable.pet_breathing_yellow, R.drawable.pet_breathing_red, R.drawable.pet_breathing_purple),
+            listOf(R.drawable.pet_breathing, R.drawable.pet_breathing, R.drawable.pet_breathing),
             colors.map { resolvePetDrawableRes(state, petHeartRateColor = it) }
         )
         assertEquals(

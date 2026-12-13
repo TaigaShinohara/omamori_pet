@@ -100,6 +100,8 @@ fun OmamoriPetWearAvatar(
  * 体の動きは [PetBodyScripts] を正本とする。
  * Wear では電池のため保持時間（目・体とも）を [PetEyeScripts.WEAR_DWELL_SCALE] 倍に伸ばす。
  * [celebrateTrigger] を増やすと深呼吸完了のよろこび（2 回の跳ね・笑顔の目）を 1 回起こす。
+ * 深呼吸の時間（[inBreathingSession]）は心拍の色を引きずらず、体を青磁（secondary）にそろえる。
+ * 既定は呼吸中の表情だけ。深呼吸の画面は、完了のよろこびまで true を渡す。
  */
 @Composable
 fun OmamoriPetWearAvatar(
@@ -110,7 +112,8 @@ fun OmamoriPetWearAvatar(
     breathProgressProvider: () -> Float = { 0.5f },
     interactive: Boolean = true,
     size: Dp = 64.dp,
-    celebrateTrigger: Int = 0
+    celebrateTrigger: Int = 0,
+    inBreathingSession: Boolean = visualState.mode == PetExpressionMode.BREATHING
 ) {
     val animationsEnabled = LocalWearAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -269,12 +272,16 @@ fun OmamoriPetWearAvatar(
     )
 
     val colorScheme = MaterialTheme.colorScheme
-    val targetBodyColor = when (visualState.tone) {
-        PetBodyTone.DATA_MISSING -> colorScheme.outline
-        PetBodyTone.GREEN -> colorScheme.primary
-        PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
-        PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
-        PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
+    val targetBodyColor = if (inBreathingSession) {
+        colorScheme.secondary
+    } else {
+        when (visualState.tone) {
+            PetBodyTone.DATA_MISSING -> colorScheme.outline
+            PetBodyTone.GREEN -> colorScheme.primary
+            PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
+            PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
+            PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)
+        }
     }
     val bodyColorState = animateColorAsState(
         targetValue = targetBodyColor,
@@ -285,7 +292,7 @@ fun OmamoriPetWearAvatar(
     val interactionSource = remember { MutableInteractionSource() }
     // 動きを減らす設定でもタップでき、目のウインクだけが即時に返る
     val canTap = interactive && !isBreathingMode
-    val showOuterRing = activeFeeling == null &&
+    val showOuterRing = !inBreathingSession && activeFeeling == null &&
         visualState.mode == PetExpressionMode.ELEVATED &&
         (visualState.tone == PetBodyTone.RED || visualState.tone == PetBodyTone.PURPLE)
 
