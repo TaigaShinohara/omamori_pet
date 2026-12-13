@@ -4,8 +4,8 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,11 +60,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.model.PraiseTier
-import com.omamoripet.shared.model.computeWindowDotsState
+import com.omamoripet.shared.model.WINDOW_DOTS_TRACK_WIDTH_DP
+import com.omamoripet.shared.model.WINDOW_DOT_SIZE_DP
+import com.omamoripet.shared.model.computeWindowDotLayout
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,51 +76,43 @@ fun OnboardingWindowDots(
     totalPages: Int,
     modifier: Modifier = Modifier
 ) {
-    val state = computeWindowDotsState(currentPage = currentPage, totalPages = totalPages, maxVisibleDots = 5)
+    val layout = remember(currentPage, totalPages) {
+        computeWindowDotLayout(currentPage = currentPage, totalPages = totalPages, maxVisibleDots = 5)
+    }
+    val isCompletedPage = currentPage >= totalPages - 1
     val animationsEnabled = LocalAnimationsEnabled.current
     val cs = MaterialTheme.colorScheme
 
-    // 視覚専用の窓ドット（総数を読み上げず、見出し側の章名で現在地を伝える）
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.clearAndSetSemantics {}
+    // 視覚専用の窓ドット（総数を読み上げず、見出し側の章名で現在地を伝える）。
+    // 全ページ分のドットを 1 本の帯に並べ、窓がずれるページでは帯ごと横へ流す（止まって見えるページを作らない）。
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .clearAndSetSemantics {}
+            .size(width = WINDOW_DOTS_TRACK_WIDTH_DP.dp, height = WINDOW_DOT_SIZE_DP.dp)
+            .clipToBounds()
     ) {
-        for (i in 0 until state.windowCount) {
-            val isActive = i == state.activeOffsetInWindow
-            val isEdgeReduced = (i == 0 && state.hasMoreBefore && !isActive) ||
-                (i == state.windowCount - 1 && state.hasMoreAfter && !isActive)
-            val targetWidth = when {
-                state.isCompletedPage -> 10.dp
-                isActive -> 22.dp
-                isEdgeReduced -> 5.dp
-                else -> 8.dp
+        for (spec in layout) {
+            key(spec.page) {
+                val floatSpec = if (animationsEnabled) tween<Float>(240, easing = FastOutSlowInEasing) else snap()
+                val x by animateFloatAsState(spec.xDp, floatSpec, label = "dotX")
+                val width by animateFloatAsState(spec.widthDp, floatSpec, label = "dotW")
+                val height by animateFloatAsState(spec.heightDp, floatSpec, label = "dotH")
+                val alpha by animateFloatAsState(if (spec.visible) 1f else 0f, floatSpec, label = "dotA")
+                val color by animateColorAsState(
+                    targetValue = if (isCompletedPage || spec.active) cs.primary else cs.outlineVariant,
+                    animationSpec = if (animationsEnabled) tween(240) else snap(),
+                    label = "dotC"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(x.dp.roundToPx(), 0) }
+                        .size(width = width.dp, height = height.dp)
+                        .graphicsLayer { this.alpha = alpha }
+                        .clip(CircleShape)
+                        .background(color)
+                )
             }
-            val targetHeight = when {
-                state.isCompletedPage -> 8.dp
-                isActive -> 8.dp
-                isEdgeReduced -> 5.dp
-                else -> 8.dp
-            }
-            val targetColor = when {
-                state.isCompletedPage || isActive -> cs.primary
-                else -> cs.outlineVariant
-            }
-            val animSpec = if (animationsEnabled) tween<androidx.compose.ui.unit.Dp>(200) else snap()
-            val width by animateDpAsState(targetWidth, animationSpec = animSpec, label = "dotW$i")
-            val height by animateDpAsState(targetHeight, animationSpec = animSpec, label = "dotH$i")
-            val color by animateColorAsState(
-                targetColor,
-                animationSpec = if (animationsEnabled) tween(200) else snap(),
-                label = "dotC$i"
-            )
-
-            Box(
-                modifier = Modifier
-                    .size(width = width, height = height)
-                    .clip(CircleShape)
-                    .background(color)
-            )
         }
     }
 }

@@ -37,8 +37,12 @@ mobile (`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`):
   home first screen (phone-only default), home calm + watch connected,
   onboarding entry (page 1), history (empty), settings (default),
   home on a low-reserve day and on a body-change day (reasons opened).
+  Onboarding pages rendered on their own (motion off, final state):
+  a question page (question and options only), the 1-week value page,
+  step 1 (pet highlighted) and step 3 (feelings row highlighted).
   Goldens: `mobile/src/test/screenshots/` (5 of them visually inspected
-  2026-11-23 — all render fully, no collapse).
+  2026-11-23 — all render fully, no collapse; the 4 onboarding page
+  goldens visually inspected 2026-12-13).
 - `MobileNavigationTest` (Robolectric): onboarding Next advances to the
   first question; home "1-min Breath" button fires its callback.
 

@@ -185,154 +185,47 @@ internal fun IdentityPage(
     )
 }
 
+/**
+ * 使い方のステップ（1〜3）。3ページとも同じホームの見本を使い、構図を変えずに見る場所だけを移す。
+ * 見本の動きは [OnboardingHomeMock] を参照。
+ */
 @Composable
 internal fun StepPage(
     stepNumber: Int,
     title: String,
     body: String,
-    iconRes: Int,
+    focus: OnboardingMockFocus,
     isCurrentPage: Boolean,
     animationsEnabled: Boolean,
     onNext: () -> Unit
 ) {
-    // ステップごとの意味のある1回限りアニメ：1=順表示、2=呼吸リング1回膨張収縮、3=記録行1行ずつ現れる
-    var stepReveal by remember(stepNumber) { mutableIntStateOf(if (animationsEnabled) 0 else 3) }
-    val breathScale = remember { Animatable(1f) }
-
-    LaunchedEffect(isCurrentPage, stepNumber, animationsEnabled) {
-        if (!animationsEnabled) {
-            stepReveal = 3
-            breathScale.snapTo(1f)
-        } else if (isCurrentPage) {
-            stepReveal = 1
-            if (stepNumber == 2) {
-                breathScale.snapTo(1f)
-                breathScale.animateTo(1.08f, tween(520, easing = FastOutSlowInEasing))
-                breathScale.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
-                stepReveal = 3
-            } else {
-                delay(160L)
-                stepReveal = 2
-                delay(160L)
-                stepReveal = 3
-            }
-        }
-    }
-
     StandardInfoPage(
         paneLabel = title,
         title = title,
         body = body,
         animationsEnabled = animationsEnabled,
         visualContent = {
-            // ステップ 1〜3 で同一構図を保ち、変わる部分だけを動かす
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth(0.78f)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 26.dp, horizontal = 20.dp)
+                Surface(
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = CircleShape
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = stepNumber.toString(),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
-                    when (stepNumber) {
-                        2 -> {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .scale(breathScale.value)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                            ) {
-                                Icon(
-                                    painter = painterResource(iconRes),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        }
-                        3 -> {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth(0.75f)
-                            ) {
-                                for (rowIdx in 1..3) {
-                                    val rowAlpha by animateFloatAsState(
-                                        targetValue = if (stepReveal >= rowIdx) 1f else 0f,
-                                        animationSpec = if (animationsEnabled) tween(220) else snap(),
-                                        label = "step3Row$rowIdx"
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.alpha(rowAlpha)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(iconRes),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .height(8.dp)
-                                                .weight(1f)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                                                        alpha = 0.25f + rowIdx * 0.12f
-                                                    )
-                                                )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        else -> {
-                            // ステップ1「1. みる」：ペットの色と表情で落ち着きを確かめることを直接示す
-                            val iconAlpha by animateFloatAsState(
-                                targetValue = if (stepReveal >= 2) 1f else 0f,
-                                animationSpec = if (animationsEnabled) tween(240) else snap(),
-                                label = "step1Pets"
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.alpha(iconAlpha)
-                            ) {
-                                OmamoriPetMobileAvatar(
-                                    state = OmamoriState.CALM,
-                                    description = null,
-                                    interactive = false,
-                                    size = 58.dp
-                                )
-                                OmamoriPetMobileAvatar(
-                                    state = OmamoriState.ELEVATED_AT_REST,
-                                    description = null,
-                                    interactive = false,
-                                    size = 58.dp
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = stepNumber.toString(),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
                 }
+                OnboardingHomeMock(
+                    focus = focus,
+                    isCurrentPage = isCurrentPage,
+                    animationsEnabled = animationsEnabled
+                )
             }
         },
         onNext = onNext

@@ -73,10 +73,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/**
+ * 質問のページ。載せるのは質問の見出しと選択肢だけ（補足や価値の説明は置かない）。
+ * 選ぶと、その場で弾み・触覚・称賛を返し、余韻のあと自動で次へ進む。
+ */
 @Composable
 internal fun ChoiceQuestionPage(
     title: String,
-    subtitle: String,
     options: List<String>,
     selectedIndex: Int?,
     praisePool: List<String>,
@@ -118,28 +121,18 @@ internal fun ChoiceQuestionPage(
                 paneTitle = title
             }
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .semantics {
                     heading()
                     traversalIndex = 0f
                 }
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { traversalIndex = 1f }
-            )
-        }
+        )
 
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -349,9 +342,21 @@ internal fun ValuePage(
     animationsEnabled: Boolean,
     onNext: () -> Unit
 ) {
-    val isWatchFirst = priority == OnboardingValuePriority.WATCH_FILTER_FIRST
-    val title = stringResource(if (isWatchFirst) R.string.ob_p6_watch_title else R.string.ob_p6_phone_title)
-    val body = stringResource(if (isWatchFirst) R.string.ob_p6_watch_body else R.string.ob_p6_phone_body)
+    // 選んだ悩みに合う価値を1つだけ見せる（解決したいこと → その価値、の順）
+    val title = stringResource(
+        when (priority) {
+            OnboardingValuePriority.FEELING_WEEK_FIRST -> R.string.ob_p6_week_title
+            OnboardingValuePriority.WATCH_FILTER_FIRST -> R.string.ob_p6_watch_title
+            OnboardingValuePriority.PHONE_BREATH_FIRST -> R.string.ob_p6_phone_title
+        }
+    )
+    val body = stringResource(
+        when (priority) {
+            OnboardingValuePriority.FEELING_WEEK_FIRST -> R.string.ob_p6_week_body
+            OnboardingValuePriority.WATCH_FILTER_FIRST -> R.string.ob_p6_watch_body
+            OnboardingValuePriority.PHONE_BREATH_FIRST -> R.string.ob_p6_phone_body
+        }
+    )
 
     // 選択対象側の状態が一度だけ滑らかに切り替わる（違いを伝える）
     var highlighted by remember(priority) { mutableStateOf(!animationsEnabled) }
@@ -371,7 +376,12 @@ internal fun ValuePage(
         body = body,
         animationsEnabled = animationsEnabled,
         visualContent = {
-            if (isWatchFirst) {
+            if (priority == OnboardingValuePriority.FEELING_WEEK_FIRST) {
+                OnboardingWeekGlanceMock(
+                    isCurrentPage = isCurrentPage,
+                    animationsEnabled = animationsEnabled
+                )
+            } else if (priority == OnboardingValuePriority.WATCH_FILTER_FIRST) {
                 val stillScale by animateFloatAsState(
                     targetValue = if (highlighted && animationsEnabled) 1.04f else 1f,
                     animationSpec = if (animationsEnabled) tween(360, easing = FastOutSlowInEasing) else snap(),
