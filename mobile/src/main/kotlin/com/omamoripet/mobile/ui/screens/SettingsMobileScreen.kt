@@ -230,12 +230,15 @@ fun SettingsMobileScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp)
                         )
+                        // 左寄せだと見出し（同じ色・大きさ）に見え、下のおやすみ時間の見出しのように読めるため右寄せにする
                         TextButton(
                             onClick = { thresholdDetailExpanded = !thresholdDetailExpanded },
-                            contentPadding = PaddingValues(end = 12.dp),
-                            modifier = Modifier.semantics {
-                                stateDescription = if (thresholdDetailExpanded) expandedLabel else collapsedLabel
-                            }
+                            contentPadding = PaddingValues(start = 12.dp),
+                            modifier = Modifier
+                                .align(Alignment.End)
+                                .semantics {
+                                    stateDescription = if (thresholdDetailExpanded) expandedLabel else collapsedLabel
+                                }
                         ) {
                             Text(
                                 stringResource(
@@ -278,7 +281,6 @@ fun SettingsMobileScreen(
                     )
                 }
             }
-
 
             SectionHeader(text = stringResource(R.string.settings_breathing_section))
 

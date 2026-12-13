@@ -323,7 +323,7 @@ class MobileScreenshotTest {
     )
 
     @Test
-    @Config(qualifiers = "+ja-night-h1200dp")
+    @Config(qualifiers = "+ja-h1200dp-night")
     fun settings_ja_dark_healthData() = captureSettingsOpened(partlyAllowedHealthData(), "健康データ・AI連携")
 
     @Test
