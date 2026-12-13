@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -462,15 +463,16 @@ private fun BreathMark() {
 private fun WeekGlanceCounts(week: WeekGlance) {
     val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
     val color = MaterialTheme.colorScheme.onSurfaceVariant
+    // 文字を拡大して折り返しても、葉は 1 行目の高さにそろえる
+    val firstLineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            BreathMark()
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.height(firstLineHeight)) {
+                BreathMark()
+            }
             Text(
                 text = if (week.breathToday > 0) {
                     stringResource(R.string.history_week_breaths_today, week.breathTotal, week.breathToday)
