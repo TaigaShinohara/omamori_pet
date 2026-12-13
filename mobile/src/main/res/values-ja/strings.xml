@@ -62,14 +62,15 @@
     <string name="hc_unavailable">未導入でもWatch学習やスマホ深呼吸は使えます。</string>
 
     <string name="history_title">きろく</string>
-    <string name="history_demo_summary">デモ記録 · %1$d 回</string>
+    <string name="history_demo_summary">デモ記録 · %1$d回</string>
     <string name="history_week_title">この7日</string>
-    <string name="history_week_breaths">深呼吸 %1$d 回</string>
-    <string name="history_week_breaths_today">深呼吸 %1$d 回（きょう %2$d 回）</string>
-    <string name="history_week_elevated">心拍上昇 %1$d 回</string>
-    <string name="history_week_counts">%1$s · %2$s</string>
+    <string name="history_week_breaths">深呼吸%1$d回</string>
+    <string name="history_week_breaths_today">深呼吸%1$d回（きょう%2$d回）</string>
+    <string name="history_week_elevated">心拍上昇%1$d回</string>
     <string name="history_week_empty">この7日の記録はまだありません</string>
     <string name="history_week_day_a11y">%1$s：%2$s</string>
+    <string name="history_week_day_today">%1$s（今日）</string>
+    <string name="history_week_day_separator">。</string>
     <string name="history_week_list_separator">、</string>
     <string name="history_week_none">記録なし</string>
     <string name="history_section_today">今日</string>
@@ -77,11 +78,12 @@
     <string name="history_empty_title">まだ記録はありません</string>
     <string name="history_empty_body">深呼吸や気づきがここに残ります。</string>
     <string name="history_try_breathing">1分間の深呼吸</string>
-    <string name="history_breath_item">深呼吸 · %1$s</string>
-    <string name="history_breath_item_plain">1分間の深呼吸</string>
-    <string name="history_breath_delta">%1$d → %2$d bpm</string>
-    <string name="history_breath_duration">%1$d秒</string>
-    <string name="history_event_item">心拍上昇 · %1$d bpm（目安 %2$d）</string>
+    <string name="history_breath_item">深呼吸</string>
+    <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
+    <string name="history_breath_duration">%1$d\u2060秒</string>
+    <string name="history_event_item">心拍上昇</string>
+    <string name="history_event_detail">%1$d\u00A0bpm（目安\u00A0%2$d）</string>
+    <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">通知を1時間休止</string>
     <string name="history_demo_tag">デモ</string>
 
