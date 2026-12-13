@@ -1,7 +1,7 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえた。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新）
-- 対象コミット：`0e6376c`（深呼吸の画面の変更まで。`master` は `4383ee5` を取り込み済み）
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新）
+- 対象コミット：`c4445bc`（設定画面）と `0e6376c`（深呼吸の画面）。`master` は `6af435b` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.9` に準拠
 
@@ -17,7 +17,7 @@
 | AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | HealthConnectRecoveryCard | Health Connect 権限未許可時の復旧導線 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | WellnessNoticeCard | 医療非該当・自己観察目的の注記カード | `mobile/.../ui/screens/MobileScreenCommon.kt` | 使用中（プライバシー画面のみ） |
-| SectionHeader | 一覧・設定画面の統一セクション見出し | `mobile/.../ui/screens/MobileScreenCommon.kt` / `wear/.../WatchScreens.kt` (`ListSubHeader`) | 使用中（統合済み） |
+| SectionHeader | 一覧・設定画面の統一セクション見出し（開閉型を含む） | `mobile/.../ui/screens/MobileScreenCommon.kt` (`SectionHeader`, `CollapsibleSectionHeader`) / `wear/.../WatchScreens.kt` (`ListSubHeader`) | 使用中（統合済み） |
 | DemoModeFilterGroup | 動作確認用デモ状態の排他選択（Mobile） | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`DemoModeSelector`) | 使用中 |
 | HistoryTimelineRow | 呼吸・気づきイベントのタイムライン行（＋DemoTagBadge） | `mobile/.../ui/screens/HistoryMobileScreen.kt` | 使用中 |
 | SettingsSwitchRow | 即時反映される ON/OFF 設定行（行全体トグル対応） | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`） / `wear/.../WatchScreens.kt` (`SwitchButton`) | 使用中 |
@@ -33,6 +33,7 @@
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の葉、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
 | DayReserveCard | 今日の余裕が少ない日・体の変化かもしれない日だけ出す控えめな 1 枚 | `mobile/.../ui/screens/DayReserveCard.kt` | 使用中 |
 | SignalReviewItem | 体のサインが本人の気持ちの記録と合っているかの答え合わせ行 | `mobile/.../ui/screens/SettingsMobileScreen.kt` | 使用中 |
+| HealthDataItem | 健康データの読み取りをまとめて許可し、状況を文で示す行 | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`HealthDataItem`) | 使用中（2026-12-14 新規） |
 
 > **オンボーディング図版に関する注記**：オンボーディング内のステップ・価値・期待ページの図解構成（`StepPage` 等）は画面固有の図解イラストであり、他画面で汎用流用するパーツではないためカタログ単体登録は行わない（`OmamoriPetMobileAvatar` と既存 M3 アイコンのみ流用）。
 
@@ -57,7 +58,7 @@
   - 外周オーラと心拍高めの輪は体が動いても中心に留まり、体と目だけが移動・傾き・伸縮する。Wear は電池のため保持時間を `WEAR_DWELL_SCALE` 倍に伸ばす。
 - 狙い：数値を読む前に「今の自分は大丈夫か／息を整えるときか」を柔らかい表情と色で一瞬で感じてもらう。
 - アート方針との対応：「世界の言葉」「形の言語（ミニマル球体＋丸四角目）」「動きの性格」に準拠。
-- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `72dp` / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`）。
+- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`）。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
@@ -134,18 +135,18 @@
 
 ### SectionHeader
 - 役割：リストや設定内のグループ境界とセクション名を統一リズムで示す。
-- 使う場面：`HistoryMobileScreen`（今日／それ以前）、`SettingsMobileScreen`（通知。「健康データ・AI連携」「使い方・体験デモ」は開閉する `ListItem` の見出し）。Wear では `ListSubHeader` を正本とする。
+- 使う場面：`HistoryMobileScreen`（今日／それ以前）、`SettingsMobileScreen`（通知・深呼吸・このアプリについて。開閉するまとまりの「健康データ・AI連携」「使い方・体験デモ」は開閉型）。Wear では `ListSubHeader` を正本とする。
 - 使わない場面：カード内部の小見出し。
-- 状態：静的表示（`semantics { heading() }` 付き）。
+- 状態：静的表示（`semantics { heading() }` 付き）。開閉型は展開中／折りたたみ。閉じていても状況（連携中・未設定、体験デモ中の状態名）を右に添える。
 - 狙い：一覧のスキャン性を高め、画面間で同じ視覚リズムを保つ。
 - アート方針との対応：`titleSmall` + `primary`、統一パディング（16dp 横、上 16dp、下 4dp）。
-- バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/MobileScreenCommon.kt` (`internal fun SectionHeader`)
-- 登録日と経緯：2026-11-17 `DemoModeSelector` 内の独自見出しと履歴セクション見出しを統合して登録。
+- バリエーション：開閉型 `CollapsibleSectionHeader`。同じ `titleSmall` + `primary` で、行全体を押せる（56dp 以上）。右に状況とシェブロンを置き、TalkBack には見出し・ボタン・開閉の状態を伝える。動き軽減モードでは即時に切り替える。
+- 実装の場所：`mobile/.../ui/screens/MobileScreenCommon.kt` (`SectionHeader`, `CollapsibleSectionHeader`)
+- 登録日と経緯：2026-11-17 `DemoModeSelector` 内の独自見出しと履歴セクション見出しを統合して登録。2026-12-14 に開閉型を加え、設定の区切り線と `ListItem` の見出しを置き換えた。
 
 ### DemoModeFilterGroup
 - 役割：検証・デモ用の4状態（実測／おだやか／高め(静止)／移動後）を切り替える。
-- 使う場面：`SettingsMobileScreen` のデモセクション。
+- 使う場面：`SettingsMobileScreen` の「使い方・体験デモ」の中。直前に「「いま」に表示する状態」のラベル（見出しの意味を持つ）を置く。
 - 使わない場面：ホーム画面（誤ってデモに切替えないように隔離）。
 - 状態：選択中（チェックアイコン＋塗り）／非選択。
 - 狙い：狭い画面・文字拡大・日英切替でも文字が切れず安全に切り替えられる。
@@ -187,6 +188,17 @@
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`SignalReviewItem`)
 - 登録日と経緯：2026-12-13 監査でカタログ未登録と分かり登録（実装は PR #34〜#37）。
 
+### HealthDataItem
+- 役割：睡眠・心拍などの Health Connect の読み取りを、まとめて許可する行。許可の状況は件数の記号ではなく文で伝える。
+- 使う場面：`SettingsMobileScreen` の「健康データ・AI連携」の先頭。
+- 使わない場面：ホーム（未許可の復旧は `HealthConnectRecoveryCard`）。生理周期はとくに個人的な記録のため、この行にまとめず別の行で許可する。
+- 状態：未許可／一部だけ許可／許可済み（安静時の目安があれば添える）／拒否が続くと「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
+- 狙い：並んだ「許可」ボタンのどれを押すかで迷わせない。どのデータを読ませるかは、OS の許可画面で一つずつ選べる。
+- アート方針との対応：標準の `ListItem`（アイコン `ic_favorite_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
+- バリエーション：なし。
+- 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../health/HealthConnectManager.kt` (`healthDataPermissions`)
+- 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と生理周期の行に整理して登録。
+
 ### HistoryTimelineRow
 - 役割：深呼吸セッションおよび心拍上昇／スヌーズ記録を 1 行で表示する。見出しは記録の種類（深呼吸・心拍上昇・通知を1時間休止・気持ちの名前）、補足は「時刻」に数値があれば「 · 数値」を後ろに添える 1 つの型にする（心拍の前後、60 秒でない長さ、心拍の上がり幅と目安）。
 - 使う場面：`HistoryMobileScreen` の `LazyColumn` 内。
@@ -221,8 +233,8 @@
 - 役割：通知感度（+10 〜 +25 bpm、4段階）を調整する。
 - 使う場面：`SettingsMobileScreen` の通知セクション。
 - 使わない場面：Wear 画面（手首の狭い操作面には不向きなため Mobile 側へ集約）。
-- 状態：通常／ドラッグ中（ローカル値＋ステップ触覚）／確定時保存・同期。
-- 狙い：ドラッグ中のガタつきや過剰通信を防ぎ、両端の意味（敏感／控えめ）を添えて迷わせない。
+- 状態：通常／ドラッグ中（ローカル値＋ステップ触覚）／確定時保存・同期／「早める条件を見る」の開閉。
+- 狙い：ドラッグ中のガタつきや過剰通信を防ぎ、両端の意味（敏感／控えめ）を添えて迷わせない。下の注記は 1 文にして、早める条件の詳細は開いたときだけ出す。開く操作は右寄せにする（左寄せだと見出しと同じ色・大きさになり、下の行の見出しに見えるため）。
 - アート方針との対応：M3 `Slider` + `tnum` 数値＋`stateDescription`。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`）
@@ -314,6 +326,7 @@
 | --- | --- | --- | --- |
 | Settings 内の注意カード と PrivacyRationale 内の注意カード | `WellnessNoticeCard`（`MobileScreenCommon.kt`） | 同一メッセージ・同一構造の `OutlinedCard` の重複をなくしデザインを一貫させるため | 完了（2026-11-17）。のちに設定側は短い 1 文に置き換え |
 | Settings 各セクション見出し と DemoModeSelector 見出し と 履歴セクション見出し | `SectionHeader`（`MobileScreenCommon.kt`） | パディングとタイポグラフィの揺れをなくし画面間のリズムを揃えるため | 完了（2026-11-17） |
+| 設定の区切り線＋`ListItem` の見出し と `SectionHeader` | `SectionHeader`（開閉するまとまりは `CollapsibleSectionHeader`） | 同じ画面に見出しの形が 3 通りあったため | 完了（2026-12-14） |
 | `OmamoriPetMobileAvatar` と `OmamoriPetWearAvatar` | `:shared` の `PetEyeScripts` / `PetPalette` を正本とし、両描画はそれを読む | 手書きの数値が両モジュールでずれていたため（CALM の待ち時間、気持ち・心拍高め時の目の形）、Compose 非依存の純データとして 1 か所に寄せた | 完了（2026-12-11） |
 
 ---
@@ -332,6 +345,7 @@
 | 呼吸画面のフェーズ進捗バーと残り秒数（Mobile・Wear）、Wear の `N/5回目` 表記 | 2026-12-14 | ペットの大きさ・点と同じ意味の進捗を何重にも出していて、主役から視線が離れていたため | ペットの呼吸と `BreathingCycleDots`（残り秒数は動きを減らす設定のときだけ） |
 | 記録詳細の月齢表示 | 2026-12-11 | 根拠の薄い相関を誘い、「参考にする」判断材料として弱いため | なし（気圧は折りたたみ内に残す） |
 | Mobile 設定の表情プレビュー静止画（`pet_calm` / `pet_strain_*` の `Image`） | 2026-12-11 | 動くペットの魅力を伝えられず、ホームと別の見た目になっていたため | `OmamoriPetMobileAvatar` を 4 状態で並べる動くプレビュー（静止画は Wear プレビュー・Tile・オンボーディングで継続使用） |
+| 設定の Health Connect「許可」ボタン 4 つと「n/3」「n/4」の表示 | 2026-12-14 | 何を許すボタンなのか分かりにくく、数の記号が意味を伝えなかったため | `HealthDataItem`（状況は文）と生理周期の行 |
 
 
 ### 文字盤の心拍枠とバッテリー弧ゲージ

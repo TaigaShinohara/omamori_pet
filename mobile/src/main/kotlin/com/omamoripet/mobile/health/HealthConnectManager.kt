@@ -75,6 +75,9 @@ class HealthConnectManager(private val context: Context) {
         if (isSkinTemperatureSupported()) reserveCandidatePermissions
         else reserveCandidatePermissions - skinTemperaturePermission
 
+    /** 設定画面でまとめて求める読み取り。月経記録はとくに個人的なため含めず、個別に許可してもらう。 */
+    fun healthDataPermissions(): Set<String> = requiredPermissions + feelingPermissions + reservePermissions()
+
     fun checkAvailability(): HealthConnectAvailability {
         return when (HealthConnectClient.getSdkStatus(context)) {
             HealthConnectClient.SDK_AVAILABLE -> HealthConnectAvailability.AVAILABLE
