@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,10 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -308,8 +312,9 @@ fun HistoryMobileScreen(
 }
 
 /**
- * 「この 7 日」の俯瞰。曜日ごとに記録した気持ちの顔（最新 1 つ）と深呼吸の印を並べ、
- * 下に深呼吸と心拍上昇の回数だけを添える。点数・判定・色の優劣は出さない。
+ * 「この 7 日」の俯瞰。曜日ごとに記録した気持ちの顔（最新 1 つ）と深呼吸の葉を並べ、
+ * 下に深呼吸と心拍上昇の回数だけを添える（深呼吸の回数には葉を付け、凡例を兼ねる）。
+ * 点数・判定・色の優劣は出さない。
  */
 @Composable
 private fun WeekGlanceCard(
@@ -319,50 +324,38 @@ private fun WeekGlanceCard(
 ) {
     val locale = LocalLocale.current.platformLocale
     val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("E", locale) }
+    // 読み上げは曜日を省略しない（「金」だけだと「かね」などと読まれる）
+    val spokenDayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
     val noneLabel = stringResource(R.string.history_week_none)
     val listSeparator = stringResource(R.string.history_week_list_separator)
+    val daySeparator = stringResource(R.string.history_week_day_separator)
     val stripDescription = buildString {
         week.days.forEachIndexed { index, day ->
-            if (index > 0) append(" / ")
+            if (index > 0) append(daySeparator)
             val parts = ArrayList<String>(3)
             day.feelings.forEach { parts.add(stringResource(it.labelRes)) }
             if (day.breathCount > 0) parts.add(stringResource(R.string.history_week_breaths, day.breathCount))
             if (day.elevatedCount > 0) parts.add(stringResource(R.string.history_week_elevated, day.elevatedCount))
+            val weekday = spokenDayFormatter.format(day.date)
             append(
                 stringResource(
                     R.string.history_week_day_a11y,
-                    dayFormatter.format(day.date),
+                    if (day.isToday) stringResource(R.string.history_week_day_today, weekday) else weekday,
                     if (parts.isEmpty()) noneLabel else parts.joinToString(listSeparator)
                 )
             )
         }
     }
-    // 深呼吸は常に出し、心拍上昇は 1 回以上あるときだけ添える（Watch を使わない人に「0 回」を見せない）
-    val breathsText = if (week.breathToday > 0) {
-        stringResource(R.string.history_week_breaths_today, week.breathTotal, week.breathToday)
-    } else {
-        stringResource(R.string.history_week_breaths, week.breathTotal)
-    }
-    val countsText = if (week.elevatedTotal > 0) {
-        stringResource(
-            R.string.history_week_counts,
-            breathsText,
-            stringResource(R.string.history_week_elevated, week.elevatedTotal)
-        )
-    } else {
-        breathsText
-    }
-
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         modifier = modifier
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.history_week_title),
@@ -374,7 +367,7 @@ private fun WeekGlanceCard(
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics(mergeDescendants = true) { contentDescription = stripDescription }
+                    .clearAndSetSemantics { contentDescription = stripDescription }
             ) {
                 week.days.forEach { day ->
                     WeekGlanceDayColumn(
@@ -385,11 +378,7 @@ private fun WeekGlanceCard(
                 }
             }
             if (week.hasAnyRecord) {
-                Text(
-                    text = countsText,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                WeekGlanceCounts(week)
             } else {
                 Text(
                     text = stringResource(R.string.history_week_empty),
@@ -445,26 +434,61 @@ private fun WeekGlanceDayColumn(
                 )
             }
         }
-        // 「+n」の枠は常に同じ高さで確保し、下の葉の印が曜日ごとにずれないようにする
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(16.dp)) {
-            if (day.feelings.size > 1) {
-                Text(
-                    text = "+${day.feelings.size - 1}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = cs.onSurfaceVariant,
-                    maxLines = 1
-                )
+        // 葉の枠は常に確保して、曜日ごとの高さをそろえる
+        Box(modifier = Modifier.size(16.dp)) {
+            if (day.breathCount > 0) {
+                BreathMark()
             }
         }
-        if (day.breathCount > 0) {
-            Icon(
-                painter = painterResource(R.drawable.ic_spa_rounded),
-                contentDescription = null,
-                tint = cs.primary,
-                modifier = Modifier.size(14.dp)
+    }
+}
+
+/** 深呼吸の葉。日の下の印と回数の行で同じものを使う。 */
+@Composable
+private fun BreathMark() {
+    Icon(
+        painter = painterResource(R.drawable.ic_spa_rounded),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(16.dp)
+    )
+}
+
+/**
+ * この 7 日の回数。深呼吸の行は葉を添えて、日の下の葉が深呼吸の印だとわかるようにする。
+ * 深呼吸は常に出し、心拍上昇は 1 回以上あるときだけ添える（Watch を使わない人に「0回」を見せない）。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeekGlanceCounts(week: WeekGlance) {
+    val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    // 文字を拡大して折り返しても、葉は 1 行目の高さにそろえる
+    val firstLineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.height(firstLineHeight)) {
+                BreathMark()
+            }
+            Text(
+                text = if (week.breathToday > 0) {
+                    stringResource(R.string.history_week_breaths_today, week.breathTotal, week.breathToday)
+                } else {
+                    stringResource(R.string.history_week_breaths, week.breathTotal)
+                },
+                style = style,
+                color = color
             )
-        } else {
-            Spacer(Modifier.height(14.dp))
+        }
+        if (week.elevatedTotal > 0) {
+            Text(
+                text = stringResource(R.string.history_week_elevated, week.elevatedTotal),
+                style = style,
+                color = color
+            )
         }
     }
 }
@@ -483,29 +507,27 @@ private fun HistoryTimelineRow(
         when (item) {
             is HistoryTimelineItem.Breath -> {
                 val s = item.record
-                val headlineText = when {
-                    s.preBpm != null && s.postBpm != null -> {
-                        val deltaStr = stringResource(R.string.history_breath_delta, s.preBpm!!, s.postBpm!!)
-                        stringResource(R.string.history_breath_item, deltaStr)
-                    }
-                    s.durationSeconds == 60 -> stringResource(R.string.history_breath_item_plain)
-                    else -> {
-                        val secStr = stringResource(R.string.history_breath_duration, s.durationSeconds)
-                        stringResource(R.string.history_breath_item, secStr)
-                    }
+                val detail = when {
+                    s.preBpm != null && s.postBpm != null ->
+                        stringResource(R.string.history_breath_delta, s.preBpm!!, s.postBpm!!)
+                    s.durationSeconds != 60 ->
+                        stringResource(R.string.history_breath_duration, s.durationSeconds)
+                    else -> null
                 }
                 ListItem(
                     leadingContent = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_spa_rounded),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        TimelineLeading {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_spa_rounded),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     },
                     headlineContent = {
-                        Text(headlineText, style = headlineStyle)
+                        Text(stringResource(R.string.history_breath_item), style = headlineStyle)
                     },
-                    supportingContent = { Text(timeLabel, style = supportingStyle) },
+                    supportingContent = { Text(supportingText(timeLabel, detail), style = supportingStyle) },
                     trailingContent = if (item.isSimulated) {
                         { DemoTagBadge() }
                     } else {
@@ -516,27 +538,32 @@ private fun HistoryTimelineRow(
             is HistoryTimelineItem.Event -> {
                 val e = item.record
                 val isSnoozed = e.actionTaken == CalmEventAction.SNOOZED
+                val detail = if (isSnoozed) {
+                    null
+                } else {
+                    stringResource(R.string.history_event_detail, e.peakBpm, e.restingBaselineBpm)
+                }
                 ListItem(
                     leadingContent = {
-                        Icon(
-                            painter = painterResource(
-                                if (isSnoozed) R.drawable.ic_notifications_paused_rounded else R.drawable.ic_favorite_border_rounded
-                            ),
-                            contentDescription = null,
-                            tint = if (isSnoozed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
-                        )
+                        TimelineLeading {
+                            Icon(
+                                painter = painterResource(
+                                    if (isSnoozed) R.drawable.ic_notifications_paused_rounded else R.drawable.ic_favorite_border_rounded
+                                ),
+                                contentDescription = null,
+                                tint = if (isSnoozed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
+                            )
+                        }
                     },
                     headlineContent = {
                         Text(
-                            text = if (isSnoozed) {
-                                stringResource(R.string.history_event_snoozed)
-                            } else {
-                                stringResource(R.string.history_event_item, e.peakBpm, e.restingBaselineBpm)
-                            },
+                            text = stringResource(
+                                if (isSnoozed) R.string.history_event_snoozed else R.string.history_event_item
+                            ),
                             style = headlineStyle
                         )
                     },
-                    supportingContent = { Text(timeLabel, style = supportingStyle) },
+                    supportingContent = { Text(supportingText(timeLabel, detail), style = supportingStyle) },
                     trailingContent = if (item.isSimulated) {
                         { DemoTagBadge() }
                     } else {
@@ -548,7 +575,9 @@ private fun HistoryTimelineRow(
                 val feeling = item.record.feeling
                 ListItem(
                     leadingContent = {
-                        Image(painterResource(feeling.faceRes), contentDescription = null, modifier = Modifier.size(36.dp))
+                        TimelineLeading {
+                            Image(painterResource(feeling.faceRes), contentDescription = null, modifier = Modifier.fillMaxSize())
+                        }
                     },
                     headlineContent = { Text(stringResource(feeling.labelRes), style = headlineStyle) },
                     supportingContent = { Text(timeLabel, style = supportingStyle) },
@@ -567,6 +596,19 @@ private fun HistoryTimelineRow(
         }
     }
 }
+
+/** 行頭の枠。顔（36dp）とアイコン（24dp）を同じ幅にして、見出しの開始位置をそろえる。 */
+@Composable
+private fun TimelineLeading(content: @Composable () -> Unit) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp)) {
+        content()
+    }
+}
+
+/** 補足の行は「いつ」を先にして、数値は後ろに控えめに添える。 */
+@Composable
+private fun supportingText(timeLabel: String, detail: String?): String =
+    if (detail == null) timeLabel else stringResource(R.string.history_row_supporting, timeLabel, detail)
 
 @Composable
 private fun DemoTagBadge() {
