@@ -24,6 +24,8 @@
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt` | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
+| OnboardingHomeMock | ステップ 1〜3 で使うホームの簡略見本（見る場所だけ明るくする） | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
+| OnboardingWeekGlanceMock | 価値ページで使う「この7日」の簡略見本 | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
 | WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
 | FeelingQuickRecordRow | 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の印、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
@@ -227,11 +229,12 @@
 - 使う場面：`OnboardingScreen` 上部ヘッダー中央のみ。
 - 使わない場面：本体の呼吸画面・設定・履歴画面。
 - 状態：先頭（右端縮小）／中間（両端縮小）／末尾（完了点灯）。タップジャンプ不可、TalkBack 装飾除外。
+- 動き：点灯位置が動くか、窓がずれる区間ではドットの列全体が 1 つ分滑る。どのページでも必ずどちらかが起きる（止まって見えるページを作らない）。
 - 狙い：ページ数を数えて離脱する認知負荷を防ぎ、「1歩ずつ進んでいる」テンポ感を保つ。
-- アート方針との対応：主色 `primary`（現在・完了）＋ `outlineVariant`（未到達）、200ms の穏やかな幅・色遷移（Reduced Motion 時は即時）。
+- アート方針との対応：主色 `primary`（現在・完了）＋ `outlineVariant`（未到達）、240ms の穏やかな位置・幅・色の遷移（Reduced Motion 時は即時）。
 - バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingWindowDots`)
-- 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲート（狙い・流用検討・統一感確認）を通過して登録。
+- 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingWindowDots`)。各ドットの位置・大きさ・濃さは `:shared` の `computeWindowDotLayout` が決める。
+- 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲート（狙い・流用検討・統一感確認）を通過して登録。2026-12-13 に列が滑る動きを追加（中間ページで進捗が止まって見えたため）。
 
 ### OnboardingChoiceCard
 - 役割：悩み・環境・振動の好みを「次へボタンなし」で直感的に選ばせる 3 択専用カード。
@@ -243,6 +246,28 @@
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingChoiceCard`)
 - 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲートを通過して登録。
+
+### OnboardingHomeMock
+- 役割：使い方の 3 ステップで、ホームのどこを見て何をするかを、実際の画面と同じ並びの見本で示す。
+- 使う場面：`OnboardingScreen` のステップページ（#9〜#11）のみ。
+- 使わない場面：本体の画面（実物の `HeroStatusCard` を使う）。
+- 状態：`PET`（ペットの周りに輪）／`BREATH`（ボタンが一度押され、ペットが落ち着いた姿に変わる）／`FEELINGS`（「いい感じ」の顔に淡い丸が付き小さく弾む）。主役でない部分は濃さ 0.32。動きは各ページ 1 回だけで、Reduced Motion 時は最初から結果を見せる。
+- 狙い：3 ページで構図を変えず、見る場所だけを移して「ホームのこの 3 か所を使う」と一目でわかるようにする。
+- アート方針との対応：`HeroStatusCard` と同じ `primaryContainer` ＋ `shapes.extraLarge`。ペットと顔は静止画（`pet_strain_yellow`・`pet_calm`・`pet_feeling_*`）を使い、体の動きは付けない。文字は棒で置き換え、読み上げからは外す（見出しと本文が伝える）。
+- バリエーション：なし。
+- 実装の場所：`mobile/.../ui/screens/OnboardingMocks.kt` (`OnboardingHomeMock`)
+- 登録日と経緯：2026-12-13 オンボーディング見直しで登録。既存の部品（`HeroStatusCard`・`FeelingQuickRecordRow`）は実データと操作を前提にしているため流用せず、見た目の並びと色だけを揃えた。
+
+### OnboardingWeekGlanceMock
+- 役割：「いつもの落ち着きを知りたい」を選んだ人に、気持ちと深呼吸が 7 日分並ぶ様子を見せる。
+- 使う場面：`OnboardingScreen` の価値ページ（#6、`FEELING_WEEK_FIRST` のとき）のみ。
+- 使わない場面：きろく画面（実物の `WeekGlanceCard` を使う）。
+- 状態：入場時に左の曜日から 1 日ずつ現れる（90ms ずらし）。Reduced Motion 時は最初から全部を見せる。
+- 狙い：点数を付けず、顔と葉の並びだけで「1 週間の流れが見える」ことを伝える。
+- アート方針との対応：`WeekGlanceCard` と同じ `surfaceContainerLow`、顔（`pet_feeling_*`）、空の日の点（`outlineVariant`）、深呼吸の葉（`ic_spa_rounded`・`primary`）。曜日は月曜はじまりの固定で、右端を今日として強調する。
+- バリエーション：なし。
+- 実装の場所：`mobile/.../ui/screens/OnboardingMocks.kt` (`OnboardingWeekGlanceMock`)
+- 登録日と経緯：2026-12-13 オンボーディング見直しで登録。`WeekGlanceCard` は実データ（`WeekGlance`）と読み上げ用の説明文を前提にしているため流用せず、見た目を揃えた。
 
 ### WatchSetupGuideCard
 - 役割：Pixel Watch 連携を希望した初心者が未接続時に迷わないよう、3 手順を折りたたみで控えめに示す。

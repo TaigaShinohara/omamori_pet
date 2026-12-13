@@ -224,7 +224,6 @@ fun OnboardingScreen(
                     )
                     1 -> ChoiceQuestionPage(
                         title = stringResource(R.string.ob_p2_title),
-                        subtitle = stringResource(R.string.ob_p2_body),
                         options = listOf(
                             stringResource(R.string.ob_p2_opt1),
                             stringResource(R.string.ob_p2_opt2),
@@ -246,7 +245,6 @@ fun OnboardingScreen(
                     )
                     2 -> ChoiceQuestionPage(
                         title = stringResource(R.string.ob_p3_title),
-                        subtitle = stringResource(R.string.ob_p3_body),
                         options = listOf(
                             stringResource(R.string.ob_p3_opt1),
                             stringResource(R.string.ob_p3_opt2),
@@ -285,7 +283,6 @@ fun OnboardingScreen(
                     )
                     6 -> ChoiceQuestionPage(
                         title = stringResource(R.string.ob_p7_title),
-                        subtitle = stringResource(R.string.ob_p7_body),
                         options = listOf(
                             stringResource(R.string.ob_p7_opt1),
                             stringResource(R.string.ob_p7_opt2),
@@ -315,7 +312,7 @@ fun OnboardingScreen(
                         stepNumber = 1,
                         title = stringResource(R.string.ob_p9_title),
                         body = stringResource(R.string.ob_p9_body),
-                        iconRes = R.drawable.ic_spa_rounded,
+                        focus = OnboardingMockFocus.PET,
                         isCurrentPage = isCurrent,
                         animationsEnabled = animationsEnabled,
                         onNext = { performSmallAdvance(9) }
@@ -324,7 +321,7 @@ fun OnboardingScreen(
                         stepNumber = 2,
                         title = stringResource(R.string.ob_p10_title),
                         body = stringResource(R.string.ob_p10_body),
-                        iconRes = R.drawable.ic_spa_rounded,
+                        focus = OnboardingMockFocus.BREATH,
                         isCurrentPage = isCurrent,
                         animationsEnabled = animationsEnabled,
                         onNext = { performSmallAdvance(10) }
@@ -333,7 +330,7 @@ fun OnboardingScreen(
                         stepNumber = 3,
                         title = stringResource(R.string.ob_p11_title),
                         body = stringResource(R.string.ob_p11_body),
-                        iconRes = R.drawable.ic_history_rounded,
+                        focus = OnboardingMockFocus.FEELINGS,
                         isCurrentPage = isCurrent,
                         animationsEnabled = animationsEnabled,
                         onNext = { performSmallAdvance(11) }

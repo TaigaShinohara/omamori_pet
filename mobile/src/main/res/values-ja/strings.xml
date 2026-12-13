@@ -147,13 +147,11 @@
     <string name="ob_p1_body">動いていないのにドキドキするとき、そっと気づいて息を整えます。</string>
 
     <string name="ob_p2_title">いま、いちばん気になるのは？</string>
-    <string name="ob_p2_body">選んだ内容に合わせて案内を整えます。</string>
     <string name="ob_p2_opt1">動いていないのに、心拍が早くて落ち着かない</string>
     <string name="ob_p2_opt2">自分のいつもの落ち着きを知っておきたい</string>
     <string name="ob_p2_opt3">まだわからない（まずは見てみたい）</string>
 
     <string name="ob_p3_title">Pixel Watch はお持ちですか？</string>
-    <string name="ob_p3_body">なくてもスマホだけで今日から使えます。</string>
     <string name="ob_p3_opt1">持っていて、つなげて使いたい</string>
     <string name="ob_p3_opt2">今はスマホだけで使ってみたい</string>
     <string name="ob_p3_opt3">あとで決める（まだわからない）</string>
@@ -169,9 +167,9 @@
     <string name="ob_p4_reflect_learn_watch">いつもの落ち着きを知りたいあなたに。</string>
     <string name="ob_p4_body_learn_watch">Watch とスマホであなたの平常時目安を少しずつ学び、静かに見守ります。</string>
     <string name="ob_p4_reflect_learn_phone">自分の落ち着きを確かめたいあなたに。</string>
-    <string name="ob_p4_body_learn_phone">1分間の深呼吸とその日のきろくから、落ち着きの流れを振り返れます。</string>
+    <string name="ob_p4_body_learn_phone">気持ちを1タップで残すと、7日分を並べて見返せます。</string>
     <string name="ob_p4_reflect_learn_undecided">自分の落ち着きを知っておきたいあなたに。</string>
-    <string name="ob_p4_body_learn_undecided">毎日の小さな深呼吸を記録しつつ、Watch を追加すれば自動計測もできます。</string>
+    <string name="ob_p4_body_learn_undecided">まずはスマホで気持ちを1タップ。7日分を並べて見返せます。</string>
     <string name="ob_p4_reflect_open_watch">Watch とつなげて使ってみたいあなたに。</string>
     <string name="ob_p4_body_open_watch">手首で見守りつつ、気になったときは振動の呼吸ガイドですぐ整えられます。</string>
     <string name="ob_p4_reflect_open_phone">まずはスマホだけで試したいあなたに。</string>
@@ -186,9 +184,10 @@
     <string name="ob_p6_watch_body">階段や散歩のあとは静かに見送り、落ち着いているときの変化だけを見ます。</string>
     <string name="ob_p6_phone_title">時計がなくても、1分で息を整えられます。</string>
     <string name="ob_p6_phone_body">開いたら1タップで、画面と手元のリズムに合わせて深呼吸できます。</string>
+    <string name="ob_p6_week_title">気持ちの波を、1週間で見渡せます。</string>
+    <string name="ob_p6_week_body">残した気持ちと深呼吸が、曜日ごとに並びます。点数はつけません。</string>
 
     <string name="ob_p7_title">深呼吸のリズムを振動でも伝えますか？</string>
-    <string name="ob_p7_body">これから試す深呼吸を、手元のやさしい振動でも案内できます。</string>
     <string name="ob_p7_opt1">やさしい振動で教えてほしい</string>
     <string name="ob_p7_opt2">画面の動きだけで十分</string>
     <string name="ob_p7_opt3">あとで決める（標準: 振動あり）</string>
@@ -202,8 +201,8 @@
     <string name="ob_p9_body">今の気分や落ち着きを、ペットの色と表情で確かめます。</string>
     <string name="ob_p10_title">2. すう・はく</string>
     <string name="ob_p10_body">4秒吸って、2秒止めて、6秒吐く。リズムに合わせるだけです。</string>
-    <string name="ob_p11_title">3. ふりかえる</string>
-    <string name="ob_p11_body">深呼吸できた回数や気づきが、あとから静かに見返せます。</string>
+    <string name="ob_p11_title">3. のこす</string>
+    <string name="ob_p11_body">顔を1つ押すだけ。きろくの「この7日」に並びます。</string>
 
     <string name="ob_p12_title">下のペットを1回押して、ひと息ためす</string>
     <string name="ob_p12_tap_label">ひと息ためす</string>

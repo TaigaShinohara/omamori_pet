@@ -35,14 +35,18 @@ data class OnboardingAnswers(
 
 enum class OnboardingValuePriority {
     WATCH_FILTER_FIRST,
-    PHONE_BREATH_FIRST
+    PHONE_BREATH_FIRST,
+    FEELING_WEEK_FIRST
 }
 
+/**
+ * 価値のページに出す 1 枚を、まず悩み（1 問目）で選び、悩みが端末に左右される場合だけ端末（2 問目）で分ける。
+ * 「いつもの落ち着きを知りたい」人には、気持ちを残して 7 日分を見渡せる価値を見せる。
+ */
 fun resolveValuePriority(answers: OnboardingAnswers): OnboardingValuePriority =
     when {
+        answers.concern == OnboardingConcern.LEARN_BASELINE -> OnboardingValuePriority.FEELING_WEEK_FIRST
         answers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH -> OnboardingValuePriority.WATCH_FILTER_FIRST
-        answers.deviceStyle == OnboardingDeviceStyle.PHONE_ONLY -> OnboardingValuePriority.PHONE_BREATH_FIRST
-        answers.concern == OnboardingConcern.LEARN_BASELINE -> OnboardingValuePriority.WATCH_FILTER_FIRST
         else -> OnboardingValuePriority.PHONE_BREATH_FIRST
     }
 
@@ -77,6 +81,89 @@ fun computeWindowDotsState(
         hasMoreAfter = (windowStart + windowCount) < totalPages,
         isCompletedPage = clampedPage == totalPages - 1
     )
+}
+
+/** 窓ドット 1 つ分の描画位置と大きさ（単位は dp）。 */
+data class WindowDotSpec(
+    val page: Int,
+    val xDp: Float,
+    val widthDp: Float,
+    val heightDp: Float,
+    val visible: Boolean,
+    val active: Boolean
+)
+
+const val WINDOW_DOT_GAP_DP = 6f
+const val WINDOW_DOT_SIZE_DP = 8f
+const val WINDOW_DOT_ACTIVE_WIDTH_DP = 22f
+const val WINDOW_DOT_EDGE_SIZE_DP = 5f
+const val WINDOW_DOT_COMPLETED_WIDTH_DP = 10f
+
+/** 窓ドットを並べる帯の幅。窓の中身はこの幅の中央に寄せる。 */
+const val WINDOW_DOTS_TRACK_WIDTH_DP =
+    WINDOW_DOT_ACTIVE_WIDTH_DP + 4 * WINDOW_DOT_SIZE_DP + 4 * WINDOW_DOT_GAP_DP
+
+/**
+ * 全ページ分のドットの位置を返す。窓の外のドットも窓のすぐ外側に並べて透明にしておくので、
+ * 窓がずれるページでは帯全体が横へ流れ、どのページ送りでもドットが動いて見える。
+ */
+fun computeWindowDotLayout(
+    currentPage: Int,
+    totalPages: Int = ONBOARDING_TOTAL_PAGES,
+    maxVisibleDots: Int = 5
+): List<WindowDotSpec> {
+    val state = computeWindowDotsState(currentPage, totalPages, maxVisibleDots)
+    val activePage = state.windowStart + state.activeOffsetInWindow
+    val windowEnd = state.windowStart + state.windowCount
+
+    fun sizeInWindow(page: Int): Pair<Float, Float> {
+        val offset = page - state.windowStart
+        val isActive = page == activePage
+        val isEdgeReduced = (offset == 0 && state.hasMoreBefore && !isActive) ||
+            (offset == state.windowCount - 1 && state.hasMoreAfter && !isActive)
+        return when {
+            state.isCompletedPage -> WINDOW_DOT_COMPLETED_WIDTH_DP to WINDOW_DOT_SIZE_DP
+            isActive -> WINDOW_DOT_ACTIVE_WIDTH_DP to WINDOW_DOT_SIZE_DP
+            isEdgeReduced -> WINDOW_DOT_EDGE_SIZE_DP to WINDOW_DOT_EDGE_SIZE_DP
+            else -> WINDOW_DOT_SIZE_DP to WINDOW_DOT_SIZE_DP
+        }
+    }
+
+    val windowSizes = (state.windowStart until windowEnd).map(::sizeInWindow)
+    val windowWidth = windowSizes.sumOf { it.first.toDouble() }.toFloat() +
+        WINDOW_DOT_GAP_DP * (state.windowCount - 1)
+    val startX = ((WINDOW_DOTS_TRACK_WIDTH_DP - windowWidth) / 2f).coerceAtLeast(0f)
+    val outsidePitch = WINDOW_DOT_EDGE_SIZE_DP + WINDOW_DOT_GAP_DP
+
+    val xs = FloatArray(totalPages)
+    var cursor = startX
+    for ((index, page) in (state.windowStart until windowEnd).withIndex()) {
+        xs[page] = cursor
+        cursor += windowSizes[index].first + WINDOW_DOT_GAP_DP
+    }
+    for (page in 0 until state.windowStart) {
+        xs[page] = startX - (state.windowStart - page) * outsidePitch
+    }
+    for (page in windowEnd until totalPages) {
+        xs[page] = cursor + (page - windowEnd) * outsidePitch
+    }
+
+    return (0 until totalPages).map { page ->
+        val inWindow = page in state.windowStart until windowEnd
+        val (width, height) = if (inWindow) {
+            sizeInWindow(page)
+        } else {
+            WINDOW_DOT_EDGE_SIZE_DP to WINDOW_DOT_EDGE_SIZE_DP
+        }
+        WindowDotSpec(
+            page = page,
+            xDp = xs[page],
+            widthDp = width,
+            heightDp = height,
+            visible = inWindow,
+            active = page == activePage
+        )
+    }
 }
 
 enum class PraiseTier {

@@ -71,13 +71,70 @@ class OnboardingModelsTest {
             resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.PHONE_ONLY))
         )
         assertEquals(
+            OnboardingValuePriority.PHONE_BREATH_FIRST,
+            resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.UNDECIDED))
+        )
+        assertEquals(
             OnboardingValuePriority.WATCH_FILTER_FIRST,
             resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.HAS_WATCH))
         )
         assertEquals(
             OnboardingValuePriority.WATCH_FILTER_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.LEARN_BASELINE, OnboardingDeviceStyle.UNDECIDED))
+            resolveValuePriority(OnboardingAnswers(OnboardingConcern.UNDECIDED, OnboardingDeviceStyle.HAS_WATCH))
         )
+        assertEquals(
+            OnboardingValuePriority.PHONE_BREATH_FIRST,
+            resolveValuePriority(OnboardingAnswers(OnboardingConcern.UNDECIDED, OnboardingDeviceStyle.UNDECIDED))
+        )
+    }
+
+    @Test
+    fun `value priority follows the concern before the device for people who want to know their usual self`() {
+        for (device in OnboardingDeviceStyle.entries) {
+            assertEquals(
+                OnboardingValuePriority.FEELING_WEEK_FIRST,
+                resolveValuePriority(OnboardingAnswers(OnboardingConcern.LEARN_BASELINE, device))
+            )
+        }
+    }
+
+    @Test
+    fun `every page turn visibly moves the dots - the lit dot moves or the strip slides`() {
+        val total = ONBOARDING_TOTAL_PAGES
+        for (page in 0 until total - 1) {
+            val before = computeWindowDotLayout(page, total)
+            val after = computeWindowDotLayout(page + 1, total)
+            val litBefore = before.single { it.active }
+            val litAfter = after.single { it.active }
+            assertEquals(page, litBefore.page)
+            assertEquals(page + 1, litAfter.page)
+
+            val litMovedOnScreen = litAfter.xDp != litBefore.xDp
+            val sharedVisible = (0 until total).filter { before[it].visible && after[it].visible }
+            val stripSlidLeft = sharedVisible.isNotEmpty() && sharedVisible.all { after[it].xDp < before[it].xDp }
+            assertTrue("page $page -> ${page + 1} looks static", litMovedOnScreen || stripSlidLeft)
+        }
+    }
+
+    @Test
+    fun `window dot layout shows at most 5 dots and keeps them inside the track`() {
+        for (page in 0 until ONBOARDING_TOTAL_PAGES) {
+            val layout = computeWindowDotLayout(page)
+            val visible = layout.filter { it.visible }
+            assertEquals(5, visible.size)
+            visible.forEach { dot ->
+                assertTrue(dot.xDp >= 0f)
+                assertTrue(dot.xDp + dot.widthDp <= WINDOW_DOTS_TRACK_WIDTH_DP)
+            }
+            // 窓の中のドットは左から順に重ならず並ぶ
+            visible.zipWithNext().forEach { (left, right) ->
+                assertTrue(left.xDp + left.widthDp + WINDOW_DOT_GAP_DP <= right.xDp + 0.001f)
+            }
+            // 窓の外のドットは帯の外に置く（見えない位置から流れ込む）
+            layout.filter { !it.visible }.forEach { dot ->
+                assertTrue(dot.xDp + dot.widthDp <= 0f || dot.xDp >= WINDOW_DOTS_TRACK_WIDTH_DP)
+            }
+        }
     }
 
     @Test
