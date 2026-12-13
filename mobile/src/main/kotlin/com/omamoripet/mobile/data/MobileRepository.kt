@@ -16,6 +16,7 @@ import com.omamoripet.mobile.ai.CalmAdvisorEngine
 import com.omamoripet.mobile.ai.GeminiNanoAdvisorEngine
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.HealthConnectManager
+import com.omamoripet.mobile.health.backfillSignHistory
 import com.omamoripet.mobile.health.readFeelingPressure
 import com.omamoripet.mobile.health.resolveHealthConnectRefresh
 import com.omamoripet.mobile.sync.PhoneWearSyncClient
@@ -67,11 +68,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.UUID
 
 private val Context.mobileDataStore: DataStore<Preferences> by preferencesDataStore(name = "omamori_mobile_prefs")
@@ -477,9 +480,12 @@ class MobileRepository(
             } else {
                 previousSigns
             }
-            val signs = healthConnectManager.readNightSigns(granted, restingSigns)
+            val read = healthConnectManager.readNightSigns(granted, restingSigns)
+            val signs = read.today
             bodySigns = signs
-            signHistory = updateSignHistory(signHistory, signs)
+            signHistory = withContext(Dispatchers.Default) {
+                updateSignHistory(backfillSignHistory(signHistory, read.samples, ZonedDateTime.now()), signs)
+            }
             context.mobileDataStore.edit {
                 it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs)
                 it[Keys.SIGN_HISTORY] = OmamoriJson.encode(signHistory)

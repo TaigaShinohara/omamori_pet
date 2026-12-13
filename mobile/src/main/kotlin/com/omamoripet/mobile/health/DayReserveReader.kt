@@ -1,6 +1,8 @@
 package com.omamoripet.mobile.health
 
+import com.omamoripet.mobile.data.BodySigns
 import com.omamoripet.shared.domain.DayReserveRules
+import com.omamoripet.shared.domain.ReserveSignal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -62,15 +64,97 @@ internal data class NightlyValues(val lastNight: Double?, val previousNights: Li
  * 18時以降の値は翌朝の分として数え、夜ごとの中央値にまとめる。
  * 今朝の値がまだ届いていなければ、前の夜の値で代用しない。
  */
-internal fun nightlyValues(samples: List<Pair<Instant, Double>>, now: ZonedDateTime): NightlyValues {
-    val today: LocalDate = now.toLocalDate()
-    val nights = samples.filter { it.first <= now.toInstant() }
+internal fun nightlyValues(samples: List<Pair<Instant, Double>>, now: ZonedDateTime): NightlyValues =
+    nightlyMedians(samples, now).valuesOn(now.toLocalDate())
+
+/** 起きた日ごとの、夜の計測値の中央値。 */
+private fun nightlyMedians(samples: List<Pair<Instant, Double>>, now: ZonedDateTime): Map<LocalDate, Double> =
+    samples.filter { it.first <= now.toInstant() }
         .groupBy({ it.first.atZone(now.zone).plusHours(HOURS_TO_WAKE_DAY).toLocalDate() }, { it.second })
         .mapValues { DayReserveRules.medianValue(it.value)!! }
-    return NightlyValues(
-        lastNight = nights[today],
-        previousNights = (1L..RESERVE_HISTORY_DAYS).mapNotNull { nights[today.minusDays(it)] }
-    )
-}
+
+private fun Map<LocalDate, Double>.valuesOn(day: LocalDate): NightlyValues = NightlyValues(
+    lastNight = this[day],
+    previousNights = (1L..RESERVE_HISTORY_DAYS).mapNotNull { this[day.minusDays(it)] }
+)
 
 private const val HOURS_TO_WAKE_DAY = 6L
+
+/** アプリを開かなかった日や同期が遅れた日を、後から埋め直す日数。 */
+internal const val BACKFILL_DAYS = 30L
+
+/** 過去の日も「いつも」と比べられるように、まとめて読む日数。 */
+internal const val SIGN_READ_DAYS = BACKFILL_DAYS + RESERVE_HISTORY_DAYS + 2
+
+/** 1回の読み取りで集めた計測値。null は許可がないか読めなかったもので、保存済みの内容を変えない。 */
+internal data class SignSamples(
+    val resting: List<Pair<Instant, Int>>? = null,
+    val sleep: List<SleepInterval>? = null,
+    val hrv: List<Pair<Instant, Double>>? = null,
+    val skinTemp: List<Pair<Instant, Double>>? = null,
+    val respiratory: List<Pair<Instant, Double>>? = null
+)
+
+/**
+ * 過去の日のサインを、その日の終わりの時点の値で埋め直す。
+ * 比べられた項目だけを置き換え、読めなかった項目は保存済みのまま残す。
+ */
+internal fun backfillSignHistory(
+    history: List<BodySigns>,
+    samples: SignSamples,
+    now: ZonedDateTime
+): List<BodySigns> {
+    val byDay = history.associateBy { it.epochDay }.toMutableMap()
+    val hrvNights = samples.hrv?.let { nightlyMedians(it, now) }
+    val skinNights = samples.skinTemp?.let { nightlyMedians(it, now) }
+    val respiratoryNights = samples.respiratory?.let { nightlyMedians(it, now) }
+
+    for (daysAgo in 1L..BACKFILL_DAYS) {
+        val at = now.minusDays(daysAgo).with(LocalTime.MAX)
+        val day = at.toLocalDate()
+        val empty = BodySigns(day.toEpochDay())
+        var signs = byDay[empty.epochDay] ?: empty
+
+        samples.resting?.let { resting ->
+            val from = at.minusDays(RESERVE_HISTORY_DAYS).toInstant()
+            val summary = summarizeRestingHeartRate(
+                resting.filter { it.first > from && it.first <= at.toInstant() }, at.toInstant(), at.zone
+            )
+            if (summary?.comparable == true) {
+                signs = signs.copy(
+                    restingAboveBpm = summary.aboveTypicalBpm,
+                    measured = signs.measured + ReserveSignal.RESTING
+                )
+            }
+        }
+        samples.sleep?.let { sleepNights(it, at) }
+            ?.takeIf { isComparable(it.lastNight, it.previousNights) }
+            ?.let {
+                signs = signs.copy(
+                    sleepShortMinutes = DayReserveRules.sleepShortMinutes(it.lastNight, it.previousNights),
+                    measured = signs.measured + ReserveSignal.SLEEP
+                )
+            }
+        hrvNights?.valuesOn(day)
+            ?.takeIf { isComparable(it.lastNight, it.previousNights) }
+            ?.let {
+                signs = signs.copy(
+                    hrvLowPercent = DayReserveRules.hrvLowPercent(it.lastNight, it.previousNights),
+                    measured = signs.measured + ReserveSignal.HRV
+                )
+            }
+        skinNights?.valuesOn(day)
+            ?.takeIf { isComparable(it.lastNight, it.previousNights) }
+            ?.let {
+                signs = signs.copy(skinTempAboveC = DayReserveRules.skinTempAboveC(it.lastNight, it.previousNights))
+            }
+        respiratoryNights?.valuesOn(day)
+            ?.takeIf { isComparable(it.lastNight, it.previousNights) }
+            ?.let {
+                signs = signs.copy(respiratoryAbove = DayReserveRules.respiratoryAbove(it.lastNight, it.previousNights))
+            }
+
+        if (signs != empty) byDay[empty.epochDay] = signs
+    }
+    return byDay.values.sortedBy { it.epochDay }
+}
