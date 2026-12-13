@@ -34,6 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -203,7 +204,9 @@ fun BreathingMobileScreen(
                 breathFractionProvider = breathFractionProvider,
                 interactive = false,
                 size = 160.dp,
-                celebrateTrigger = celebrateCount
+                celebrateTrigger = celebrateCount,
+                // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
+                inBreathingSession = true
             )
 
             val shownPhase = if (completed) -1 else phaseIndex
@@ -244,7 +247,7 @@ fun BreathingMobileScreen(
                             Text(
                                 text = stringResource(R.string.ob_praise_complete_2),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.secondary,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -308,12 +311,16 @@ fun BreathingMobileScreen(
                             Text(stringResource(R.string.breathing_done_back))
                         }
                     } else {
+                        // 呼吸中に色を持つのはペットと点だけ。やめる操作は静かな色にする（Wear と同じ）
                         TextButton(
                             onClick = {
                                 running = false
                                 vibrator?.cancel()
                                 onBack()
                             },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
                             Icon(painter = painterResource(R.drawable.ic_arrow_back_rounded), contentDescription = null)
@@ -338,7 +345,7 @@ private fun breathingCueText(phase: Int): String = when (phase) {
 /** 何回目かを示す点。済は塗り、今は横長、これからは輪郭だけにして、色がなくても見分けられるようにする。 */
 @Composable
 private fun BreathingCycleDots(cycle: Int, totalCycles: Int, description: String) {
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = MaterialTheme.colorScheme.secondary
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
