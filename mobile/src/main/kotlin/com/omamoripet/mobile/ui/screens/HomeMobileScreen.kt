@@ -257,16 +257,19 @@ private fun HeroStatusCard(
     val contentColor by animateColorAsState(targetContentColor, animationSpec = colorSpec, label = "heroFg")
 
     val delta = uiState.currentHeartRateBpm?.minus(uiState.restingBaselineBpm)
-    val stateTitle = if (isPhoneOnlyIdle) {
+    // Watch とつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
+    val stateTitle = if (isPhoneOnlyIdle && !uiState.isWatchConnected) {
         stringResource(R.string.state_phone_ready_title)
     } else {
         stringResource(resolvePetStateLabelRes(uiState.omamoriState, uiState.petHeartRateColor))
     }
+    // 見出し・数値・ボタンが言うことは繰り返さず、状況か気持ちだけを添える
     val stateDesc = when {
         isPhoneOnlyIdle && uiState.isWatchConnected -> stringResource(R.string.state_watch_paired_waiting_desc)
         isPhoneOnlyIdle -> stringResource(R.string.state_phone_ready_desc)
-        uiState.omamoriState == OmamoriState.ELEVATED_AT_REST -> stringResource(R.string.state_elevated_desc, delta ?: 0)
-        uiState.omamoriState == OmamoriState.BREATHING -> stringResource(R.string.state_breathing_desc)
+        uiState.omamoriState == OmamoriState.ELEVATED_AT_REST -> stringResource(R.string.state_elevated_desc)
+        uiState.omamoriState == OmamoriState.RESTING && uiState.motionState == MotionState.OFF_BODY ->
+            stringResource(R.string.state_off_wrist_desc)
         else -> ""
     }
     val motionIconRes = when (uiState.motionState) {
@@ -424,14 +427,6 @@ private fun HeroStatusCard(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-            if (!uiState.hasCompletedFirstBreathing && isPhoneOnlyIdle) {
-                Text(
-                    text = stringResource(R.string.first_breath_hint),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = contentColor.copy(alpha = 0.85f)
-                )
-            }
-
             // Watch 接続・デモ時はモーションと目安を1行に集約し、未接続時は HC 値があるときのみ添える
             if (!isPhoneOnlyIdle) {
                 Row(

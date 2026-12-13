@@ -681,7 +681,6 @@ class MobileRepository(
             .atStartOfDay(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
-        val todayEvents = state.calmEvents.count { !it.isSimulated && it.timestampEpochMs >= todayStart }
         val todayBreaths = state.breathingSessions.filter { !it.isSimulated && it.startedAtEpochMs >= todayStart }
         val lastDelta = todayBreaths.firstOrNull()?.let { s ->
             if (s.preBpm != null && s.postBpm != null) s.postBpm!! - s.preBpm!! else null
@@ -689,13 +688,9 @@ class MobileRepository(
         val output = advisorEngine.generateReflection(
             AdvisorInput(
                 omamoriState = state.omamoriState,
-                currentBpm = state.currentHeartRateBpm,
-                restingBaselineBpm = state.restingBaselineBpm,
                 motionState = state.motionState,
-                todayElevatedCount = todayEvents,
                 todayBreathingCount = todayBreaths.size,
-                lastBreathingDeltaBpm = lastDelta,
-                isWatchConnected = state.isWatchConnected || state.isSimulated
+                lastBreathingDeltaBpm = lastDelta
             )
         )
         _uiState.update {

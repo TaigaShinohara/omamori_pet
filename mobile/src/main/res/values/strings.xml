@@ -6,13 +6,12 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="state_phone_ready_title">Ready to breathe</string>
+    <string name="state_phone_ready_title">Ready anytime</string>
 
-    <string name="state_elevated_desc">+%1$d bpm at rest. Take a 1-min breath.</string>
-    <string name="state_breathing_desc">Following a gentle pace.</string>
-    <string name="state_phone_ready_desc">Settle in 1 minute, no watch needed.</string>
-    <string name="state_watch_paired_waiting_desc">Open the Watch app to start sensing. You can breathe on your phone anytime.</string>
-    <string name="first_breath_hint">Try your first 1-minute breath to begin</string>
+    <string name="state_elevated_desc">No need to rush right now.</string>
+    <string name="state_off_wrist_desc">Sensing resumes once you\'re wearing it.</string>
+    <string name="state_phone_ready_desc">No watch needed.</string>
+    <string name="state_watch_paired_waiting_desc">Sensing starts when your heart rate arrives.</string>
 
     <string name="watch_badge_demo">Demo</string>
     <string name="watch_badge_demo_exit">Exit</string>

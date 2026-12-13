@@ -25,6 +25,7 @@ class GeminiNanoAdvisorEngineTest {
     ) : NanoTextClient {
         var generateCalls = 0
         var downloadCalls = 0
+        var lastPrompt: String? = null
 
         override suspend fun checkStatus(): Int {
             if (statusDelayMs > 0) delay(statusDelayMs)
@@ -39,6 +40,7 @@ class GeminiNanoAdvisorEngineTest {
 
         override suspend fun generate(prompt: String): String? {
             generateCalls++
+            lastPrompt = prompt
             val next = if (generateResults.isEmpty()) Result.success("Calm words.") else generateResults.removeFirst()
             return next.getOrThrow()
         }
@@ -48,10 +50,7 @@ class GeminiNanoAdvisorEngineTest {
 
     private fun input() = AdvisorInput(
         omamoriState = OmamoriState.CALM,
-        currentBpm = 62,
-        restingBaselineBpm = 65,
         motionState = MotionState.STILL_CONFIRMED,
-        todayElevatedCount = 0,
         todayBreathingCount = 1,
         lastBreathingDeltaBpm = -3,
         isJapanese = false
@@ -199,5 +198,26 @@ class GeminiNanoAdvisorEngineTest {
         assertEquals(noStop, engine(FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(noStop))))).generateReflection(input()).text)
         val quoted = "「ゆっくり息を吐いてみましょう。」そのあと肩の力をぬいて、もう一度ゆっくり吸ってみてください。"
         assertEquals("「ゆっくり息を吐いてみましょう。」", engine(FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(quoted))))).generateReflection(input()).text)
+    }
+
+    /** 主役カードと同じこと（数値・心拍・深呼吸の提案・状態名）を言う文は、定型文に差し替える。 */
+    @Test
+    fun repeatingTheHeroCard_fallsBackToTemplate() = runBlocking {
+        val repeats = listOf("62 bpm です。", "心拍は落ち着いています。", "深呼吸しませんか。", "穏やかな時間ですね。", "You seem calm.")
+        for (text in repeats) {
+            val client = FakeNanoClient(generateResults = ArrayDeque(listOf(Result.success(text))))
+            val output = engine(client).generateReflection(input())
+            assertFalse(text, output.usedGeminiNano)
+            assertEquals(AiBackendStatus.GEMINI_NANO_AVAILABLE, output.backendStatus)
+        }
+    }
+
+    /** 端末AIには、主役カードが出している心拍の数値を渡さない。 */
+    @Test
+    fun prompt_doesNotCarryHeartRateNumbers() = runBlocking {
+        val client = FakeNanoClient()
+        engine(client).generateReflection(input().copy(lastBreathingDeltaBpm = -13, isJapanese = true))
+        assertFalse(client.lastPrompt!!.contains("13"))
+        assertTrue(client.lastPrompt!!.contains("少しゆるんだ"))
     }
 }
