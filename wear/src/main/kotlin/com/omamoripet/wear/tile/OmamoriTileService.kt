@@ -1,5 +1,7 @@
 package com.omamoripet.wear.tile
 
+import android.content.Context
+import androidx.compose.ui.graphics.toArgb
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders
 import androidx.wear.protolayout.DimensionBuilders
@@ -25,6 +27,7 @@ import com.omamoripet.wear.data.WatchUiState
 import com.omamoripet.wear.data.forDisplay
 import com.omamoripet.wear.data.readingExpiresAt
 import com.omamoripet.wear.data.withoutReading
+import com.omamoripet.wear.ui.OmamoriWearColorScheme
 import com.omamoripet.wear.ui.resolvePetDrawableRes
 import com.omamoripet.wear.ui.resolvePetStateLabelRes
 import kotlinx.coroutines.CoroutineScope
@@ -61,120 +64,18 @@ class OmamoriTileService : TileService() {
             val timeline = TimelineBuilders.Timeline.Builder()
             val expiresAt = state.readingExpiresAt
             if (expiresAt != null) {
-                timeline.addTimelineEntry(entry(state, requestParams).setValidity(
+                timeline.addTimelineEntry(buildTileEntry(this@OmamoriTileService, state, requestParams).setValidity(
                     TimelineBuilders.TimeInterval.Builder().setStartMillis(0L).setEndMillis(expiresAt).build()
                 ).build())
-                timeline.addTimelineEntry(entry(state.withoutReading(), requestParams).setValidity(
+                timeline.addTimelineEntry(buildTileEntry(this@OmamoriTileService, state.withoutReading(), requestParams).setValidity(
                     TimelineBuilders.TimeInterval.Builder().setStartMillis(expiresAt).setEndMillis(Long.MAX_VALUE).build()
                 ).build())
             } else {
-                timeline.addTimelineEntry(entry(state, requestParams).build())
+                timeline.addTimelineEntry(buildTileEntry(this@OmamoriTileService, state, requestParams).build())
             }
             TileBuilders.Tile.Builder().setResourcesVersion(RESOURCES_VERSION)
                 .setFreshnessIntervalMillis(1_800_000L).setTileTimeline(timeline.build()).build()
         }
-
-    private fun entry(
-        uiState: WatchUiState,
-        requestParams: RequestBuilders.TileRequest
-    ): TimelineBuilders.TimelineEntry.Builder {
-        val state = uiState.evaluation.state
-        val petHeartRateColor = uiState.evaluation.petHeartRateColor
-        val bpm = uiState.snapshot.currentHeartRateBpm
-        val delta = uiState.evaluation.deltaFromRestingBpm
-
-        val stateTitle = getString(resolvePetStateLabelRes(state, petHeartRateColor))
-        val bpmText = if (bpm != null && delta != null) {
-            val sign = if (delta >= 0) "+" else ""
-            "$bpm bpm ($sign$delta)"
-        } else {
-            null
-        }
-        val motionLabel = when {
-            uiState.snapshot.motionState == MotionState.OFF_BODY -> getString(R.string.off_body)
-            bpm == null -> getString(R.string.waiting_for_reading)
-            uiState.snapshot.motionState == MotionState.STILL_CONFIRMED -> getString(R.string.still_confirmed)
-            else -> getString(R.string.recent_movement)
-        }
-        val petResourceId = resources.getResourceEntryName(
-            resolvePetDrawableRes(state, petHeartRateColor = petHeartRateColor)
-        )
-
-        val openBreathingAction = ActionBuilders.LaunchAction.Builder()
-            .setAndroidActivity(
-                ActionBuilders.AndroidActivity.Builder()
-                    .setClassName(MainActivity::class.java.name)
-                    .setPackageName(packageName)
-                    .addKeyToExtraMapping(
-                        MainActivity.EXTRA_OPEN_BREATHING,
-                        ActionBuilders.booleanExtra(true)
-                    )
-                    .build()
-            )
-            .build()
-
-        val primaryColor = 0xFF8FD3B6.toInt()
-        val onPrimaryColor = 0xFF0A261B.toInt()
-        val materialColors = Colors(
-            primaryColor,
-            onPrimaryColor,
-            0xFF1D2631.toInt(),
-            0xFFECE8DF.toInt()
-        )
-
-        val contentBuilder = LayoutElementBuilders.Column.Builder()
-            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-            .addContent(
-                LayoutElementBuilders.Image.Builder()
-                    .setResourceId(petResourceId)
-                    .setWidth(DimensionBuilders.dp(56f))
-                    .setHeight(DimensionBuilders.dp(56f))
-                    .build()
-            )
-            .addContent(
-                Text.Builder(this@OmamoriTileService, stateTitle)
-                    .setTypography(Typography.TYPOGRAPHY_TITLE3)
-                    .setColor(ColorBuilders.argb(0xFFECE8DF.toInt()))
-                    .build()
-            )
-        if (bpmText != null) {
-            contentBuilder.addContent(
-                Text.Builder(this@OmamoriTileService, bpmText)
-                    .setTypography(Typography.TYPOGRAPHY_BODY1)
-                    .setColor(ColorBuilders.argb(primaryColor))
-                    .build()
-            )
-        }
-        val content = contentBuilder
-            .addContent(
-                Text.Builder(this@OmamoriTileService, motionLabel)
-                    .setTypography(Typography.TYPOGRAPHY_CAPTION1)
-                    .setColor(ColorBuilders.argb(0xFFB4BCC4.toInt()))
-                    .build()
-            )
-            .build()
-
-        val chip = CompactChip.Builder(
-            this@OmamoriTileService,
-            getString(R.string.action_breathe_1m),
-            ModifiersBuilders.Clickable.Builder()
-                .setOnClick(openBreathingAction)
-                .build(),
-            requestParams.deviceConfiguration
-        )
-            .setChipColors(ChipColors.primaryChipColors(materialColors))
-            .build()
-
-        val layout = PrimaryLayout.Builder(requestParams.deviceConfiguration)
-            .setResponsiveContentInsetEnabled(true)
-            .setContent(content)
-            .setPrimaryChipContent(chip)
-            .build()
-
-        return TimelineBuilders.TimelineEntry.Builder().setLayout(
-            LayoutElementBuilders.Layout.Builder().setRoot(layout).build()
-        )
-    }
 
     override fun onTileResourcesRequest(
         requestParams: RequestBuilders.ResourcesRequest
@@ -193,4 +94,108 @@ class OmamoriTileService : TileService() {
         }
         tileResources.build()
     }
+}
+
+/** タイルのレイアウト。テストで色を確かめられるように、Service から分けてある。 */
+internal fun buildTileEntry(
+    context: Context,
+    uiState: WatchUiState,
+    requestParams: RequestBuilders.TileRequest
+): TimelineBuilders.TimelineEntry.Builder {
+    val state = uiState.evaluation.state
+    val petHeartRateColor = uiState.evaluation.petHeartRateColor
+    val bpm = uiState.snapshot.currentHeartRateBpm
+    val delta = uiState.evaluation.deltaFromRestingBpm
+
+    val stateTitle = context.getString(resolvePetStateLabelRes(state, petHeartRateColor))
+    val bpmText = if (bpm != null && delta != null) {
+        val sign = if (delta >= 0) "+" else ""
+        "$bpm bpm ($sign$delta)"
+    } else {
+        null
+    }
+    val motionLabel = when {
+        uiState.snapshot.motionState == MotionState.OFF_BODY -> context.getString(R.string.off_body)
+        bpm == null -> context.getString(R.string.waiting_for_reading)
+        uiState.snapshot.motionState == MotionState.STILL_CONFIRMED -> context.getString(R.string.still_confirmed)
+        else -> context.getString(R.string.recent_movement)
+    }
+    val petResourceId = context.resources.getResourceEntryName(
+        resolvePetDrawableRes(state, petHeartRateColor = petHeartRateColor)
+    )
+
+    val openBreathingAction = ActionBuilders.LaunchAction.Builder()
+        .setAndroidActivity(
+            ActionBuilders.AndroidActivity.Builder()
+                .setClassName(MainActivity::class.java.name)
+                .setPackageName(context.packageName)
+                .addKeyToExtraMapping(
+                    MainActivity.EXTRA_OPEN_BREATHING,
+                    ActionBuilders.booleanExtra(true)
+                )
+                .build()
+        )
+        .build()
+
+    val theme = OmamoriWearColorScheme
+    val primaryColor = theme.primary.toArgb()
+    val materialColors = Colors(
+        primaryColor,
+        theme.onPrimary.toArgb(),
+        theme.surfaceContainer.toArgb(),
+        theme.onSurface.toArgb()
+    )
+
+    val contentBuilder = LayoutElementBuilders.Column.Builder()
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .addContent(
+            LayoutElementBuilders.Image.Builder()
+                .setResourceId(petResourceId)
+                .setWidth(DimensionBuilders.dp(56f))
+                .setHeight(DimensionBuilders.dp(56f))
+                .build()
+        )
+        .addContent(
+            Text.Builder(context, stateTitle)
+                .setTypography(Typography.TYPOGRAPHY_TITLE3)
+                .setColor(ColorBuilders.argb(theme.onSurface.toArgb()))
+                .build()
+        )
+    if (bpmText != null) {
+        contentBuilder.addContent(
+            Text.Builder(context, bpmText)
+                .setTypography(Typography.TYPOGRAPHY_BODY1)
+                .setColor(ColorBuilders.argb(primaryColor))
+                .build()
+        )
+    }
+    val content = contentBuilder
+        .addContent(
+            Text.Builder(context, motionLabel)
+                .setTypography(Typography.TYPOGRAPHY_CAPTION1)
+                .setColor(ColorBuilders.argb(theme.onSurfaceVariant.toArgb()))
+                .build()
+        )
+        .build()
+
+    val chip = CompactChip.Builder(
+        context,
+        context.getString(R.string.action_breathe_1m),
+        ModifiersBuilders.Clickable.Builder()
+            .setOnClick(openBreathingAction)
+            .build(),
+        requestParams.deviceConfiguration
+    )
+        .setChipColors(ChipColors.primaryChipColors(materialColors))
+        .build()
+
+    val layout = PrimaryLayout.Builder(requestParams.deviceConfiguration)
+        .setResponsiveContentInsetEnabled(true)
+        .setContent(content)
+        .setPrimaryChipContent(chip)
+        .build()
+
+    return TimelineBuilders.TimelineEntry.Builder().setLayout(
+        LayoutElementBuilders.Layout.Builder().setRoot(layout).build()
+    )
 }

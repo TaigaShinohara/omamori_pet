@@ -74,12 +74,16 @@ mobile（`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`）：
 - `MobileNavigationTest`（Robolectric）：初回案内の「次へ」で質問に進む、
   ホームの「1-min Breath」で呼び出しが起きる。
 
-wear（`wear/src/test/kotlin/com/omamoripet/wear/ui/`）：
-- `WearScreenshotTest`：起動直後のホーム（英語、227dp）と、日本語の丸画面のホーム・呼吸
-  （227dp と 192dp ＋文字 1.3 倍。呼吸は通常の動きと動きを減らす設定の両方）。
+wear（`wear/src/test/kotlin/com/omamoripet/wear/`）：
+- `ui/WearScreenshotTest`：起動直後のホーム（英語、227dp）と、日本語の丸画面のホーム
+  （おだやか・待機中・心拍が高め・心拍がかなり高め・気持ちの記録直後）、呼吸（通常の動きと
+  動きを減らす設定の両方）、完了（227dp と 192dp ＋文字 1.3 倍）。完了は「完了」が丸画面に
+  収まることも、ホームは同じ意味の文言を重ねないことと状態の見出しが残ることも確かめる。
+- `tile/OmamoriTileColorTest`：タイルは描画できないため、組み立てたレイアウトから色を読み出し、
+  テーマの値のままであることを確かめる。
 
-まだ golden にない状態：ひとことカードが空のとき、呼吸の完了画面、
-設定の「早める条件を見る」を開いた状態と Health Connect が使えない端末。
+まだ golden にない状態：ひとことカードが空のとき、設定の「早める条件を見る」を開いた状態と
+Health Connect が使えない端末。
 これらを直すときは、ケースを足してから確認する。
 
 ## UI カタログの照合

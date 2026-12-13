@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
@@ -21,15 +22,20 @@ import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
+import com.omamoripet.shared.model.Feeling
+import com.omamoripet.shared.model.FeelingFace
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.wear.breathing.BreathPhase
 import com.omamoripet.wear.breathing.BreathingUiState
 import com.omamoripet.wear.data.WatchUiState
 import com.omamoripet.wear.data.evaluate
 import com.omamoripet.wear.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.hypot
 
 /**
  * Wear side of the pre-delivery JVM verification (best effort):
@@ -204,21 +211,63 @@ class WearScreenshotTest {
     @Config(qualifiers = "+ja")
     fun breathing_ja_fromRed_completed() {
         captureCompleted()
+        assertFitsRoundScreen(string(R.string.breathing_back))
     }
 
     /** 装着して静止中に心拍が届いた「おだやか」。判定は実際の評価器に任せる。 */
-    private fun calmOnWrist(): WatchUiState {
+    private fun calmOnWrist(): WatchUiState = stillOnWrist(bpm = 62, sustainedSeconds = 0)
+
+    /** 静止中の心拍が目安より +15（黄：心拍が高め）。 */
+    private fun highOnWrist(): WatchUiState = stillOnWrist(bpm = 80, sustainedSeconds = 60).also {
+        assertEquals(PetHeartRateColor.YELLOW, it.evaluation.petHeartRateColor)
+    }
+
+    /** 静止中の心拍が目安より +33（赤：心拍がかなり高め）。 */
+    private fun veryHighOnWrist(): WatchUiState = stillOnWrist(bpm = 98, sustainedSeconds = 120).also {
+        assertEquals(PetHeartRateColor.RED, it.evaluation.petHeartRateColor)
+    }
+
+    private fun stillOnWrist(bpm: Int, sustainedSeconds: Int): WatchUiState {
         val snapshot = BiometricSnapshot(
-            currentHeartRateBpm = 62,
+            currentHeartRateBpm = bpm,
             restingBaselineBpm = 65,
             baselineSource = BaselineSource.WATCH_LEARNED,
             motionState = MotionState.STILL_CONFIRMED,
             isWatchOnBody = true,
-            sustainedElevationSeconds = 0,
-            sampledAtEpochMs = FIXED_NOW_MS
+            sustainedElevationSeconds = sustainedSeconds,
+            sampledAtEpochMs = FIXED_NOW_MS,
+            sustainedPetElevationSeconds = sustainedSeconds
         )
         val base = WatchUiState(snapshot = snapshot)
         return base.copy(evaluation = base.evaluate(snapshot))
+    }
+
+    /** スマホで気持ちを記録した直後。表示は記録から3分間なので、実行時の時刻を使う。 */
+    private fun WatchUiState.withFeeling(feeling: Feeling): WatchUiState =
+        copy(phoneFeelingFace = FeelingFace(feeling, System.currentTimeMillis()))
+
+    private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    private fun assertNotShown(id: Int) {
+        composeRule.onAllNodesWithText(string(id)).assertCountEquals(0)
+    }
+
+    private fun assertShown(id: Int) {
+        composeRule.onAllNodesWithText(string(id)).assertCountEquals(1)
+    }
+
+    /** 丸い画面の中にボタン全体が収まる（両端の丸みの円が、画面の円の内側にある）。 */
+    private fun assertFitsRoundScreen(label: String) {
+        val screen = composeRule.onRoot().fetchSemanticsNode().size
+        val node = composeRule.onNodeWithText(label).fetchSemanticsNode()
+        val (left, top) = node.positionInRoot.x to node.positionInRoot.y
+        val radius = node.size.height / 2f
+        val center = screen.width / 2f
+        val centerY = top + radius
+        listOf(left + radius, left + node.size.width - radius).forEach { centerX ->
+            val farthest = hypot(centerX - center, centerY - center) + radius
+            assertTrue("「$label」が丸画面からはみ出している（${farthest - center}px）", farthest <= center + 0.5f)
+        }
     }
 
     /** 起動直後で、最初の心拍がまだ届いていない状態。 */
@@ -245,6 +294,62 @@ class WearScreenshotTest {
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
     fun breathing_ja_smallLargeText() = captureBreathing()
+
+    /** 待機中は見出しだけが待っていることを伝え、下に同じ意味を重ねない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_waiting() {
+        captureHome(WatchUiState())
+        assertShown(R.string.pet_state_resting)
+        assertNotShown(R.string.waiting_for_reading)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_waiting_smallLargeText() {
+        captureHome(WatchUiState())
+        assertNotShown(R.string.waiting_for_reading)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_high() = captureHome(highOnWrist())
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_high_smallLargeText() = captureHome(highOnWrist())
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_veryHigh() = captureHome(veryHighOnWrist())
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_veryHigh_smallLargeText() = captureHome(veryHighOnWrist())
+
+    /** 気持ちを記録していても、状態の見出しは残り、気持ちの名前はペットの下に添える（スマホと同じ）。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_feeling() {
+        captureHome(calmOnWrist().withFeeling(Feeling.ANXIOUS))
+        assertShown(R.string.pet_state_calm)
+        assertShown(R.string.feeling_anxious)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_feeling_smallLargeText() {
+        captureHome(veryHighOnWrist().withFeeling(Feeling.LOW))
+        assertShown(R.string.pet_state_very_high)
+        assertShown(R.string.feeling_low)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun breathing_ja_fromRed_completed_smallLargeText() {
+        captureCompleted()
+        assertFitsRoundScreen(string(R.string.breathing_back))
+    }
 
     private companion object {
         const val FIXED_NOW_MS = 1_700_000_000_000L
