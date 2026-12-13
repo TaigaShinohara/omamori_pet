@@ -1,6 +1,12 @@
 package com.omamoripet.mobile.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,29 +15,36 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.omamoripet.mobile.ai.AdvisorInput
+import com.omamoripet.mobile.ai.TemplateCalmAdvisorEngine
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.shared.model.BreathingSessionRecord
+import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.R
+import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.ChoiceQuestionPage
 import com.omamoripet.mobile.ui.screens.OnboardingMockFocus
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.StepPage
 import com.omamoripet.mobile.ui.screens.ValuePage
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SignalVerdict
+import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingValuePriority
 import com.omamoripet.shared.model.PraiseSelector
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +57,13 @@ import org.robolectric.annotation.GraphicsMode
  * Golden images live in src/test/screenshots and are recorded with
  * `recordRoborazziDebug` and checked with `verifyRoborazziDebug`.
  * Coverage: first screen after launch (home), onboarding entry and
- * key onboarding pages (question, week value, steps), history (empty) and settings.
+ * key onboarding pages (question, week value, steps), history (empty) and settings,
+ * plus the audit conditions (Japanese, dark, narrow with 1.3x font) for
+ * home, breathing, history and settings.
+ *
+ * 撮り方の決まり（docs/UI_VERIFICATION.md）：
+ * - どの画面も [AppSurface]（実アプリと同じテーマとページ背景）の上に置く。
+ * - テストの状態は、実際のアプリで同時に起こり得る値の組み合わせにする。
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,303 +78,126 @@ class MobileScreenshotTest {
         options = RoborazziRule.Options(captureType = RoborazziRule.CaptureType.None)
     )
 
-    @Test
-    fun home_firstScreen_phoneOnly() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HomeMobileScreen(
-                    uiState = MobileUiState(),
-                    onOpenBreathing = {},
-                    onTriggerWatchBreathing = {},
-                    onRefreshAi = {},
-                    onRequestHealthConnect = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onDismissHealthConnect = {},
-                    onDismissWatchGuide = {},
-                    onExitDemo = {},
-                    onRecordFeeling = {}
-                )
-            }
+    /** 実アプリ（MainActivity の Scaffold）と同じテーマとページ背景。背景が無いと白地で撮れてしまう。 */
+    @Composable
+    private fun AppSurface(content: @Composable () -> Unit) {
+        OmamoriM3Theme {
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                modifier = Modifier.fillMaxSize(),
+                content = content
+            )
         }
+    }
+
+    /** 端末内AIが使えない端末で実際に出る定型文。画面の文言が変われば golden も追従する。 */
+    private fun templateAdvice(
+        state: OmamoriState,
+        bpm: Int?,
+        baseline: Int,
+        motion: MotionState,
+        watchConnected: Boolean,
+        japanese: Boolean
+    ): String = runBlocking {
+        TemplateCalmAdvisorEngine().generateReflection(
+            AdvisorInput(
+                omamoriState = state,
+                currentBpm = bpm,
+                restingBaselineBpm = baseline,
+                motionState = motion,
+                todayElevatedCount = 0,
+                todayBreathingCount = 0,
+                lastBreathingDeltaBpm = null,
+                isWatchConnected = watchConnected,
+                isJapanese = japanese
+            )
+        ).text
+    }
+
+    /** 時計なしで起動した直後。装着も心拍も無く、定型文は深呼吸への案内になる。 */
+    private fun phoneOnly(japanese: Boolean = false) = MobileUiState(
+        aiAdviceText = templateAdvice(
+            OmamoriState.RESTING, null, 65, MotionState.OFF_BODY, watchConnected = false, japanese = japanese
+        )
+    )
+
+    /** 時計を着けて静止し、同期できている「おだやか」。装着・静止確認・心拍・同期時刻がそろって起こる。 */
+    private fun calmOnWatch(
+        bpm: Int = 62,
+        baseline: Int = 65,
+        japanese: Boolean = false,
+        dayReserve: DayReserve = DayReserve()
+    ) = MobileUiState(
+        omamoriState = OmamoriState.CALM,
+        motionState = MotionState.STILL_CONFIRMED,
+        currentHeartRateBpm = bpm,
+        restingBaselineBpm = baseline,
+        baselineSource = BaselineSource.WATCH_LEARNED,
+        calmScore = 94,
+        isWatchConnected = true,
+        lastWatchSyncMs = SYNC_TIME_MS,
+        watchHeartRateMeasuredAtMs = SYNC_TIME_MS,
+        aiAdviceText = templateAdvice(
+            OmamoriState.CALM, bpm, baseline, MotionState.STILL_CONFIRMED, watchConnected = true, japanese = japanese
+        ),
+        dayReserve = dayReserve
+    )
+
+    @Composable
+    private fun Home(uiState: MobileUiState) {
+        HomeMobileScreen(
+            uiState = uiState,
+            onOpenBreathing = {},
+            onTriggerWatchBreathing = {},
+            onRefreshAi = {},
+            onRequestHealthConnect = {},
+            onOpenHealthConnectSettings = {},
+            onUpdateHealthConnect = {},
+            onDismissHealthConnect = {},
+            onDismissWatchGuide = {},
+            onExitDemo = {},
+            onRecordFeeling = {}
+        )
+    }
+
+    private fun captureHome(uiState: MobileUiState) {
+        composeRule.setContent { AppSurface { Home(uiState) } }
         composeRule.onRoot().captureRoboImage()
     }
 
-    @Test
-    fun home_calmWatchConnected() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HomeMobileScreen(
-                    uiState = MobileUiState(
-                        omamoriState = OmamoriState.CALM,
-                        currentHeartRateBpm = 62,
-                        restingBaselineBpm = 65,
-                        isWatchConnected = true,
-                        lastWatchSyncMs = 1_700_000_000_000L,
-                        aiAdviceText = "Steady and calm."
-                    ),
-                    onOpenBreathing = {},
-                    onTriggerWatchBreathing = {},
-                    onRefreshAi = {},
-                    onRequestHealthConnect = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onDismissHealthConnect = {},
-                    onDismissWatchGuide = {},
-                    onExitDemo = {},
-                    onRecordFeeling = {}
-                )
-            }
-        }
+    @Composable
+    private fun Settings(uiState: MobileUiState) {
+        SettingsMobileScreen(
+            uiState = uiState,
+            onUpdatePreferences = {},
+            onRequestHealthConnect = {},
+            onRequestFeelingHealth = {},
+            onRequestFeelingPeriod = {},
+            onRequestReserveHealth = {},
+            onOpenHealthConnectSettings = {},
+            onUpdateHealthConnect = {},
+            onPrepareGeminiNano = {},
+            onVerifyAiGeneration = {},
+            onOpenPrivacyRationale = {},
+            onReplayOnboarding = {},
+            onResetOnboardingAnswers = {},
+            onSelectDemoMode = {},
+            onClearDemoHistory = {}
+        )
+    }
+
+    private fun captureSettings(uiState: MobileUiState) {
+        composeRule.setContent { AppSurface { Settings(uiState) } }
         composeRule.onRoot().captureRoboImage()
     }
 
-    @Test
-    fun home_phoneOnly_longNoteAndHealthConnect() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HomeMobileScreen(
-                    uiState = MobileUiState(
-                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
-                        hasCompletedFirstBreathing = true,
-                        aiAdviceText = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
-                            "Take a slow breath whenever you like."
-                    ),
-                    onOpenBreathing = {},
-                    onTriggerWatchBreathing = {},
-                    onRefreshAi = {},
-                    onRequestHealthConnect = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onDismissHealthConnect = {},
-                    onDismissWatchGuide = {},
-                    onExitDemo = {},
-                    onRecordFeeling = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun home_lowReserve() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HomeMobileScreen(
-                    uiState = MobileUiState(
-                        omamoriState = OmamoriState.CALM,
-                        currentHeartRateBpm = 68,
-                        restingBaselineBpm = 62,
-                        isWatchConnected = true,
-                        lastWatchSyncMs = 1_700_000_000_000L,
-                        aiAdviceText = "Steady and calm.",
-                        dayReserve = DayReserve(sleepShortMinutes = 110, restingAboveBpm = 6, hardFeeling = true)
-                    ),
-                    onOpenBreathing = {},
-                    onTriggerWatchBreathing = {},
-                    onRefreshAi = {},
-                    onRequestHealthConnect = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onDismissHealthConnect = {},
-                    onDismissWatchGuide = {},
-                    onExitDemo = {},
-                    onRecordFeeling = {}
-                )
-            }
-        }
-        composeRule.onNodeWithText("Today may be a lighter-reserve day").performScrollTo().performClick()
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun home_bodyChange() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HomeMobileScreen(
-                    uiState = MobileUiState(
-                        omamoriState = OmamoriState.CALM,
-                        currentHeartRateBpm = 70,
-                        restingBaselineBpm = 62,
-                        isWatchConnected = true,
-                        lastWatchSyncMs = 1_700_000_000_000L,
-                        aiAdviceText = "Steady and calm.",
-                        dayReserve = DayReserve(
-                            restingAboveBpm = 8, hrvLowPercent = 28,
-                            skinTempAboveC = 0.8, respiratoryAbove = 2.4
-                        )
-                    ),
-                    onOpenBreathing = {},
-                    onTriggerWatchBreathing = {},
-                    onRefreshAi = {},
-                    onRequestHealthConnect = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onDismissHealthConnect = {},
-                    onDismissWatchGuide = {},
-                    onExitDemo = {},
-                    onRecordFeeling = {}
-                )
-            }
-        }
-        composeRule.onNodeWithText("Your body may be changing today").performScrollTo().performClick()
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun settings_healthData() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                SettingsMobileScreen(
-                    uiState = MobileUiState(
-                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
-                        reservePermissionsTotal = 4,
-                        reserveSkinTemperatureSupported = true,
-                        signalReviews = listOf(
-                            SignalReview(ReserveSignal.SLEEP, SignalVerdict.MATCHES, 31),
-                            SignalReview(ReserveSignal.RESTING, SignalVerdict.NOT_MATCHING, 31),
-                            SignalReview(ReserveSignal.HRV, SignalVerdict.NOT_ENOUGH, 6)
-                        )
-                    ),
-                    onUpdatePreferences = {},
-                    onRequestHealthConnect = {},
-                    onRequestFeelingHealth = {},
-                    onRequestFeelingPeriod = {},
-                    onRequestReserveHealth = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onPrepareGeminiNano = {},
-                    onVerifyAiGeneration = {},
-                    onOpenPrivacyRationale = {},
-                    onReplayOnboarding = {},
-                    onResetOnboardingAnswers = {},
-                    onSelectDemoMode = {},
-                    onClearDemoHistory = {}
-                )
-            }
-        }
-        composeRule.onNodeWithText("Health Data & AI").performClick()
-        composeRule.onNodeWithText("Checked against your notes").performScrollTo()
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun onboarding_entry() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                OnboardingScreen(
-                    analyticsTracker = OnboardingAnalyticsTracker(),
-                    onFinishToBreathing = {},
-                    onFinishToHome = {},
-                    onSkip = {},
-                    onTryLater = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    /** 質問のページは、質問の見出しと3つの選択肢だけ（補足文を置かない）。 */
-    @Test
-    fun onboarding_question() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                ChoiceQuestionPage(
-                    title = stringResource(R.string.ob_p2_title),
-                    options = listOf(
-                        stringResource(R.string.ob_p2_opt1),
-                        stringResource(R.string.ob_p2_opt2),
-                        stringResource(R.string.ob_p2_opt3)
-                    ),
-                    selectedIndex = null,
-                    praisePool = listOf("a", "b", "c"),
-                    praiseSelector = PraiseSelector(),
-                    animationsEnabled = false,
-                    onLockChange = {},
-                    onAnswered = {},
-                    onAdvance = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    /** 「いつもの落ち着きを知りたい」を選んだ人の価値ページ：1週間の気持ちと深呼吸の並び。 */
-    @Test
-    fun onboarding_valueWeek() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                ValuePage(
-                    priority = OnboardingValuePriority.FEELING_WEEK_FIRST,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    /** ステップ1：ホームの見本で、ペットの周りに輪が付く。 */
-    @Test
-    fun onboarding_stepPet() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                StepPage(
-                    stepNumber = 1,
-                    title = stringResource(R.string.ob_p9_title),
-                    body = stringResource(R.string.ob_p9_body),
-                    focus = OnboardingMockFocus.PET,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    /** ステップ3：同じ見本で、気持ちの顔の行が主役になり「いい感じ」が残った状態。 */
-    @Test
-    fun onboarding_stepFeelings() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                StepPage(
-                    stepNumber = 3,
-                    title = stringResource(R.string.ob_p11_title),
-                    body = stringResource(R.string.ob_p11_body),
-                    focus = OnboardingMockFocus.FEELINGS,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun history_empty() {
-        composeRule.setContent {
-            OmamoriM3Theme {
-                HistoryMobileScreen(
-                    uiState = MobileUiState(),
-                    onTryBreathing = {},
-                    onOpenFeeling = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    @Test
-    fun history_weekGlance() {
+    private fun captureWeekGlance() {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
         val today = java.time.LocalDate.of(2026, 12, 11)
         fun at(daysAgo: Long, hour: Int): Long =
             today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
         composeRule.setContent {
-            OmamoriM3Theme {
+            AppSurface {
                 HistoryMobileScreen(
                     uiState = MobileUiState(
                         feelingRecords = listOf(
@@ -381,29 +223,256 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    @Test
-    fun settings_default() {
+    /**
+     * 呼吸画面は、開始から8秒後（1回目の「吐く」の途中）で時計を止め、動きを減らす設定で撮る。
+     * これで何度撮っても同じ画像になる。
+     */
+    private fun captureBreathing() {
+        var started = false
         composeRule.setContent {
-            OmamoriM3Theme {
-                SettingsMobileScreen(
-                    uiState = MobileUiState(),
-                    onUpdatePreferences = {},
-                    onRequestHealthConnect = {},
-                    onRequestFeelingHealth = {},
-                    onRequestFeelingPeriod = {},
-                    onRequestReserveHealth = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onPrepareGeminiNano = {},
-                    onVerifyAiGeneration = {},
-                    onOpenPrivacyRationale = {},
-                    onReplayOnboarding = {},
-                    onResetOnboardingAnswers = {},
-                    onSelectDemoMode = {},
-                    onClearDemoHistory = {}
+            AppSurface {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    BreathingMobileScreen(
+                        hapticsEnabled = false,
+                        onBack = {},
+                        onCompleted = {},
+                        elapsedRealtimeMs = {
+                            if (started) 8_000L else { started = true; 0L }
+                        }
+                    )
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun home_firstScreen_phoneOnly() = captureHome(phoneOnly())
+
+    @Test
+    fun home_calmWatchConnected() = captureHome(calmOnWatch())
+
+    @Test
+    fun home_phoneOnly_longNoteAndHealthConnect() = captureHome(
+        MobileUiState(
+            healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+            hasCompletedFirstBreathing = true,
+            aiAdviceText = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
+                "Take a slow breath whenever you like."
+        )
+    )
+
+    @Test
+    fun home_lowReserve() {
+        val state = calmOnWatch(
+            bpm = 68,
+            baseline = 62,
+            dayReserve = DayReserve(sleepShortMinutes = 110, restingAboveBpm = 6, hardFeeling = true)
+        ).copy(
+            // 「今日よくない気持ちを記録した」が理由に入るので、その記録も持たせる（3分を過ぎて顔は出ない）
+            feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, SYNC_TIME_MS - 3_600_000L))
+        )
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onNodeWithText("Today may be a lighter-reserve day").performScrollTo().performClick()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun home_bodyChange() {
+        // 心拍は「少し高め」の判定（+7 bpm）に届かない値にする。届くと表示は「おだやか」にならない。
+        val state = calmOnWatch(
+            bpm = 66,
+            baseline = 62,
+            dayReserve = DayReserve(
+                restingAboveBpm = 8, hrvLowPercent = 28,
+                skinTempAboveC = 0.8, respiratoryAbove = 2.4
+            )
+        )
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onNodeWithText("Your body may be changing today").performScrollTo().performClick()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun settings_healthData() {
+        // 答え合わせ（31日分）が出るのは、許可して読み取れている端末だけ
+        composeRule.setContent {
+            AppSurface {
+                Settings(
+                    MobileUiState(
+                        healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                        hasHealthConnectPermission = true,
+                        hcPermissionAttempted = true,
+                        healthConnectRestingBpm = 62,
+                        feelingHealthPermissionsGranted = 1,
+                        reservePermissionsGranted = 4,
+                        reservePermissionsTotal = 4,
+                        reservePermissionAttempted = true,
+                        reserveSkinTemperatureSupported = true,
+                        signalReviews = listOf(
+                            SignalReview(ReserveSignal.SLEEP, SignalVerdict.MATCHES, 31),
+                            SignalReview(ReserveSignal.RESTING, SignalVerdict.NOT_MATCHING, 31),
+                            SignalReview(ReserveSignal.HRV, SignalVerdict.NOT_ENOUGH, 6)
+                        )
+                    )
+                )
+            }
+        }
+        composeRule.onNodeWithText("Health Data & AI").performClick()
+        composeRule.onNodeWithText("Checked against your notes").performScrollTo()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun onboarding_entry() {
+        composeRule.setContent {
+            AppSurface {
+                OnboardingScreen(
+                    analyticsTracker = OnboardingAnalyticsTracker(),
+                    onFinishToBreathing = {},
+                    onFinishToHome = {},
+                    onSkip = {},
+                    onTryLater = {}
                 )
             }
         }
         composeRule.onRoot().captureRoboImage()
+    }
+
+    /** 質問のページは、質問の見出しと3つの選択肢だけ（補足文を置かない）。 */
+    @Test
+    fun onboarding_question() {
+        composeRule.setContent {
+            AppSurface {
+                ChoiceQuestionPage(
+                    title = stringResource(R.string.ob_p2_title),
+                    options = listOf(
+                        stringResource(R.string.ob_p2_opt1),
+                        stringResource(R.string.ob_p2_opt2),
+                        stringResource(R.string.ob_p2_opt3)
+                    ),
+                    selectedIndex = null,
+                    praisePool = listOf("a", "b", "c"),
+                    praiseSelector = PraiseSelector(),
+                    animationsEnabled = false,
+                    onLockChange = {},
+                    onAnswered = {},
+                    onAdvance = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** 「いつもの落ち着きを知りたい」を選んだ人の価値ページ：1週間の気持ちと深呼吸の並び。 */
+    @Test
+    fun onboarding_valueWeek() {
+        composeRule.setContent {
+            AppSurface {
+                ValuePage(
+                    priority = OnboardingValuePriority.FEELING_WEEK_FIRST,
+                    isCurrentPage = true,
+                    animationsEnabled = false,
+                    onNext = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** ステップ1：ホームの見本で、ペットの周りに輪が付く。 */
+    @Test
+    fun onboarding_stepPet() {
+        composeRule.setContent {
+            AppSurface {
+                StepPage(
+                    stepNumber = 1,
+                    title = stringResource(R.string.ob_p9_title),
+                    body = stringResource(R.string.ob_p9_body),
+                    focus = OnboardingMockFocus.PET,
+                    isCurrentPage = true,
+                    animationsEnabled = false,
+                    onNext = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** ステップ3：同じ見本で、気持ちの顔の行が主役になり「いい感じ」が残った状態。 */
+    @Test
+    fun onboarding_stepFeelings() {
+        composeRule.setContent {
+            AppSurface {
+                StepPage(
+                    stepNumber = 3,
+                    title = stringResource(R.string.ob_p11_title),
+                    body = stringResource(R.string.ob_p11_body),
+                    focus = OnboardingMockFocus.FEELINGS,
+                    isCurrentPage = true,
+                    animationsEnabled = false,
+                    onNext = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun history_empty() {
+        composeRule.setContent {
+            AppSurface {
+                HistoryMobileScreen(
+                    uiState = MobileUiState(),
+                    onTryBreathing = {},
+                    onOpenFeeling = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun history_weekGlance() = captureWeekGlance()
+
+    @Test
+    fun settings_default() = captureSettings(MobileUiState())
+
+    // ---- 監査で使った条件の代表：日本語・ダーク／日本語・狭い幅＋文字1.3倍（ライト） ----
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun home_ja_dark() = captureHome(calmOnWatch(japanese = true))
+
+    @Test
+    @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
+    fun home_ja_narrowLargeText() = captureHome(calmOnWatch(japanese = true))
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun breathing_ja_dark() = captureBreathing()
+
+    @Test
+    @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
+    fun breathing_ja_narrowLargeText() = captureBreathing()
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun history_ja_dark() = captureWeekGlance()
+
+    @Test
+    @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
+    fun history_ja_narrowLargeText() = captureWeekGlance()
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun settings_ja_dark() = captureSettings(MobileUiState())
+
+    @Test
+    @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
+    fun settings_ja_narrowLargeText() = captureSettings(MobileUiState())
+
+    private companion object {
+        const val SYNC_TIME_MS = 1_700_000_000_000L
     }
 }
