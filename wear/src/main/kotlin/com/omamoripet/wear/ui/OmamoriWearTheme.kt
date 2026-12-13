@@ -13,7 +13,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val OmamoriWearColorScheme = ColorScheme(
+/** Wear の色の正本。タイル（ProtoLayout）も同じ値をここから読む。 */
+internal val OmamoriWearColorScheme = ColorScheme(
     primary = Color(0xFF8FD3B6),
     primaryDim = Color(0xFF72B598),
     onPrimary = Color(0xFF0A261B),

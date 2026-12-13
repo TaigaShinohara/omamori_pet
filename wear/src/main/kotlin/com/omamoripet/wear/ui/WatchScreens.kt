@@ -288,19 +288,22 @@ fun HomeWatchScreen(
                 }
             }
 
-            // 純粋な実測表示パネル（非インタラクティブ + Wear M3 SurfaceTransformation 準拠）
-            item(key = "biometric_panel") {
-                val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                BiometricSummaryPanel(
-                    bpm = bpm,
-                    delta = delta,
-                    motionState = motionState,
-                    baselineBpm = baselineBpm,
-                    transformation = transformation,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec)
-                )
+            // 純粋な実測表示パネル（非インタラクティブ + Wear M3 SurfaceTransformation 準拠）。
+            // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない。未装着は理由として残す
+            if (bpm != null || motionState == MotionState.OFF_BODY) {
+                item(key = "biometric_panel") {
+                    val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
+                    BiometricSummaryPanel(
+                        bpm = bpm,
+                        delta = delta,
+                        motionState = motionState,
+                        baselineBpm = baselineBpm,
+                        transformation = transformation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec)
+                    )
+                }
             }
 
             // 1分触覚呼吸ボタン
@@ -379,16 +382,8 @@ private fun WatchPetHeader(
     animationsEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val title = stringResource(
-        when (feeling) {
-            Feeling.GOOD -> R.string.feeling_good
-            Feeling.ANXIOUS -> R.string.feeling_anxious
-            Feeling.LOW -> R.string.feeling_low
-            Feeling.IRRITATED -> R.string.feeling_irritated
-            null -> resolvePetStateLabelRes(state, petHeartRateColor)
-        }
-    )
-    val visibleTitle = if (isSimulated && feeling == null) "$title (${stringResource(R.string.demo_badge)})" else title
+    val title = stringResource(resolvePetStateLabelRes(state, petHeartRateColor))
+    val visibleTitle = if (isSimulated) "$title (${stringResource(R.string.demo_badge)})" else title
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(top = 2.dp, bottom = 2.dp)
@@ -400,33 +395,40 @@ private fun WatchPetHeader(
             size = 48.dp
         )
         Spacer(Modifier.height(2.dp))
+        // 自己申告の気持ちは実測の状態と混ぜない。名前はペットの下に添え、状態の見出しは残す（スマホと同じ）
         if (feeling != null) {
             Text(
-                text = visibleTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = stringResource(
+                    when (feeling) {
+                        Feeling.GOOD -> R.string.feeling_good
+                        Feeling.ANXIOUS -> R.string.feeling_anxious
+                        Feeling.LOW -> R.string.feeling_low
+                        Feeling.IRRITATED -> R.string.feeling_irritated
+                    }
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-        } else {
-            AnimatedContent(
-                targetState = visibleTitle,
-                transitionSpec = {
-                    if (animationsEnabled) {
-                        fadeIn(tween(200)) togetherWith fadeOut(tween(150))
-                    } else {
-                        EnterTransition.None togetherWith ExitTransition.None
-                    }
-                },
-                label = "watchStateTitle"
-            ) { resolvedTitle ->
-                Text(
-                    text = resolvedTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-            }
+        }
+        AnimatedContent(
+            targetState = visibleTitle,
+            transitionSpec = {
+                if (animationsEnabled) {
+                    fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                } else {
+                    EnterTransition.None togetherWith ExitTransition.None
+                }
+            },
+            label = "watchStateTitle"
+        ) { resolvedTitle ->
+            Text(
+                text = resolvedTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -449,7 +451,6 @@ private fun BiometricSummaryPanel(
     } else {
         null
     }
-    val accentColor = MaterialTheme.colorScheme.primary
     val motionText = when (motionState) {
         MotionState.STILL_CONFIRMED -> stringResource(R.string.still_confirmed)
         MotionState.RECENT_MOVEMENT -> stringResource(R.string.recent_movement)
@@ -485,13 +486,14 @@ private fun BiometricSummaryPanel(
                     Icon(
                         painter = painterResource(R.drawable.ic_favorite_rounded),
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
+                    // 数値は状態の色にしない（スマホと同じ）。状態はペットと見出しが伝える
                     Text(
                         text = bpmLine,
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        color = accentColor
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
@@ -500,12 +502,9 @@ private fun BiometricSummaryPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
+                // この枠は、心拍を待つだけのときは出ない（ここに来るのは未装着だけ）
                 Text(
-                    text = if (motionState == MotionState.OFF_BODY) {
-                        stringResource(R.string.off_body)
-                    } else {
-                        stringResource(R.string.waiting_for_reading)
-                    },
+                    text = stringResource(R.string.off_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -607,7 +606,7 @@ fun BreathingWatchScreen(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxSize()
         ) {
-            // 小さい画面では、呼吸中のペットと間隔を詰めて「おわる」まで 1 画面に収める
+            // 小さい画面では、ペットと間隔を詰めて、呼吸中の「おわる」と完了の「完了」まで 1 画面に収める
             val smallScreen = maxHeight < 225.dp
             val screenHeight = maxHeight
             AnimatedContent(
@@ -628,9 +627,9 @@ fun BreathingWatchScreen(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = screenHeight)
-                        // 呼吸中は操作が下端の 1 つだけなので、丸画面の上下まで使う
+                        // 呼吸中と小さい画面の完了は、操作が下端の 1 つだけなので、丸画面の上下まで使う
                         .then(
-                            if (isCompleted) {
+                            if (isCompleted && !smallScreen) {
                                 Modifier.padding(contentPadding).padding(vertical = 8.dp)
                             } else {
                                 Modifier.padding(vertical = if (smallScreen) 4.dp else 8.dp)
@@ -643,13 +642,13 @@ fun BreathingWatchScreen(
                             visualState = visualState,
                             contentDescriptionText = null,
                             interactive = false,
-                            size = 54.dp,
+                            size = if (smallScreen) 48.dp else 54.dp,
                             // 完了画面に入ったときに 1 回だけ、跳ねて笑顔の目になる
                             celebrateTrigger = 1,
                             // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
                             inBreathingSession = true
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(if (smallScreen) 2.dp else 6.dp))
                         Text(
                             text = stringResource(R.string.breathing_done_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -672,7 +671,7 @@ fun BreathingWatchScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (smallScreen) 4.dp else 10.dp))
                         Button(
                             onClick = onDoneBack,
                             label = { Text(stringResource(R.string.breathing_back)) }
