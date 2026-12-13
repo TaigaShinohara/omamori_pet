@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新）
-- 対象コミット：`c4445bc`（設定画面）と `0e6376c`（深呼吸の画面）。`master` は `6af435b` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）。`master` は `d399581` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.9` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.10` に準拠
 
 ---
 
@@ -46,6 +46,7 @@
 - 使う場面：Mobile 今画面・呼吸画面、Wear ホーム・呼吸画面・完了画面。
 - 使わない場面：設定画面、履歴行、エラー説明カードなどの管理 UI。
 - 状態：4状態（CALM / ELEVATED_AT_REST / BREATHING / RESTING）／ タップ反応（ウインク＋体の伸縮）／ 深呼吸完了のよろこび（`celebrateTrigger`）／ 動き軽減モード（静止ポーズ）。
+- 体の色：ふだんは心拍の色（`PetBodyTone`）。深呼吸の時間（`inBreathingSession`。既定は呼吸中の表情のとき、深呼吸の画面は完了まで true）は `secondary` の青磁にそろえ、心拍高めの輪も出さない。色の切り替えは `OmamoriMotion`（Wear は `motionScheme`）の効果用の動きで、動き軽減モードでは即時。タイル・コンプリケーションの呼吸中の静止画は青磁の 1 枚（`pet_breathing`）。
 - 動きの一覧（アート方針 1.8、正本は `PetMotion.kt` の `PetEyeScripts` / `PetBodyScripts`）：
   - 待機（おだやか）：約 4 秒周期（Wear は保持時間を 1.4 倍にするため約 5.7 秒）で体がわずかに上下（1.6%）し、視線に合わせて 2〜3° 傾く（傾きの入り切りも補間し、タップの揺れと合わせて 4° 以内）。まばたきは 2〜5 秒の不規則な間隔で、4 回に 1 回ほど 2 回続ける。
   - タップ：横に潰れて縦に伸びる 1 往復（8%、260ms）＋片目ウインク＋オーラが一瞬広がる。1.5 秒以内の連続タップは 2〜3 回目が左右に揺れ（4°）、4 回目以降は小さくうなずくだけでウインクもしない。
@@ -246,7 +247,7 @@
 - 使わない場面：他画面（オンボーディングの進捗は `OnboardingWindowDots`）。
 - 状態：済（塗り）／今（横長の塗り）／これから（輪郭だけ）。完了画面では出さない。
 - 狙い：あと何回で終わるかの見通しだけを渡し、視線をペットに残して「合わせるだけでいい」と感じてもらう（仮説）。
-- アート方針との対応：`primary` と `outline`（背景との比 3:1 以上）。色だけに頼らず形でも区別する。TalkBack には「5セット中 n セット目」を読み、指示文の読み上げも「吸う」の始まりで何回目かを添える。
+- アート方針との対応：`secondary`（青磁）と `outline`（背景との比 3:1 以上。塗りは 5.9:1 以上、輪郭はスマホ 4.0:1・Wear 3.0:1）。色だけに頼らず形でも区別する。TalkBack には「5セット中 n セット目」を読み、指示文の読み上げも「吸う」の始まりで何回目かを添える。
 - バリエーション：Mobile と Wear で同じ形（点の間隔だけ 8dp／6dp）。
 - 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`)、`wear/.../ui/WatchScreens.kt` (`WearBreathCycleDots`)
 - 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、「おわる」まで 1 画面に収める。
