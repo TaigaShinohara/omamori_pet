@@ -18,15 +18,15 @@ enum class AiBackendStatus {
     FALLBACK_ONLY
 }
 
+/**
+ * 「ひとこと」の材料。状態の名前・心拍の数値・深呼吸への導入はホームの主役カードが出すので、
+ * ここには渡さない（今日の記録と様子だけ）。
+ */
 data class AdvisorInput(
     val omamoriState: OmamoriState,
-    val currentBpm: Int?,
-    val restingBaselineBpm: Int,
     val motionState: MotionState,
-    val todayElevatedCount: Int,
     val todayBreathingCount: Int,
     val lastBreathingDeltaBpm: Int?,
-    val isWatchConnected: Boolean = false,
     val isJapanese: Boolean = Locale.getDefault().language == "ja"
 )
 
@@ -60,7 +60,7 @@ interface CalmAdvisorEngine {
 
 /**
  * 確定論的・安全なローカルフォールバック助言エンジン。
- * 不安を煽る言葉を使わず、実測値のみを踏まえた短い寄り添いの言葉を返す。
+ * 主役カードと同じ提案・数値は繰り返さず、今日の記録からの気づきか、そばにいるひとことを返す。
  */
 class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
     override suspend fun checkBackendStatus(): AiBackendStatus = AiBackendStatus.FALLBACK_ONLY
@@ -78,56 +78,18 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
 
     override fun close() = Unit
 
-    private fun buildJapanese(input: AdvisorInput): String {
-        val bpm = input.currentBpm
-        return when (input.omamoriState) {
-            // 心拍と差分は主役カードが出しているので、ここでは文脈と次の 1 手だけを添える
-            OmamoriState.ELEVATED_AT_REST ->
-                "静止中に少し高めです。吐く息だけ長めにしてみましょう。"
-            OmamoriState.BREATHING -> {
-                "肩の力を抜いて、吐く息を長めに。"
-            }
-            OmamoriState.CALM -> when {
-                input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "いまは ${bpm ?: "--"} bpm。静止が続くと普段の目安と比べられます。"
-                input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
-                    "深呼吸で ${-input.lastBreathingDeltaBpm} bpm 落ち着きました。"
-                else ->
-                    "いつもの穏やかなペースです。"
-            }
-            OmamoriState.RESTING -> {
-                if (input.isWatchConnected) {
-                    "手首につけると、いつものリズムで見守りを再開。"
-                } else {
-                    "時計がなくても1分間の深呼吸ができます。"
-                }
-            }
-        }
+    private fun buildJapanese(input: AdvisorInput): String = when {
+        input.omamoriState == OmamoriState.BREATHING -> "肩の力を抜いて、吐く息を長めに。"
+        input.todayBreathingCount == 0 -> "そばにいます。"
+        (input.lastBreathingDeltaBpm ?: 0) < 0 -> "今日のひと息のあと、リズムがゆるみました。"
+        else -> "今日は、ひと息つく時間がありました。"
     }
 
-    private fun buildEnglish(input: AdvisorInput): String {
-        val bpm = input.currentBpm
-        return when (input.omamoriState) {
-            OmamoriState.ELEVATED_AT_REST ->
-                "A little high while still. Lengthen each exhale."
-            OmamoriState.BREATHING ->
-                "Drop your shoulders and lengthen each exhale."
-            OmamoriState.CALM -> when {
-                input.motionState == MotionState.RECENT_MOVEMENT ->
-                    "${bpm ?: "--"} bpm now. Stay still a while to compare with your baseline."
-                input.lastBreathingDeltaBpm != null && input.lastBreathingDeltaBpm < 0 ->
-                    "Your breath eased your heart rate by ${-input.lastBreathingDeltaBpm} bpm."
-                else ->
-                    "Steady at your usual calm pace."
-            }
-            OmamoriState.RESTING -> {
-                if (input.isWatchConnected) {
-                    "Put on your Watch to resume quiet awareness."
-                } else {
-                    "Start a 1-minute breath anytime, no watch required."
-                }
-            }
-        }
+    private fun buildEnglish(input: AdvisorInput): String = when {
+        input.omamoriState == OmamoriState.BREATHING -> "Drop your shoulders and lengthen each exhale."
+        input.todayBreathingCount == 0 -> "I'm right here with you."
+        (input.lastBreathingDeltaBpm ?: 0) < 0 -> "Your rhythm eased after today's pause."
+        else -> "You've made room for a pause today."
     }
 }
 
@@ -251,7 +213,7 @@ class GeminiNanoAdvisorEngine(
         }
         when (status) {
             FeatureStatus.AVAILABLE -> {
-                val generated = generateWithRetry(buildPrompt(input))
+                val generated = generateNote(input)
                 if (generated != null) {
                     return@withContext AdvisorOutput(generated, true, AiBackendStatus.GEMINI_NANO_AVAILABLE)
                 }
@@ -263,7 +225,7 @@ class GeminiNanoAdvisorEngine(
                 fallback.generateReflection(input).copy(backendStatus = backendStatus)
             null -> {
                 // probe: 状態確認が取れない端末でも、生成が通れば利用可として扱う。
-                val generated = generateWithRetry(buildPrompt(input))
+                val generated = generateNote(input)
                 if (generated != null) {
                     AdvisorOutput(generated, true, AiBackendStatus.GEMINI_NANO_AVAILABLE)
                 } else {
@@ -273,6 +235,10 @@ class GeminiNanoAdvisorEngine(
             else -> fallback.generateReflection(input).copy(backendStatus = backendStatus)
         }
     }
+
+    /** ひとことを1回作る。主役カードと同じことを言う文は使わない（null で定型文へ）。 */
+    private suspend fun generateNote(input: AdvisorInput): String? =
+        generateWithRetry(buildPrompt(input))?.takeUnless { repeatsHeroCard(it, input.omamoriState) }
 
     /** 生成を試す。例外は1回だけ再試行し、空応答は失敗として診断に残す。 */
     private suspend fun generateWithRetry(prompt: String): String? {
@@ -308,10 +274,7 @@ class GeminiNanoAdvisorEngine(
         }
         val sample = AdvisorInput(
             omamoriState = OmamoriState.CALM,
-            currentBpm = 62,
-            restingBaselineBpm = 65,
             motionState = MotionState.STILL_CONFIRMED,
-            todayElevatedCount = 0,
             todayBreathingCount = 1,
             lastBreathingDeltaBpm = -3
         )
@@ -324,38 +287,47 @@ class GeminiNanoAdvisorEngine(
     }
 
     private fun buildPrompt(input: AdvisorInput): String {
-        val delta = input.currentBpm?.let { it - input.restingBaselineBpm }
-        val stateMeaningJa = when (input.omamoriState) {
-            OmamoriState.CALM -> "落ち着いている（平常時ペース）"
-            OmamoriState.ELEVATED_AT_REST -> "3分以上静止中なのに普段より心拍が高め"
-            OmamoriState.BREATHING -> "深呼吸ガイド中"
-            OmamoriState.RESTING -> "装着・計測待機中"
+        val moodJa = when (input.omamoriState) {
+            OmamoriState.CALM -> "落ち着いている"
+            OmamoriState.ELEVATED_AT_REST -> "いつもより少し張りつめているかもしれない"
+            OmamoriState.BREATHING -> "深呼吸の最中"
+            OmamoriState.RESTING -> "計測を待っている"
         }
-        val breathDeltaJa = input.lastBreathingDeltaBpm?.let {
-            if (it < 0) "直近の深呼吸で心拍が ${-it} bpm 低下" else "直近の深呼吸完了（変化: +$it bpm）"
-        } ?: "直近の深呼吸前後比較なし"
+        val moodEn = when (input.omamoriState) {
+            OmamoriState.CALM -> "settled"
+            OmamoriState.ELEVATED_AT_REST -> "perhaps a little more tense than usual"
+            OmamoriState.BREATHING -> "in the middle of a breathing guide"
+            OmamoriState.RESTING -> "waiting for readings"
+        }
+        val eased = input.lastBreathingDeltaBpm?.let { it < 0 } == true
 
         return if (input.isJapanese) {
+            val record = when {
+                input.todayBreathingCount == 0 -> "まだ記録はない"
+                eased -> "深呼吸をして、そのあと少しゆるんだ"
+                else -> "深呼吸をした"
+            }
             """
             あなたは「お守りペット」という穏やかなセルフケアアプリの相棒です。
-            以下の実測データだけに基づき、不安や緊張を和らげる優しい日本語のひとことを、1文・40字以内で返してください。
-            医療診断や危険を煽る表現、データにない憶測、前置きや絵文字は禁止です。
-            - 状態: $stateMeaningJa
-            - 現在心拍: ${input.currentBpm ?: "未計測"} bpm（平常時目安: ${input.restingBaselineBpm} bpm、差分: ${delta ?: "不明"}）
-            - 動作状態: ${input.motionState.name}
-            - 本日の静止中心拍上昇回数: ${input.todayElevatedCount} 回
-            - 本日の深呼吸回数: ${input.todayBreathingCount} 回（$breathDeltaJa）
+            画面の大きなカードには、状態の名前・心拍の数値・深呼吸のボタンがすでに出ています。
+            それを繰り返さず、今日の記録から気づいたことか、そばにいると伝える言葉を、優しい日本語の1文・40字以内で返してください。
+            心拍、数値、深呼吸の提案、医療診断や危険を煽る表現、データにない憶測、前置きや絵文字は禁止です。
+            - いまの様子: $moodJa
+            - 今日の記録: $record
             """.trimIndent()
         } else {
+            val record = when {
+                input.todayBreathingCount == 0 -> "nothing recorded yet"
+                eased -> "did a breathing session and eased a little afterwards"
+                else -> "did a breathing session"
+            }
             """
             You are Omamori Pet, a gentle wellness companion.
-            Based ONLY on these real measurements, reply with ONE short calm sentence (at most 20 words) to reassure the user.
-            Never diagnose, never alarm, never speculate beyond the numbers, and add no preamble or emoji.
-            - State: ${input.omamoriState.name}
-            - Current HR: ${input.currentBpm ?: "N/A"} bpm (Resting baseline: ${input.restingBaselineBpm} bpm, Delta: ${delta ?: "N/A"})
-            - Motion: ${input.motionState.name}
-            - Elevated-at-rest notices today: ${input.todayElevatedCount}
-            - Breathing sessions today: ${input.todayBreathingCount} (Last delta: ${input.lastBreathingDeltaBpm ?: "N/A"})
+            The main card already shows the state name, heart rate numbers and a breathing button.
+            Do not repeat them. Reply with ONE short calm sentence (at most 20 words) that either notices something from today's record or simply says you are here.
+            Never mention heart rate or numbers, never suggest a breathing exercise, never diagnose or alarm, and add no preamble or emoji.
+            - How the user seems: $moodEn
+            - Today's record: $record
             """.trimIndent()
         }
     }
@@ -363,6 +335,17 @@ class GeminiNanoAdvisorEngine(
     override fun close() {
         client.close()
     }
+}
+
+private val HERO_CARD_WORDS = listOf("bpm", "心拍", "heart", "深呼吸", "deep breath")
+private val CALM_STATE_WORDS = listOf("おだやか", "穏やか", "calm")
+
+/** 主役カードの数値・心拍・深呼吸の提案、「おだやか」のときは状態名を、もう一度言っていないか。 */
+internal fun repeatsHeroCard(text: String, state: OmamoriState): Boolean {
+    val lower = text.lowercase(Locale.ROOT)
+    return lower.any { it.isDigit() } ||
+        HERO_CARD_WORDS.any { it in lower } ||
+        state == OmamoriState.CALM && CALM_STATE_WORDS.any { it in lower }
 }
 
 /**

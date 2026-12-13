@@ -6,13 +6,12 @@
     <string name="nav_history">きろく</string>
     <string name="nav_settings">設定</string>
 
-    <string name="state_phone_ready_title">いつでも深呼吸</string>
+    <string name="state_phone_ready_title">いつでもどうぞ</string>
 
-    <string name="state_elevated_desc">いつもの +%1$d bpm。1分だけ息を整えましょう。</string>
-    <string name="state_breathing_desc">ゆっくり息を合わせています。</string>
-    <string name="state_phone_ready_desc">時計なしでも1分で整えられます。</string>
-    <string name="state_watch_paired_waiting_desc">Watch でアプリを開くと心拍も見守ります。スマホだけでも1分で整えられます。</string>
-    <string name="first_breath_hint">まずは1分間の深呼吸をためしてみましょう</string>
+    <string name="state_elevated_desc">今は、ゆっくりで大丈夫です。</string>
+    <string name="state_off_wrist_desc">手首につけると見守ります。</string>
+    <string name="state_phone_ready_desc">時計がなくても大丈夫です。</string>
+    <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
 
     <string name="watch_badge_demo">デモ中</string>
     <string name="watch_badge_demo_exit">終了</string>

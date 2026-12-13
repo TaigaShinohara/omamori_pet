@@ -3,134 +3,80 @@ package com.omamoripet.mobile.ai
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TemplateCalmAdvisorEngineTest {
 
-    @Test
-    fun unconfirmedRestReportsTheReadingWithoutAssumingWalking() = runBlocking {
-        val input = AdvisorInput(OmamoriState.CALM, 145, 65, MotionState.RECENT_MOVEMENT, 0, 1, -7)
-        for (japanese in listOf(true, false)) {
-            val result = engine.generateReflection(input.copy(isJapanese = japanese))
-            assertTrue(result.text.contains("145"))
-            assertFalse(result.text.contains("歩いた") || result.text.contains("心配いりません"))
-            assertFalse(result.text.contains("walk", ignoreCase = true))
+    private val engine = TemplateCalmAdvisorEngine()
+
+    /** 画面に出る組み合わせをすべて：状態 × 今日の深呼吸の有無 × 前後の心拍の変化。 */
+    private fun allInputs(japanese: Boolean) = OmamoriState.entries.flatMap { state ->
+        listOf(0 to null, 1 to null, 1 to -7, 2 to 3).map { (count, delta) ->
+            AdvisorInput(
+                omamoriState = state,
+                motionState = MotionState.STILL_CONFIRMED,
+                todayBreathingCount = count,
+                lastBreathingDeltaBpm = delta,
+                isJapanese = japanese
+            )
         }
     }
 
-    private val engine = TemplateCalmAdvisorEngine()
+    private fun note(input: AdvisorInput) = runBlocking { engine.generateReflection(input) }
 
     @Test
-    fun `japanese elevated advice reassures gently without alarming words`() = runBlocking {
-        val output = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.ELEVATED_AT_REST,
-                currentBpm = 84,
-                restingBaselineBpm = 64,
-                motionState = MotionState.STILL_CONFIRMED,
-                todayElevatedCount = 1,
-                todayBreathingCount = 0,
-                lastBreathingDeltaBpm = null,
-                isJapanese = true
-            )
-        )
-        // 心拍と差分は主役カードが表示するため、ひとことでは数値を繰り返さず次の 1 手だけを添える
-        assertFalse(output.text.contains("84"))
-        assertTrue(output.text.contains("静止中"))
-        assertTrue(output.text.contains("吐く息"))
-        assertFalse(output.text.contains("危険"))
-        assertFalse(output.text.contains("異常"))
-        assertFalse(output.usedGeminiNano)
+    fun `notes never repeat numbers, heart rate, the breathing button or the calm state name`() {
+        for (japanese in listOf(true, false)) {
+            for (input in allInputs(japanese)) {
+                val output = note(input)
+                assertFalse(output.text, repeatsHeroCard(output.text, input.omamoriState))
+                assertFalse(output.usedGeminiNano)
+                assertTrue(output.text, output.text.length <= if (japanese) 40 else 80)
+            }
+        }
     }
 
     @Test
-    fun `japanese post breathing advice uses positive bpm reduction`() = runBlocking {
-        val output = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.CALM,
-                currentBpm = 66,
-                restingBaselineBpm = 64,
-                motionState = MotionState.STILL_CONFIRMED,
-                todayElevatedCount = 1,
-                todayBreathingCount = 1,
-                lastBreathingDeltaBpm = -6,
-                isJapanese = true
-            )
-        )
-        assertTrue(output.text.contains("6 bpm 落ち着きました"))
-        assertFalse(output.text.contains("-6 bpm"))
+    fun `notes never use alarming words or assume walking`() {
+        for (japanese in listOf(true, false)) {
+            for (input in allInputs(japanese)) {
+                val text = note(input.copy(motionState = MotionState.RECENT_MOVEMENT)).text
+                listOf("危険", "異常", "心配いりません", "歩いた", "danger", "abnormal", "walk").forEach {
+                    assertFalse(text, text.contains(it, ignoreCase = true))
+                }
+            }
+        }
+    }
+
+    private fun input(state: OmamoriState, count: Int, delta: Int?) = AdvisorInput(
+        omamoriState = state,
+        motionState = MotionState.STILL_CONFIRMED,
+        todayBreathingCount = count,
+        lastBreathingDeltaBpm = delta,
+        isJapanese = true
+    )
+
+    @Test
+    fun `without a record the note only says the pet is here`() {
+        for (state in listOf(OmamoriState.CALM, OmamoriState.ELEVATED_AT_REST, OmamoriState.RESTING)) {
+            assertEquals("そばにいます。", note(input(state, 0, null)).text)
+        }
     }
 
     @Test
-    fun `english calm advice reflects post-breathing heart rate reduction`() = runBlocking {
-        val output = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.CALM,
-                currentBpm = 66,
-                restingBaselineBpm = 64,
-                motionState = MotionState.STILL_CONFIRMED,
-                todayElevatedCount = 1,
-                todayBreathingCount = 1,
-                lastBreathingDeltaBpm = -7,
-                isJapanese = false
-            )
-        )
-        assertTrue(output.text.contains("7 bpm"))
-        assertFalse(output.usedGeminiNano)
+    fun `today's record is reflected, and easing is mentioned only when the heart rate went down`() {
+        val eased = note(input(OmamoriState.ELEVATED_AT_REST, 1, -6)).text
+        assertEquals("今日のひと息のあと、リズムがゆるみました。", eased)
+        val notEased = note(input(OmamoriState.ELEVATED_AT_REST, 1, 2)).text
+        assertEquals("今日は、ひと息つく時間がありました。", notEased)
+        assertEquals(notEased, note(input(OmamoriState.CALM, 2, null)).text)
     }
 
     @Test
-    fun `english elevated advice stays short and never prints a double sign`() = runBlocking {
-        val output = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.ELEVATED_AT_REST,
-                currentBpm = 60,
-                restingBaselineBpm = 65,
-                motionState = MotionState.STILL_CONFIRMED,
-                todayElevatedCount = 1,
-                todayBreathingCount = 0,
-                lastBreathingDeltaBpm = null,
-                isJapanese = false
-            )
-        )
-        assertTrue(output.text.contains("exhale"))
-        assertFalse(output.text.contains("+-"))
-        assertTrue(output.text.length <= 80)
-    }
-
-    @Test
-    fun `resting advice differs cleanly between phone-only and connected watch`() = runBlocking {
-        val phoneOnly = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.RESTING,
-                currentBpm = null,
-                restingBaselineBpm = 65,
-                motionState = MotionState.OFF_BODY,
-                todayElevatedCount = 0,
-                todayBreathingCount = 0,
-                lastBreathingDeltaBpm = null,
-                isWatchConnected = false,
-                isJapanese = true
-            )
-        )
-        assertTrue(phoneOnly.text.contains("時計がなくても"))
-        assertFalse(phoneOnly.text.contains("Watch を手首につけると"))
-
-        val watchConnected = engine.generateReflection(
-            AdvisorInput(
-                omamoriState = OmamoriState.RESTING,
-                currentBpm = null,
-                restingBaselineBpm = 65,
-                motionState = MotionState.OFF_BODY,
-                todayElevatedCount = 0,
-                todayBreathingCount = 0,
-                lastBreathingDeltaBpm = null,
-                isWatchConnected = true,
-                isJapanese = true
-            )
-        )
-        assertTrue(watchConnected.text.contains("手首につけると"))
+    fun `during breathing the note stays with the exhale`() {
+        assertTrue(note(input(OmamoriState.BREATHING, 1, -6)).text.contains("吐く息"))
     }
 }

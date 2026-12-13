@@ -48,9 +48,12 @@ import com.omamoripet.shared.domain.SignalVerdict
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
+import com.omamoripet.shared.model.OnboardingAnswers
+import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.OnboardingValuePriority
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
+import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.PraiseSelector
 import kotlinx.coroutines.runBlocking
@@ -100,34 +103,21 @@ class MobileScreenshotTest {
     }
 
     /** 端末内AIが使えない端末で実際に出る定型文。画面の文言が変われば golden も追従する。 */
-    private fun templateAdvice(
-        state: OmamoriState,
-        bpm: Int?,
-        baseline: Int,
-        motion: MotionState,
-        watchConnected: Boolean,
-        japanese: Boolean
-    ): String = runBlocking {
+    private fun templateAdvice(state: OmamoriState, motion: MotionState, japanese: Boolean): String = runBlocking {
         TemplateCalmAdvisorEngine().generateReflection(
             AdvisorInput(
                 omamoriState = state,
-                currentBpm = bpm,
-                restingBaselineBpm = baseline,
                 motionState = motion,
-                todayElevatedCount = 0,
                 todayBreathingCount = 0,
                 lastBreathingDeltaBpm = null,
-                isWatchConnected = watchConnected,
                 isJapanese = japanese
             )
         ).text
     }
 
-    /** 時計なしで起動した直後。装着も心拍も無く、定型文は深呼吸への案内になる。 */
+    /** 時計なしで起動した直後。装着も心拍も無く、記録もまだ無い。 */
     private fun phoneOnly(japanese: Boolean = false) = MobileUiState(
-        aiAdviceText = templateAdvice(
-            OmamoriState.RESTING, null, 65, MotionState.OFF_BODY, watchConnected = false, japanese = japanese
-        )
+        aiAdviceText = templateAdvice(OmamoriState.RESTING, MotionState.OFF_BODY, japanese)
     )
 
     /** 時計を着けて静止し、同期できている「おだやか」。装着・静止確認・心拍・同期時刻がそろって起こる。 */
@@ -146,10 +136,22 @@ class MobileScreenshotTest {
         isWatchConnected = true,
         lastWatchSyncMs = SYNC_TIME_MS,
         watchHeartRateMeasuredAtMs = SYNC_TIME_MS,
-        aiAdviceText = templateAdvice(
-            OmamoriState.CALM, bpm, baseline, MotionState.STILL_CONFIRMED, watchConnected = true, japanese = japanese
-        ),
+        aiAdviceText = templateAdvice(OmamoriState.CALM, MotionState.STILL_CONFIRMED, japanese),
         dayReserve = dayReserve
+    )
+
+    /** 「おだやか」と同じ接続状態で、静止中の心拍が平常時目安（62 bpm）より高い。 */
+    private fun elevatedOnWatch(bpm: Int, color: PetHeartRateColor) =
+        calmOnWatch(bpm = bpm, baseline = 62, japanese = true).copy(
+            omamoriState = OmamoriState.ELEVATED_AT_REST,
+            petHeartRateColor = color,
+            aiAdviceText = templateAdvice(OmamoriState.ELEVATED_AT_REST, MotionState.STILL_CONFIRMED, japanese = true)
+        )
+
+    /** Watch とつながっていて、心拍がまだ届いていない。 */
+    private fun waitingForWatch() = phoneOnly(japanese = true).copy(
+        isWatchConnected = true,
+        onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
     )
 
     @Composable
@@ -524,6 +526,42 @@ class MobileScreenshotTest {
 
     @Test
     fun settings_default() = captureSettings(MobileUiState())
+
+    // ---- ホームの状態ごとの文言：同じ語・数値・提案は画面に 1 回だけ ----
+
+    private fun assertShownOnce(vararg words: String) {
+        words.forEach {
+            composeRule.onAllNodesWithText(it, substring = true).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_phoneOnly() {
+        captureHome(phoneOnly(japanese = true))
+        assertShownOnce("深呼吸", "1分")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_watchWaiting() {
+        captureHome(waitingForWatch())
+        assertShownOnce("深呼吸", "心拍", "見守")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_elevated() {
+        captureHome(elevatedOnWatch(80, PetHeartRateColor.YELLOW))
+        assertShownOnce("80", "+18", "心拍", "高め", "静止", "深呼吸", "ゆっくり")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun home_ja_dark_veryHigh() {
+        captureHome(elevatedOnWatch(94, PetHeartRateColor.RED))
+        assertShownOnce("94", "+32", "心拍", "高め", "静止", "深呼吸", "ゆっくり")
+    }
 
     // ---- 監査で使った条件の代表：日本語・ダーク／日本語・狭い幅＋文字1.3倍（ライト） ----
 
