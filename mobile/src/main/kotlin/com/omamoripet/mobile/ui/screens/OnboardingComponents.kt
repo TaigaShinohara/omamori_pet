@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
+import com.omamoripet.mobile.ui.theme.CenteredBodyLineBreak
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.model.PraiseTier
 import com.omamoripet.shared.model.WINDOW_DOTS_TRACK_WIDTH_DP
@@ -273,7 +274,7 @@ internal fun StandardInfoPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = CenteredBodyLineBreak),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { traversalIndex = 1f }
@@ -388,7 +389,7 @@ internal fun SequentialResultPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = CenteredBodyLineBreak),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier

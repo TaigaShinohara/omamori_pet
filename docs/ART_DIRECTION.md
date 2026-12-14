@@ -166,7 +166,7 @@
 
 不自然な折り返し（1〜2 文字だけの行、語の途中で割れる、数値と単位が離れる）を出さない。文言を 1 つずつ直す前に、次の順で仕組みに任せる。
 
-1. **テーマで決める**：見出し（display・headline・title）は `LineBreak(Balanced, Strict, Phrase)`、本文とラベル（body・label）は `LineBreak(HighQuality, Strict, Phrase)`。スマホは `OmamoriM3Theme`、Wear は `OmamoriWearTheme` の Typography が持つ。画面側で `lineBreak` を上書きしない。
+1. **テーマで決める**：見出し（display・headline・title）は `LineBreak(Balanced, Strict, Phrase)`、本文とラベル（body・label）は `LineBreak(HighQuality, Strict, Phrase)`。スマホは `OmamoriM3Theme`、Wear は `OmamoriWearTheme` の Typography が持つ。画面側で `lineBreak` を上書きしない。例外は中央寄せの短い本文（オンボーディングの本文）で、最後の行に 1 語だけ残らないように、行の長さをそろえる `CenteredBodyLineBreak` を当てる。
 2. **離してはいけない組は結合する**：`strings.xml` にエスケープで書く。空白は `\u00A0`、文字の間は `\u2060`。
    - 数値と単位、数値に続く語（`80\u00A0bpm`、`%1$d\u2060回`、`6\u00A0bpm\u2060高\u2060め`、`静\u2060止\u00A03\u2060分+`）
    - 短いかっこの中身、時刻の範囲（`23:00\u2060〜\u206007:00`）、固有名詞の中の空白（`Health\u00A0Connect`）

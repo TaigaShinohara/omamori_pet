@@ -215,7 +215,7 @@
     <string name="ob_p10_title">2. すう・はく</string>
     <string name="ob_p10_body">4秒吸って、2秒止めて、6秒吐く。リズムに合わせるだけです。</string>
     <string name="ob_p11_title">3. のこす</string>
-    <string name="ob_p11_body">顔を1つ押すだけ。きろくの「こ\u2060の\u20607\u2060日」に並びます。</string>
+    <string name="ob_p11_body">顔を1つ押すだけ。きろくの「こ\u2060の\u20607\u2060日」\u2060に並びます。</string>
 
     <string name="ob_p12_title">下のペットを1回押\u2060し\u2060て、ひ\u2060と\u2060息ためす</string>
     <string name="ob_p12_tap_label">ひと息ためす</string>

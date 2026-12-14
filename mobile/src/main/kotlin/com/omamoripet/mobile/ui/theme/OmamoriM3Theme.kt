@@ -120,6 +120,9 @@ private val HeadingLineBreak = LineBreak(
     wordBreak = LineBreak.WordBreak.Phrase
 )
 
+/** 中央寄せの短い本文は、行の長さをそろえないと最後の行に 1 語だけ残るので、見出しと同じ改行にする。 */
+internal val CenteredBodyLineBreak = HeadingLineBreak
+
 private val BodyLineBreak = LineBreak(
     strategy = LineBreak.Strategy.HighQuality,
     strictness = LineBreak.Strictness.Strict,

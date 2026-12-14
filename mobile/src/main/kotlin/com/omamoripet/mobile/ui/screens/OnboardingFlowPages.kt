@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
+import com.omamoripet.mobile.ui.theme.CenteredBodyLineBreak
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
@@ -674,7 +675,7 @@ internal fun ConnectPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = CenteredBodyLineBreak),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { traversalIndex = 1f }
