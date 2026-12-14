@@ -60,10 +60,20 @@ class TemplateCalmAdvisorEngineTest {
     )
 
     @Test
-    fun `without a record the note only says the pet is here`() {
+    fun `without a record there is nothing new to say, so the home card stays hidden`() {
         for (state in listOf(OmamoriState.CALM, OmamoriState.ELEVATED_AT_REST, OmamoriState.RESTING)) {
-            assertEquals("そばにいます。", note(input(state, 0, null)).text)
+            for (japanese in listOf(true, false)) {
+                assertEquals("", note(input(state, 0, null).copy(isJapanese = japanese)).text)
+            }
         }
+    }
+
+    @Test
+    fun `refresh is offered only when a new note can differ`() {
+        assertTrue(canRegenerateAdvice(AiBackendStatus.GEMINI_NANO_AVAILABLE, MotionState.STILL_CONFIRMED))
+        assertFalse(canRegenerateAdvice(AiBackendStatus.GEMINI_NANO_AVAILABLE, MotionState.RECENT_MOVEMENT))
+        assertFalse(canRegenerateAdvice(AiBackendStatus.GEMINI_NANO_DOWNLOADABLE, MotionState.STILL_CONFIRMED))
+        assertFalse(canRegenerateAdvice(AiBackendStatus.FALLBACK_ONLY, MotionState.STILL_CONFIRMED))
     }
 
     @Test

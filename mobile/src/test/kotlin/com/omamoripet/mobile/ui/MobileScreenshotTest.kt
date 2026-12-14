@@ -18,7 +18,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.mobile.ai.AdvisorInput
+import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.ai.TemplateCalmAdvisorEngine
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
@@ -71,6 +75,8 @@ import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.PraiseSelector
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,17 +124,30 @@ class MobileScreenshotTest {
     }
 
     /** 端末内AIが使えない端末で実際に出る定型文。画面の文言が変われば golden も追従する。 */
-    private fun templateAdvice(state: OmamoriState, motion: MotionState, japanese: Boolean): String = runBlocking {
+    private fun templateAdvice(
+        state: OmamoriState,
+        motion: MotionState,
+        japanese: Boolean,
+        todayBreathingCount: Int = 0,
+        lastBreathingDeltaBpm: Int? = null
+    ): String = runBlocking {
         TemplateCalmAdvisorEngine().generateReflection(
             AdvisorInput(
                 omamoriState = state,
                 motionState = motion,
-                todayBreathingCount = 0,
-                lastBreathingDeltaBpm = null,
+                todayBreathingCount = todayBreathingCount,
+                lastBreathingDeltaBpm = lastBreathingDeltaBpm,
                 isJapanese = japanese
             )
         ).text
     }
+
+    /** 端末AIが使える端末で、端末AIの言葉が出ている状態。 */
+    private fun withAiNote(state: MobileUiState, text: String = "今日もここで、そっと見守っていますね。") = state.copy(
+        aiBackendStatus = AiBackendStatus.GEMINI_NANO_AVAILABLE,
+        usedGeminiNano = true,
+        aiAdviceText = text
+    )
 
     /** 時計なしで起動した直後。装着も心拍も無く、記録もまだ無い。 */
     private fun phoneOnly(japanese: Boolean = false) = MobileUiState(
@@ -170,12 +189,13 @@ class MobileScreenshotTest {
     )
 
     @Composable
-    private fun Home(uiState: MobileUiState) {
+    private fun Home(uiState: MobileUiState, isExpanded: Boolean = false, onRefreshAi: () -> Unit = {}) {
         HomeMobileScreen(
             uiState = uiState,
+            isExpanded = isExpanded,
             onOpenBreathing = {},
             onTriggerWatchBreathing = {},
-            onRefreshAi = {},
+            onRefreshAi = onRefreshAi,
             onRequestHealthConnect = {},
             onOpenHealthConnectSettings = {},
             onUpdateHealthConnect = {},
@@ -349,10 +369,12 @@ class MobileScreenshotTest {
 
     @Test
     fun home_phoneOnly_longNoteAndHealthConnect() = captureHome(
-        MobileUiState(
-            healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
-            hasCompletedFirstBreathing = true,
-            aiAdviceText = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
+        withAiNote(
+            MobileUiState(
+                healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                hasCompletedFirstBreathing = true
+            ),
+            text = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
                 "Take a slow breath whenever you like."
         )
     )
@@ -731,6 +753,99 @@ class MobileScreenshotTest {
         state = state.copy(watchGuideDismissedOnHome = true)
         composeRule.onAllNodesWithText("Pixel Watch とつなぐ").assertCountEquals(0)
         composeRule.onAllNodesWithText("安静時心拍の連携").assertCountEquals(1)
+    }
+
+    // ---- ひとこと：中身があるときだけ出し、更新は言葉が変わり得るときだけ ----
+
+    /** 端末AIがない端末でも、今日の深呼吸の記録があれば定型の気づきを出す（更新ボタンは出さない）。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noteFromRecord() {
+        captureHome(
+            calmOnWatch(japanese = true).copy(
+                aiAdviceText = templateAdvice(
+                    OmamoriState.CALM, MotionState.STILL_CONFIRMED, japanese = true,
+                    todayBreathingCount = 1, lastBreathingDeltaBpm = -6
+                )
+            )
+        )
+        composeRule.onNodeWithText("ひとこと").assertExists()
+        composeRule.onAllNodesWithContentDescription("言葉を新しくする").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun home_ja_dark_aiNote() {
+        captureHome(withAiNote(calmOnWatch(japanese = true)))
+        composeRule.onNodeWithContentDescription("言葉を新しくする").assertHasClickAction().assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    /** 更新中は前の言葉を残し、ボタンの中の印だけを差し替える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noteRefreshing() {
+        // 回る印が見える時点まで、描画の時計を手で進めて撮る
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent { AppSurface { Home(withAiNote(calmOnWatch(japanese = true)).copy(isAiRefreshing = true)) } }
+        composeRule.mainClock.advanceTimeBy(600L)
+        composeRule.onRoot().captureRoboImage()
+        composeRule.onNodeWithContentDescription("言葉を新しくする")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "新しくしています"))
+        composeRule.onNodeWithText("今日もここで、そっと見守っていますね。").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noteRefreshCalls() {
+        var refreshed = 0
+        composeRule.setContent {
+            AppSurface { Home(withAiNote(calmOnWatch(japanese = true)), onRefreshAi = { refreshed++ }) }
+        }
+        composeRule.onNodeWithContentDescription("言葉を新しくする").performScrollTo().performClick()
+        assertEquals(1, refreshed)
+    }
+
+    /** 伝える中身がないときは、準備中・準備の失敗・端末AIの有無にかかわらず、何も出さない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noNoteShowsNothing() {
+        val empty = phoneOnly(japanese = true)
+        var state by mutableStateOf(empty)
+        composeRule.setContent { AppSurface { Home(state) } }
+        val cases = listOf(
+            empty,
+            empty.copy(aiPrepareFailed = true),
+            empty.copy(
+                isAiPreparing = true,
+                isAiRefreshing = true,
+                aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE
+            ),
+            // 端末AIの初回の生成を待つ間も、空の面や「...」は出さない
+            empty.copy(isAiRefreshing = true, aiBackendStatus = AiBackendStatus.GEMINI_NANO_AVAILABLE)
+        )
+        for (case in cases) {
+            state = case
+            composeRule.onAllNodesWithText("ひとこと").assertCountEquals(0)
+            composeRule.onAllNodesWithContentDescription("言葉を新しくする").assertCountEquals(0)
+            composeRule.onAllNodes(hasVisibleText("準備")).assertCountEquals(0)
+        }
+    }
+
+    /** 広い画面で補助に出すものがないときは、空の右列を作らず主役を中央に置く。 */
+    @Test
+    @Config(qualifiers = "+ja-w1000dp-h800dp")
+    fun home_ja_expandedCentersHeroWithoutSupport() {
+        var state by mutableStateOf(phoneOnly(japanese = true))
+        composeRule.setContent { AppSurface { Home(state, isExpanded = true) } }
+        fun buttonCenterX() = composeRule.onNodeWithText("1分間の深呼吸")
+            .fetchSemanticsNode().boundsInRoot.center.x
+        val rootCenterX = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals(rootCenterX, buttonCenterX(), 2f)
+
+        state = withAiNote(state)
+        composeRule.waitForIdle()
+        assertTrue(buttonCenterX() < rootCenterX)
     }
 
     // ---- 監査で使った条件の代表：日本語・ダーク／日本語・狭い幅＋文字1.3倍（ライト） ----

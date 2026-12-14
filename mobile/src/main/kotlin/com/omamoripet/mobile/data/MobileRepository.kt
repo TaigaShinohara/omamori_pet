@@ -669,12 +669,13 @@ class MobileRepository(
         }
     }
 
-    suspend fun refreshAiAdvice() {
+    /** [keepPreviousIfEmpty]：利用者が更新を押して新しい言葉を作れなかったときは、出ている言葉を残す。 */
+    suspend fun refreshAiAdvice(keepPreviousIfEmpty: Boolean = false) {
         aiRefreshJob?.cancel()
-        refreshAiAdviceInternal()
+        refreshAiAdviceInternal(keepPreviousIfEmpty)
     }
 
-    private suspend fun refreshAiAdviceInternal() {
+    private suspend fun refreshAiAdviceInternal(keepPreviousIfEmpty: Boolean = false) {
         _uiState.update { it.copy(isAiRefreshing = true) }
         val state = _uiState.value
         val todayStart = LocalDate.now()
@@ -693,14 +694,7 @@ class MobileRepository(
                 lastBreathingDeltaBpm = lastDelta
             )
         )
-        _uiState.update {
-            it.copy(
-                aiAdviceText = output.text,
-                usedGeminiNano = output.usedGeminiNano,
-                aiBackendStatus = output.backendStatus,
-                isAiRefreshing = false
-            )
-        }
+        _uiState.update { it.withAdvice(output, keepPreviousIfEmpty) }
         pushBaselineToWatch()
     }
 

@@ -435,7 +435,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                     }
                                 }
                             },
-                            onRefreshAi = { scope.launch { repository.refreshAiAdvice() } },
+                            onRefreshAi = { scope.launch { repository.refreshAiAdvice(keepPreviousIfEmpty = true) } },
                             onRequestHealthConnect = {
                                 hcLauncher.launch(repository.healthConnectManager.requiredPermissions)
                             },

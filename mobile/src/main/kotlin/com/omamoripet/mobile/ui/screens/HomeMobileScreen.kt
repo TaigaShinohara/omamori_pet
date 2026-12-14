@@ -45,7 +45,6 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +52,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.ai.canRegenerateAdvice
 import com.omamoripet.mobile.ai.splitAdviceLead
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
@@ -116,6 +115,8 @@ fun HomeMobileScreen(
         needsHealthConnectAction -> HomeNotice.HEALTH_CONNECT
         else -> null
     }
+    // 補助に出すものがない広い画面では、空の右列を作らず主役を中央に置く
+    val hasSupport = notice != null || uiState.aiAdviceText.isNotBlank()
 
     // 主役（体の状態と次の一手）と、そのすぐ下の気持ちの記録（体とは別の軸）
     val primary: @Composable () -> Unit = {
@@ -161,7 +162,7 @@ fun HomeMobileScreen(
             modifier = modifier.fillMaxSize()
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
                 modifier = Modifier
                     .widthIn(max = 1120.dp)
                     .fillMaxSize()
@@ -170,15 +171,17 @@ fun HomeMobileScreen(
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.weight(1.1f)
+                    modifier = if (hasSupport) Modifier.weight(1.1f) else Modifier.widthIn(max = 680.dp).fillMaxWidth()
                 ) {
                     primary()
                 }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.weight(0.9f)
-                ) {
-                    support()
+                if (hasSupport) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.weight(0.9f)
+                    ) {
+                        support()
+                    }
                 }
             }
         }
@@ -590,96 +593,100 @@ private fun WatchSetupGuideCard(
     }
 }
 
+/**
+ * 今日の記録からの気づきや端末内AIの言葉。届ける中身があるときだけ出す。
+ * 端末AIの準備中・失敗は設定の「ひとことの言葉づくり」が伝えるので、ここには出さない。
+ */
 @Composable
 private fun AiReflectionCard(
     uiState: MobileUiState,
     onRefreshAi: () -> Unit
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    // Hero (ElevatedCard) との優先順位の差を出すため、補助カードはシャドウなしの Filled Card を使う
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(
-                animationSpec = if (animationsEnabled) OmamoriMotion.spatialDefault() else snap()
-            )
+    // 利用者が更新を押した後に届く言葉は読み上げでも知らせる（自動の更新は知らせない）
+    var requestedByUser by remember { mutableStateOf(false) }
+    // 後から届いた言葉は静かに広がって現れる。なくなるときは、空の面を見せないようすぐ消す
+    AnimatedVisibility(
+        visible = uiState.aiAdviceText.isNotBlank(),
+        enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+        exit = ExitTransition.None
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)
+        // Hero (ElevatedCard) との優先順位の差を出すため、補助カードはシャドウなしの Filled Card を使う
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(
+                    animationSpec = if (animationsEnabled) OmamoriMotion.spatialDefault() else snap()
+                )
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_auto_awesome_rounded),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.ai_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = onRefreshAi,
-                    enabled = !uiState.isAiRefreshing && !uiState.isAiPreparing
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    // 更新ボタンがない端末でも、見出しの位置をそろえる
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_refresh_rounded),
-                        contentDescription = stringResource(R.string.ai_refresh),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        painter = painterResource(R.drawable.ic_auto_awesome_rounded),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
                     )
-                }
-            }
-
-            AnimatedContent(
-                targetState = uiState.isAiRefreshing || uiState.isAiPreparing,
-                transitionSpec = {
-                    if (animationsEnabled) {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                    } else {
-                        EnterTransition.None togetherWith ExitTransition.None
-                    }
-                },
-                label = "aiReflectionBody",
-                modifier = Modifier.padding(end = 8.dp)
-            ) { refreshing ->
-                if (refreshing) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text(
-                            text = if (uiState.isAiPreparing) {
-                                stringResource(R.string.ai_preparing)
-                            } else {
-                                uiState.aiAdviceText.ifBlank { "..." }
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.ai_card_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (canRegenerateAdvice(uiState.aiBackendStatus, uiState.motionState)) {
+                        AdviceRefreshButton(
+                            refreshing = uiState.isAiRefreshing,
+                            onClick = {
+                                requestedByUser = true
+                                onRefreshAi()
+                            }
                         )
                     }
-                } else {
-                    AdviceBody(text = uiState.aiAdviceText)
                 }
-            }
 
-            if (uiState.aiPrepareFailed) {
-                Text(
-                    text = stringResource(R.string.ai_prepare_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AdviceBody(
+                    text = uiState.aiAdviceText,
+                    announceChanges = requestedByUser,
                     modifier = Modifier.padding(end = 8.dp)
                 )
             }
+        }
+    }
+}
+
+/** 更新中もボタンの場所と名前は変えず、中の印だけを差し替える（カードの高さは変わらない）。 */
+@Composable
+private fun AdviceRefreshButton(refreshing: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.ai_refresh)
+    val refreshingLabel = stringResource(R.string.ai_refreshing)
+    IconButton(
+        onClick = onClick,
+        enabled = !refreshing,
+        modifier = Modifier.semantics {
+            contentDescription = label
+            if (refreshing) stateDescription = refreshingLabel
+        }
+    ) {
+        if (refreshing) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.ic_refresh_rounded),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -689,14 +696,19 @@ private fun AiReflectionCard(
  * 続きがあるときだけ「もっと読む」で開く。
  */
 @Composable
-private fun AdviceBody(text: String) {
+private fun AdviceBody(text: String, announceChanges: Boolean, modifier: Modifier = Modifier) {
     val (lead, rest) = remember(text) { splitAdviceForDisplay(text) }
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
-    Column {
+    Column(modifier = modifier) {
         Text(
             text = if (expanded || rest == null) text else lead,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = if (announceChanges) {
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            } else {
+                Modifier
+            }
         )
         if (rest != null) {
             TextButton(
