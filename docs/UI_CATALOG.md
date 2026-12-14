@@ -1,6 +1,6 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した）
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）。`master` は `d09474c` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.11` に準拠
@@ -22,14 +22,14 @@
 | DemoModeFilterGroup | 動作確認用デモ状態の排他選択（Mobile） | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`DemoModeSelector`) | 使用中 |
 | HistoryTimelineRow | 呼吸・気づきイベントのタイムライン行（＋DemoTagBadge） | `mobile/.../ui/screens/HistoryMobileScreen.kt` | 使用中 |
 | SettingsSwitchRow | 即時反映される ON/OFF 設定行（行全体トグル対応） | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`） / `wear/.../WatchScreens.kt` (`SwitchButton`) | 使用中 |
-| SettingsThresholdSlider | 心拍上昇しきい値（+10〜+25 bpm）の段階調整 | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`） | 使用中 |
+| SettingsThresholdSlider | 通知を始める心拍の差（+10〜+25 bpm）の段階調整 | `mobile/.../ui/screens/SettingsMobileScreen.kt`（`Slider`） | 使用中 |
 | BreathingCycleDots | 深呼吸が何回目かを示す 5 つの点 | `mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`) / `wear/.../WatchScreens.kt` (`WearBreathCycleDots`) | 使用中 |
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt`（`CenterAlignedTopAppBar`＋`NavigationBar` / `NavigationRail`） | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | OnboardingHomeMock | ステップ 1〜3 で使うホームの簡略見本（見る場所だけ明るくする） | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
 | OnboardingWeekGlanceMock | 価値ページで使う「この7日」の簡略見本 | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
-| WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
+| WatchSetupGuideCard | ウォッチ連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
 | FeelingQuickRecordRow | 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の葉、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
 | DayReserveCard | 今日の余裕が少ない日・体の変化かもしれない日だけ出す控えめな 1 枚 | `mobile/.../ui/screens/DayReserveCard.kt` | 使用中 |
@@ -63,19 +63,19 @@
 - バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`（同 `48dp`））。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
-- スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
-- スマホの「いま」は、本人が選んだ気持ちを端末内に保存して「きろく」に並べる。記録から3分間は、スマホとWear OSのホームに同じ青い表情と感情名を表示する。Watchへは表示中の気持ちと記録時刻を同期する。
+- スマホとWear OSのホームは、静止中の心拍が高めの判定を満たしたときに心拍差に応じて同じ色付き表情を描く。ウォッチで選んだ色をスマホへ同期し、タイルとウォッチフェイスでも反映する。
+- スマホの「いま」は、本人が選んだ気持ちを端末内に保存して「きろく」に並べる。記録から3分間は、スマホとWear OSのホームに同じ青い表情と感情名を表示する。ウォッチへは表示中の気持ちと記録時刻を同期する。
 - 登録日と経緯：2026-11-17 既存資産の棚卸しにより登録。当初は `:shared` が純 JVM のため双子正本として同期管理していたが、2026-12-11 に目の姿勢・待ち時間・固有色を `shared/.../model/PetMotion.kt`（`PetEyeScripts` / `PetBreathingEye` / `PetPalette`）へ統合し、Mobile と Wear は描画だけを持つ構成にした。Wear は `WEAR_DWELL_SCALE` でまばたき以外の保持時間を伸ばす。2026-12-11（PR-D）に体の動き `PetBodyScripts` と一度きりの反応 `PetReaction` を追加。
 
 ### HeroStatusCard
 - 役割：Mobile「いま」画面の唯一の主役として、現在状態・心拍・呼吸開始 CTA を 1 箇所にまとめる。
 - 使う場面：`HomeMobileScreen` の最上位（Expanded 画面では左ペイン）。
 - 使わない場面：履歴画面・設定画面など他画面への使い回し。
-- 状態：コンテナ色は 2 通り（データがない・待機中の表情は `surfaceContainerHigh`、それ以外は `primaryContainer`）で、切り替わりは穏やかに遷移する。Watch 未同期・同期済み・デモ表示。
-- 表示名：心拍の色に合わせて「心拍が少し高め／心拍が高め／心拍がかなり高め／心拍がとても高め」を使い、スマホ・時計・タイル・文字盤・表情プレビューで共通リソースを参照する。
+- 状態：コンテナ色は 2 通り（データがない・待機中の表情は `surfaceContainerHigh`、それ以外は `primaryContainer`）で、切り替わりは穏やかに遷移する。ウォッチ未同期・同期済み・デモ表示。
+- 表示名：心拍の色に合わせて「心拍が少し高め／心拍が高め／心拍がかなり高め／心拍がとても高め」を使い、スマホ・ウォッチ・タイル・ウォッチフェイス・表情プレビューで共通リソースを参照する。
 - 狙い：開いて 3 秒で今の状態と「1分間の深呼吸ガイド」への導線が迷わず目に入るようにする。
 - アート方針との対応：ElevatedCard を主役 1 枚に限定し、状態ごとに穏やかな色遷移を適用。主ボタン（`Button`）＋副導線（`TextButton`）の強弱を徹底。
-- 文言の役割分担：同じ語・数値・提案は 1 回だけ出す。見出し＝状態（時計なしは「いつでもどうぞ」、Watch の心拍待ちは「待機中」）、数値＝心拍と差だけ、説明＝状況か気持ち（数値や提案は書かない。おだやか・深呼吸中は出さない）、主ボタン＝行動。「1分」「深呼吸」の導入は主ボタンに任せ、初回ヒントは置かない。
+- 文言の役割分担：同じ語・数値・提案は 1 回だけ出す。見出し＝状態（ウォッチなしは「いつでもどうぞ」、ウォッチの心拍待ちは「待機中」）、数値＝心拍と差だけ、説明＝状況か気持ち（数値や提案は書かない。おだやか・深呼吸中は出さない）、主ボタン＝行動。「1分」「深呼吸」の導入は主ボタンに任せ、初回ヒントは置かない。
 - バリエーション：CTA は `primary`。
 - 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`HeroStatusCard`)
 - 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。2026-12-11（PR-B）：ペットを 92dp → 128dp に拡大し、「いまの気持ちを記録」のテキストボタン＋ダイアログを `FeelingQuickRecordRow`（主ボタン直下の顔 3 つ）に置き換えた。主役＝ペット、次の 1 手＝深呼吸、日常の行為＝1 タップ記録、の 3 段を 1 枚に収める。
@@ -159,7 +159,7 @@
 - 登録日と経緯：2026-11-17 `DemoModeSelector` 内の独自見出しと履歴セクション見出しを統合して登録。2026-12-14 に開閉型を加え、設定の区切り線と `ListItem` の見出しを置き換えた。
 
 ### DemoModeFilterGroup
-- 役割：検証・デモ用の4状態（実測／おだやか／高め(静止)／移動後）を切り替える。
+- 役割：検証・デモ用の4状態（実測／おだやか／静止中に高め／歩いた直後）を切り替える。
 - 使う場面：`SettingsMobileScreen` の「使い方・体験デモ」の中。直前に「「いま」に表示する状態」のラベル（見出しの意味を持つ）を置く。
 - 使わない場面：ホーム画面（誤ってデモに切替えないように隔離）。
 - 状態：選択中（チェックアイコン＋塗り）／非選択。
@@ -170,7 +170,7 @@
 - 登録日と経緯：2026-11-17 `SingleChoiceSegmentedButtonRow` の文字切れ懸念解消のため変更・登録。
 
 ### WeekGlanceCard
-- 役割：直近 7 日（今日を含む）の自分の状態を「流れ」として眺める。曜日ごとに記録した気持ちの顔（最新 1 つ。ほかの記録は下の一覧で見る）と深呼吸の葉、下に「🌱深呼吸N回（きょうn回）」と「心拍上昇K回」。回数の行の葉が、日の下の葉の凡例を兼ねる（文字は絵文字ではなく同じアイコン）。
+- 役割：直近 7 日（今日を含む）の自分の状態を「流れ」として眺める。曜日ごとに記録した気持ちの顔（最新 1 つ。ほかの記録は下の一覧で見る）と深呼吸の葉、下に「🌱深呼吸N回（今日n回）」と「心拍が高めの通知K回」。回数の行の葉が、日の下の葉の凡例を兼ねる（文字は絵文字ではなく同じアイコン）。
 - 使う場面：`HistoryMobileScreen` の最上部（記録が 1 件でもあるとき）。
 - 使わない場面：「いま」（主役カードと競合させない）、記録詳細。
 - 状態：7 日に記録あり／7 日に記録なし（「この 7 日の記録はまだありません」）／デモ記録のみ（「デモ記録 · n 回」を小さく添える）。
@@ -184,7 +184,7 @@
 - 役割：今日の余裕が少ないかもしれない日や、体調の変化かもしれない日だけ、ホームに控えめに知らせる。不調とは言わない。
 - 使う場面：`HomeMobileScreen` で `dayReserve.isNoteworthy` のときだけ（`HeroStatusCard` の下。Expanded 画面では右ペインの先頭）。
 - 使わない場面：ふだんの日、呼吸画面、Wear。
-- 状態：見出しは「余裕が少ないかもしれない日」か「体に変化があるかもしれない日」。時計の通知が届くときだけ、通知の早まりを 1 行添える。閉じ（既定）／開く（当てはまった理由と、診断ではない旨の 1 文）。TalkBack には開閉の状態を伝える。
+- 状態：見出しは「余裕が少ないかもしれない日」か「体に変化があるかもしれない日」。ウォッチの通知が届くときだけ、通知の早まりを 1 行添える。閉じ（既定）／開く（当てはまった理由と、診断ではない旨の 1 文）。TalkBack には開閉の状態を伝える。
 - 狙い：体のサインを日常の邪魔にせず、知りたい人だけが理由を開ける。
 - アート方針との対応：シャドウなし Filled `Card`（`surfaceContainerLow` + `shapes.large`）、波のアイコン（`ic_waves_rounded`＝体調の波。葉は深呼吸だけに使う）。行は 56dp 以上。開閉は動き軽減モードで即時。
 - バリエーション：なし。
@@ -205,20 +205,20 @@
 ### HealthDataItem
 - 役割：睡眠・心拍などの Health Connect の読み取りを、まとめて許可する行。許可の状況は件数の記号ではなく文で伝える。
 - 使う場面：`SettingsMobileScreen` の「健康データ・AI連携」の先頭。
-- 使わない場面：ホーム（未許可の復旧は `HealthConnectRecoveryCard`）。生理周期はとくに個人的な記録のため、この行にまとめず別の行で許可する。
+- 使わない場面：ホーム（未許可の復旧は `HealthConnectRecoveryCard`）。月経の記録はとくに個人的なため、この行にまとめず別の行で許可する。
 - 状態：未許可／一部だけ許可／許可済み（安静時の目安があれば添える）／拒否が続くと「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
 - 狙い：並んだ「許可」ボタンのどれを押すかで迷わせない。どのデータを読ませるかは、OS の許可画面で一つずつ選べる。
-- アート方針との対応：標準の `ListItem`（アイコン `ic_health_and_safety_rounded`。生理周期の行は `ic_water_drop_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
+- アート方針との対応：標準の `ListItem`（アイコン `ic_health_and_safety_rounded`。月経の記録の行は `ic_water_drop_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../health/HealthConnectManager.kt` (`healthDataPermissions`)
-- 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と生理周期の行に整理して登録。
+- 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と月経の記録の行に整理して登録。
 
 ### HistoryTimelineRow
-- 役割：深呼吸セッションおよび心拍上昇／スヌーズ記録を 1 行で表示する。見出しは記録の種類（深呼吸・心拍上昇・通知を1時間休止・気持ちの名前）、補足は「時刻」に数値があれば「 · 数値」を後ろに添える 1 つの型にする（心拍の前後、60 秒でない長さ、心拍の上がり幅と目安）。
+- 役割：深呼吸、心拍が高めの通知、通知の休止の記録を 1 行で表示する。見出しは記録の種類（深呼吸・心拍が高めの通知・通知を1時間休止・気持ちの名前）、補足は「時刻」に数値があれば「 · 数値」を後ろに添える 1 つの型にする（心拍の前後、60 秒でない長さ、心拍の上がり幅と目安）。
 - 使う場面：`HistoryMobileScreen` の `LazyColumn` 内。
 - 使わない場面：他画面。
 - 状態：通常／デモ記録（`DemoTagBadge` 付き）／アニメーション挿入・削除。
-- 狙い：カードで囲みすぎず、アイコンの種類（`Spa`＝深呼吸／`Favorite`＝心拍上昇／`NotificationsPaused`＝通知の休止）と時系列で振り返りやすくする。行頭は顔（36dp）もアイコン（24dp）も同じ 36dp の枠に置き、見出しの開始位置をそろえる。数値は見出しに出さない。
+- 狙い：カードで囲みすぎず、アイコンの種類（`Spa`＝深呼吸／`Favorite`＝心拍が高めの通知／`NotificationsPaused`＝通知の休止）と時系列で振り返りやすくする。行頭は顔（36dp）もアイコン（24dp）も同じ 36dp の枠に置き、見出しの開始位置をそろえる。数値は見出しに出さない。
 - アート方針との対応：M3 `ListItem` + `HorizontalDivider`（末尾を除く）、デモタグは控えめな `labelSmall` バッジ。
 - バリエーション：Breath / Event（Snoozed vs Elevated）/ 気持ち（「前後のようす」を開く）。
 - 実装の場所：`mobile/.../ui/screens/HistoryMobileScreen.kt` (`HistoryTimelineRow`, `DemoTagBadge`)
@@ -229,7 +229,7 @@
 - 気持ちと記録時刻を先に置き、心拍の1分中央値・静止の状況・深呼吸を、記録の前30分から後15分までの時間軸で見る。実測のない時間は空白にし、「1分ごとの値を見る」でも確認できる。
 - スマホの設定で許可したHealth Connectの観測を自動で添える。前夜の睡眠と、直前5分・30分の歩数と平均心拍。普段の値は過去14日の同時刻までの区間の中央値で、3日以上の観測がある場合に差を表示する。読み取った観測は端末内に保存する。2026-12-11（PR-C）から、観測は「そのときのデータ」1 枚の折りたたみカードにまとめ、既定では見出しだけを出す（気持ちと前後 45 分の流れを主役にするため）。
 - 対応端末では記録時の気圧を計測し、折りたたみ内に表示する。月経記録は個別に許可した場合に、Health Connectの最終開始日から数えた日数を表示する。月齢は根拠の薄い相関を誘うため 2026-12-11 に廃止。
-- 事前にWatchの「設定」で「振り返り用の計測」を有効にする。記録後15分までの集計がWatchに保存されたら、記録から24時間以内に同じ時刻を選び、スマホの記録詳細のカメラでQRコードを読む。Watch内の一時データは設定をオフにすると削除され、取り込んだデータはスマホの各記録から削除できる。
+- 事前にウォッチの「設定」で「振り返り用の計測」を有効にする。記録後15分までの集計がウォッチに保存されたら、記録から24時間以内に同じ時刻を選び、スマホの記録詳細のカメラでQRコードを読む。ウォッチ内の一時データは設定をオフにすると削除され、取り込んだデータはスマホの各記録から削除できる。
 - 実装の場所：`mobile/.../ui/screens/FeelingDetailScreen.kt` と `wear/.../ui/FeelingContextWatchScreen.kt`。
 
 ### SettingsSwitchRow
@@ -263,7 +263,7 @@
 - アート方針との対応：`secondary`（青磁）と `outline`（背景との比 3:1 以上。塗りは 5.9:1 以上、輪郭はスマホ 4.0:1・Wear 3.0:1）。色だけに頼らず形でも区別する。TalkBack には「5セット中 n セット目」を読み、指示文の読み上げも「吸う」の始まりで何回目かを添える。
 - バリエーション：Mobile と Wear で同じ形（点の間隔だけ 8dp／6dp）。
 - 実装の場所：`mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`)、`wear/.../ui/WatchScreens.kt` (`WearBreathCycleDots`)
-- 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、呼吸中の「おわる」と完了の「完了」まで 1 画面に収める。
+- 登録日と経緯：2026-11-17 に呼吸の進捗表示として登録。2026-12-14 の監査対応でバーと残り秒数を外し、点だけにした。動きを減らす設定ではペットが伸縮しないため、この部品とは別に残り秒数を出す。Wear は小さい画面（高さ 225dp 未満）でペットと間隔を詰め、呼吸中の「やめる」と完了の「もどる」まで 1 画面に収める。
 
 ### OmamoriTopAndNavChrome
 - 役割：モバイルの現在地表示と 3 つのトップレベル画面（いま・きろく・設定）間の移動を担う。
@@ -355,7 +355,7 @@
 | `BreathingMobileScreen` のテキスト `· $cycle / $totalCycles` | 2026-11-17 | 下の5ドットインジケータと意味が重複しており、呼吸中の数字ノイズになっていたため | ドットインジケータ（＋TalkBack説明）へ一本化 |
 | Wear 設定画面のテキスト流用ボタン（`"通知: オン"`, `"✓ $label"`） | 2026-11-17 | パーツの役割がテキストに依存しており、Wear M3 標準コントロールとの統一感を欠いていたため | Wear M3 `SwitchButton` / `RadioButton` へ置換 |
 | `FeelingRecordDialog`（気持ち記録の 3 択ダイアログ） | 2026-12-11 | 依頼 4（メンタルの参考）の中核行為が文字だけのテキストボタンの奥に隠れ、記録のたびに 2 段階の操作だったため | `FeelingQuickRecordRow`（主役カード内の 1 タップ列） |
-| 「きろく」の「きょうの深呼吸 · N 回」サマリーカード | 2026-12-11 | 今日の回数だけでは「最近の自分」が読めず、依頼 4（メンタルの参考）を満たす俯瞰が無かったため | `WeekGlanceCard`（この 7 日。きょうの回数は括弧で残す） |
+| 「きろく」の「きょうの深呼吸 · N 回」サマリーカード | 2026-12-11 | 今日の回数だけでは「最近の自分」が読めず、依頼 4（メンタルの参考）を満たす俯瞰が無かったため | `WeekGlanceCard`（この 7 日。今日の回数は括弧で残す） |
 | 呼吸画面のフェーズ進捗バーと残り秒数（Mobile・Wear）、Wear の `N/5回目` 表記 | 2026-12-14 | ペットの大きさ・点と同じ意味の進捗を何重にも出していて、主役から視線が離れていたため | ペットの呼吸と `BreathingCycleDots`（残り秒数は動きを減らす設定のときだけ） |
 | Wear ホームの「計測を待っています」の枠 | 2026-12-14 | すぐ上の見出し「待機中」と同じ意味で、深呼吸のボタンを下へ押し出していたため | 見出し「待機中」（未装着のときだけ「未装着」の枠を出す） |
 | 記録詳細の月齢表示 | 2026-12-11 | 根拠の薄い相関を誘い、「参考にする」判断材料として弱いため | なし（気圧は折りたたみ内に残す） |

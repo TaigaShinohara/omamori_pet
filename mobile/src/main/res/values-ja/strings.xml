@@ -8,14 +8,14 @@
 
     <string name="state_phone_ready_title">いつでもどうぞ</string>
 
-    <string name="state_elevated_desc">今は、ゆっくりで大丈夫です。</string>
+    <string name="state_elevated_desc">いまは、ゆっくりで大丈夫です。</string>
     <string name="state_off_wrist_desc">手首につけると見守ります。</string>
-    <string name="state_phone_ready_desc">時計がなくても大丈夫です。</string>
+    <string name="state_phone_ready_desc">ウォッチがなくても大丈夫です。</string>
     <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
 
     <string name="watch_badge_demo">デモ中</string>
     <string name="watch_badge_demo_exit">終了</string>
-    <string name="watch_badge_connected">Watch · %1$s</string>
+    <string name="watch_badge_connected">ウォッチ · %1$s</string>
 
     <string name="heart_rate_unit">bpm</string>
     <string name="baseline_format">目安 %1$d bpm</string>
@@ -31,8 +31,8 @@
     <string name="snackbar_watch_open_phone">スマホで開く</string>
 
     <string name="watch_guide_title">Pixel Watch とつなぐ</string>
-    <string name="watch_guide_step1">1. Watch に本アプリを導入</string>
-    <string name="watch_guide_step2">2. Watch でセンサーを許可</string>
+    <string name="watch_guide_step1">1. ウォッチにアプリを導入</string>
+    <string name="watch_guide_step2">2. ウォッチでセンサーを許可</string>
     <string name="watch_guide_step3">3. 手首につけて待機</string>
     <string name="watch_guide_dismiss">非表示</string>
 
@@ -51,21 +51,21 @@
     <string name="ai_verifying">試しています…</string>
 
     <string name="hc_title">安静時心拍の連携</string>
-    <string name="hc_missing_perm">普段の目安を合わせるため読み取ります。</string>
+    <string name="hc_missing_perm">いつもの目安を合わせるため読み取ります。</string>
     <string name="hc_denied_recovery">許可オフです。このまま深呼吸は使えます。</string>
     <string name="hc_update_required">Health Connect の更新が必要です。</string>
     <string name="hc_grant_btn">許可する</string>
     <string name="hc_open_settings_btn">設定を開く</string>
     <string name="hc_update_btn">更新する</string>
     <string name="hc_later_btn">あとで</string>
-    <string name="hc_unavailable">未導入でもWatch学習やスマホ深呼吸は使えます。</string>
+    <string name="hc_unavailable">未導入でも、ウォッチの学習とスマホの深呼吸は使えます。</string>
 
     <string name="history_title">きろく</string>
     <string name="history_demo_summary">デモ記録 · %1$d回</string>
     <string name="history_week_title">この7日</string>
     <string name="history_week_breaths">深呼吸%1$d回</string>
-    <string name="history_week_breaths_today">深呼吸%1$d回（きょう%2$d回）</string>
-    <string name="history_week_elevated">心拍上昇%1$d回</string>
+    <string name="history_week_breaths_today">深呼吸%1$d回（今日%2$d回）</string>
+    <string name="history_week_elevated">心拍が高めの通知%1$d回</string>
     <string name="history_week_empty">この7日の記録はまだありません</string>
     <string name="history_week_day_a11y">%1$s：%2$s</string>
     <string name="history_week_day_today">%1$s（今日）</string>
@@ -75,12 +75,12 @@
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">まだ記録はありません</string>
-    <string name="history_empty_body">深呼吸や気づきがここに残ります。</string>
+    <string name="history_empty_body">深呼吸と、心拍が高めのときの通知がここに残ります。</string>
     <string name="history_try_breathing">1分間の深呼吸</string>
     <string name="history_breath_item">深呼吸</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
     <string name="history_breath_duration">%1$d\u2060秒</string>
-    <string name="history_event_item">心拍上昇</string>
+    <string name="history_event_item">心拍が高めの通知</string>
     <string name="history_event_detail">%1$d\u00A0bpm（目安\u00A0%2$d）</string>
     <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">通知を1時間休止</string>
@@ -88,7 +88,7 @@
 
     <string name="settings_alerts_section">通知</string>
     <string name="settings_alerts_toggle">静止中の心拍通知</string>
-    <string name="settings_threshold_label">通知の目安（+%1$d bpm）</string>
+    <string name="settings_threshold_label">通知は目安 +%1$d bpm から</string>
     <string name="settings_threshold_sensitive">敏感</string>
     <string name="settings_threshold_relaxed">控えめ</string>
     <string name="settings_quiet_hours">おやすみ時間（23:00〜07:00）</string>
@@ -118,8 +118,8 @@
     <string name="settings_reset_confirm_btn">リセット</string>
     <string name="demo_live">実測</string>
     <string name="demo_calm">おだやか</string>
-    <string name="demo_elevated">高め(静止)</string>
-    <string name="demo_moving">移動後</string>
+    <string name="demo_elevated">静止中に高め</string>
+    <string name="demo_moving">歩いた直後</string>
     <string name="settings_clear_demo">デモ記録を消去</string>
     <string name="settings_disclaimer_title">ご利用上の注意</string>
     <string name="settings_disclaimer_body">医療機器ではなく、自己観察とリラックスのためのアプリです。</string>
@@ -127,9 +127,9 @@
 
     <string name="privacy_title">データとプライバシー</string>
     <string name="privacy_point_read_title">読み取るデータ</string>
-    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍変動・呼吸数・皮膚温を普段の目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経記録は個別に許可できます。</string>
+    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍の揺らぎ（HRV）・呼吸数・皮膚温をいつもの目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経の記録は個別に許可できます。</string>
     <string name="privacy_point_local_title">端末内での完結</string>
-    <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。時計には安静時の目安と今日の余裕の段階だけを送ります。</string>
+    <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。ウォッチには安静時の目安と今日の余裕の段階だけを送ります。</string>
 
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
@@ -137,9 +137,9 @@
 
     <string name="breathing_inhale">ゆっくり吸う</string>
     <string name="breathing_hold">そっと止める</string>
-    <string name="breathing_exhale">長く吐き出す</string>
+    <string name="breathing_exhale">長く吐く</string>
     <string name="breathing_seconds_left">あと %1$d秒</string>
-    <string name="breathing_complete">1分間の深呼吸をきろくしました</string>
+    <string name="breathing_complete">1分間の深呼吸を記録しました</string>
     <string name="breathing_done_back">もどる</string>
     <string name="breathing_restart">もう1分</string>
     <string name="breathing_stop">やめる</string>
@@ -151,21 +151,21 @@
     <string name="ob_skip">スキップ</string>
     <string name="ob_next">つぎへ</string>
     <string name="ob_try_later">あとで試す</string>
-    <string name="ob_try_later_snackbar">あとでホームからいつでも試せます</string>
-    <string name="ob_home_secondary">ホームへ</string>
+    <string name="ob_try_later_snackbar">あとで「いま」からいつでも試せます</string>
+    <string name="ob_home_secondary">「いま」を見る</string>
     <string name="ob_select_hint">選ぶと自動で進みます</string>
 
     <string name="ob_p1_title">なんでもないのに、落ち着かない日へ。</string>
     <string name="ob_p1_body">動いていないのにドキドキするとき、そっと気づいて息を整えます。</string>
 
     <string name="ob_p2_title">いま、いちばん気になるのは？</string>
-    <string name="ob_p2_opt1">動いていないのに、心拍が早くて落ち着かない</string>
+    <string name="ob_p2_opt1">動いていないのに、心拍が高くて落ち着かない</string>
     <string name="ob_p2_opt2">自分のいつもの落ち着きを知っておきたい</string>
     <string name="ob_p2_opt3">まだわからない（まずは見てみたい）</string>
 
     <string name="ob_p3_title">Pixel Watch はお持ちですか？</string>
     <string name="ob_p3_opt1">持っていて、つなげて使いたい</string>
-    <string name="ob_p3_opt2">今はスマホだけで使ってみたい</string>
+    <string name="ob_p3_opt2">いまはスマホだけで使ってみたい</string>
     <string name="ob_p3_opt3">あとで決める（まだわからない）</string>
 
     <string name="ob_p4_fit_title">お守りペットは、あなたにぴったりです。</string>
@@ -173,28 +173,28 @@
     <string name="ob_p4_reflect_calm_watch">静止中のドキドキを落ち着けたいあなたに。</string>
     <string name="ob_p4_body_calm_watch">歩いた直後の高い心拍は除外し、落ち着きたいときだけそっと知らせます。</string>
     <string name="ob_p4_reflect_calm_phone">ふとしたドキドキを落ち着けたいあなたに。</string>
-    <string name="ob_p4_body_calm_phone">時計がなくても、開いてすぐ1分間の深呼吸で息を整えられます。</string>
+    <string name="ob_p4_body_calm_phone">ウォッチがなくても、開いてすぐ1分間の深呼吸で息を整えられます。</string>
     <string name="ob_p4_reflect_calm_undecided">ふとしたドキドキを落ち着けたいあなたに。</string>
-    <string name="ob_p4_body_calm_undecided">まずはスマホの1分深呼吸から始め、あとから Watch もつなげられます。</string>
+    <string name="ob_p4_body_calm_undecided">まずはスマホの1分間の深呼吸から始め、あとからウォッチもつなげられます。</string>
     <string name="ob_p4_reflect_learn_watch">いつもの落ち着きを知りたいあなたに。</string>
-    <string name="ob_p4_body_learn_watch">Watch とスマホであなたの平常時目安を少しずつ学び、静かに見守ります。</string>
+    <string name="ob_p4_body_learn_watch">ウォッチとスマホであなたのいつもの目安を少しずつ学び、静かに見守ります。</string>
     <string name="ob_p4_reflect_learn_phone">自分の落ち着きを確かめたいあなたに。</string>
     <string name="ob_p4_body_learn_phone">気持ちを1タップで残すと、7日分を並べて見返せます。</string>
     <string name="ob_p4_reflect_learn_undecided">自分の落ち着きを知っておきたいあなたに。</string>
     <string name="ob_p4_body_learn_undecided">まずはスマホで気持ちを1タップ。7日分を並べて見返せます。</string>
-    <string name="ob_p4_reflect_open_watch">Watch とつなげて使ってみたいあなたに。</string>
-    <string name="ob_p4_body_open_watch">手首で見守りつつ、気になったときは振動の呼吸ガイドですぐ整えられます。</string>
+    <string name="ob_p4_reflect_open_watch">ウォッチとつなげて使ってみたいあなたに。</string>
+    <string name="ob_p4_body_open_watch">手首で見守りつつ、気になったときは深呼吸の振動ガイドですぐ整えられます。</string>
     <string name="ob_p4_reflect_open_phone">まずはスマホだけで試したいあなたに。</string>
     <string name="ob_p4_body_open_phone">むずかしい設定なしで、開いたその場から1分間の深呼吸を始められます。</string>
     <string name="ob_p4_reflect_open_undecided">まだ決まっていなくて大丈夫です。</string>
-    <string name="ob_p4_body_open_undecided">時計がなくても、スマホからいつでも穏やかな呼吸を始められます。</string>
+    <string name="ob_p4_body_open_undecided">ウォッチがなくても、スマホからいつでも穏やかな呼吸を始められます。</string>
 
     <string name="ob_p5_title">診断ではなく、ひと息の相棒。</string>
     <string name="ob_p5_body">怖い警告や点数は出しません。そっと寄り添うだけのお守りです。</string>
 
     <string name="ob_p6_watch_title">歩いたあとの心拍には反応しません。</string>
     <string name="ob_p6_watch_body">階段や散歩のあとは静かに見送り、落ち着いているときの変化だけを見ます。</string>
-    <string name="ob_p6_phone_title">時計がなくても、1分で息を整えられます。</string>
+    <string name="ob_p6_phone_title">ウォッチがなくても、1分で息を整えられます。</string>
     <string name="ob_p6_phone_body">開いたら1タップで、画面と手元のリズムに合わせて深呼吸できます。</string>
     <string name="ob_p6_week_title">気持ちの波を、1週間で見渡せます。</string>
     <string name="ob_p6_week_body">残した気持ちと深呼吸が、曜日ごとに並びます。点数はつけません。</string>
@@ -202,7 +202,7 @@
     <string name="ob_p7_title">深呼吸のリズムを振動でも伝えますか？</string>
     <string name="ob_p7_opt1">やさしい振動で教えてほしい</string>
     <string name="ob_p7_opt2">画面の動きだけで十分</string>
-    <string name="ob_p7_opt3">あとで決める（標準: 振動あり）</string>
+    <string name="ob_p7_opt3">あとで決める（標準は振動あり）</string>
 
     <string name="ob_p8_title_haptics">やさしい振動つきで始めます。</string>
     <string name="ob_p8_title_visual">静かな画面ガイドのみで始めます。</string>
@@ -210,7 +210,7 @@
     <string name="ob_p8_body">設定タブからいつでも切り替えられます。</string>
 
     <string name="ob_p9_title">1. みる</string>
-    <string name="ob_p9_body">今の気分や落ち着きを、ペットの色と表情で確かめます。</string>
+    <string name="ob_p9_body">いまの気持ちや落ち着きを、ペットの色と表情で確かめます。</string>
     <string name="ob_p10_title">2. すう・はく</string>
     <string name="ob_p10_body">4秒吸って、2秒止めて、6秒吐く。リズムに合わせるだけです。</string>
     <string name="ob_p11_title">3. のこす</string>
@@ -220,7 +220,7 @@
     <string name="ob_p12_tap_label">ひと息ためす</string>
     <string name="ob_p12_inhale">ゆっくり吸って…</string>
     <string name="ob_p12_hold">そっと止めて…</string>
-    <string name="ob_p12_exhale">細く長く吐き出しましょう…</string>
+    <string name="ob_p12_exhale">細く長く吐きましょう…</string>
 
     <string name="ob_p13_title">ひと息つけました。</string>
     <string name="ob_p13_body">1分間の本番でも、同じようにゆったり整えられます。</string>
@@ -245,15 +245,15 @@
     <string name="ob_praise_complete_3">ここまでで準備は完了です。今日の落ち着きを始めましょう。</string>
     <string name="pet_expression_preview">ペットの表情プレビュー</string>
     <string name="feeling_record_action">いまの気持ちを残す</string>
-    <string name="feeling_record_click_label">記録する</string>
-    <string name="feeling_recorded_state">記録中</string>
+    <string name="feeling_record_click_label">残す</string>
+    <string name="feeling_recorded_state">残しました</string>
     <string name="feeling_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="feeling_detail_title">前後のようす</string>
     <string name="feeling_detail_back">きろくに戻る</string>
-    <string name="feeling_detail_import_title">Watchデータを取り込む</string>
-    <string name="feeling_detail_import_help">Watchの「設定→振り返り用の計測」から24時間以内にQR読取</string>
-    <string name="feeling_detail_scan">WatchのQRコードを読み取る</string>
-    <string name="feeling_detail_scan_prompt">Watchに表示したQRコードをカメラに映してください。</string>
+    <string name="feeling_detail_import_title">ウォッチのデータを取り込む</string>
+    <string name="feeling_detail_import_help">ウォッチの「設定→振り返り用の計測」で出るQRコードを、24時間以内に読み取ります</string>
+    <string name="feeling_detail_scan">ウォッチのQRコードを読み取る</string>
+    <string name="feeling_detail_scan_prompt">ウォッチに表示したQRコードをカメラに映してください。</string>
     <string name="feeling_detail_wrong_code">選んだ記録と一致するQRコードを読み取ってください。</string>
     <string name="feeling_detail_camera_permission">読み取りにはカメラの許可が必要です。</string>
     <string name="feeling_detail_recorded">記録</string>
@@ -273,10 +273,10 @@
     <string name="feeling_detail_minute">%1$s · %2$s · %3$s</string>
     <string name="feeling_detail_breathing">深呼吸</string>
     <string name="feeling_detail_breath_session">%1$s · %2$d秒</string>
-    <string name="feeling_detail_remove_watch_data">Watchデータを削除</string>
+    <string name="feeling_detail_remove_watch_data">ウォッチのデータを削除</string>
     <string name="feeling_detail_remove_help">取り込んだ心拍と動きを、このスマホから削除します。</string>
     <string name="feeling_detail_remove">削除</string>
-    <string name="feeling_period_settings_title">生理周期の記録</string>
+    <string name="feeling_period_settings_title">月経の記録</string>
     <string name="feeling_period_settings_summary">最終月経からの日数</string>
     <string name="feeling_health_detail_title">そのときのデータ</string>
     <string name="feeling_health_detail_empty">この記録の睡眠・歩数・心拍は未取得です。</string>
@@ -291,8 +291,8 @@
     <string name="feeling_health_heart_30">平均心拍 · 直前30分</string>
     <string name="feeling_health_steps">%1$d歩</string>
     <string name="feeling_health_measurement">%1$s · %2$s</string>
-    <string name="feeling_health_typical">普段 %1$s（%2$s）</string>
-    <string name="feeling_health_comparison_missing">普段比は3日以上で表示</string>
+    <string name="feeling_health_typical">いつも %1$s（%2$s）</string>
+    <string name="feeling_health_comparison_missing">いつもとの比較は3日以上で表示</string>
     <string name="feeling_health_more">+%1$s</string>
     <string name="feeling_health_less">−%1$s</string>
     <string name="feeling_health_same">同じ</string>
@@ -301,19 +301,19 @@
     <string name="feeling_delete_record">この気持ちの記録を削除</string>
     <string name="feeling_delete_record_detail">このスマホに保存した気持ちと、その記録に添えた健康データを削除します。</string>
     <string name="reserve_title">今日は余裕が少なめかも</string>
-    <string name="reserve_alerts_earlier">時計では、いつもより少し早めにお知らせします。</string>
+    <string name="reserve_alerts_earlier">ウォッチでは、いつもより少し早めにお知らせします。</string>
     <string name="reserve_reason_sleep">前夜の睡眠が、いつもより%1$s短め</string>
     <string name="reserve_reason_resting">安静時心拍が、いつもより%1$d bpm高め</string>
     <string name="reserve_reason_feeling">今日、しんどめの気持ちを記録</string>
     <string name="reserve_note">体調や過ごし方でも変わります。診断ではありません。</string>
-    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・心拍変動・気持ちの記録から余裕が少ない日は、3〜5 bpm早めます。体調の変化かもしれない日は、体の数値では早めません。</string>
+    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・心拍の揺らぎ（HRV）・気持ちの記録から余裕が少なめの日は、3〜5 bpm低い心拍から通知します。体調の変化かもしれない日は、体の数値では下げません。</string>
     <string name="reserve_body_title">体調の変化かも</string>
-    <string name="reserve_alerts_unchanged">時計の通知は、いつもの目安のままです。</string>
+    <string name="reserve_alerts_unchanged">ウォッチの通知は、いつものままです。</string>
     <string name="reserve_reason_skin">夜の皮膚温が、いつもより%1$.1f℃高め</string>
     <string name="reserve_reason_breathing">夜の呼吸数が、いつもより1分あたり%1$.1f回多め</string>
     <string name="reserve_reason_hrv">心拍の揺らぎ（HRV）が、いつもより%1$d%%低め</string>
-    <string name="review_title">記録との答え合わせ</string>
-    <string name="review_summary">気持ちを記録した日だけで比べます。</string>
+    <string name="review_title">サインと気持ちの答え合わせ</string>
+    <string name="review_summary">睡眠や心拍のサインが気持ちと合うかを、記録した日で比べます。</string>
     <string name="review_line">%1$s：%2$s</string>
     <string name="review_signal_sleep">睡眠の短さ</string>
     <string name="review_signal_resting">安静時心拍</string>

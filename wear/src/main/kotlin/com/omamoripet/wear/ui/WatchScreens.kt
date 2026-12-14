@@ -383,7 +383,7 @@ private fun WatchPetHeader(
     modifier: Modifier = Modifier
 ) {
     val title = stringResource(resolvePetStateLabelRes(state, petHeartRateColor))
-    val visibleTitle = if (isSimulated) "$title (${stringResource(R.string.demo_badge)})" else title
+    val visibleTitle = if (isSimulated) stringResource(R.string.state_title_demo, title, stringResource(R.string.demo_badge)) else title
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(top = 2.dp, bottom = 2.dp)
@@ -606,7 +606,7 @@ fun BreathingWatchScreen(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxSize()
         ) {
-            // 小さい画面では、ペットと間隔を詰めて、呼吸中の「おわる」と完了の「完了」まで 1 画面に収める
+            // 小さい画面では、ペットと間隔を詰めて、呼吸中の「やめる」と完了の「もどる」まで 1 画面に収める
             val smallScreen = maxHeight < 225.dp
             val screenHeight = maxHeight
             AnimatedContent(

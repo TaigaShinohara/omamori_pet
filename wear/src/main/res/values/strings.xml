@@ -2,15 +2,15 @@
 <resources>
     <string name="app_name">Omamori Pet</string>
     <string name="complication_pet_label">Omamori Pet Status</string>
-    <string name="complication_heart_label">Calm Heart Rate</string>
-    <string name="tile_label">Omamori Calm</string>
+    <string name="complication_heart_label">Heart Rate vs Usual</string>
+    <string name="tile_label">Omamori Pet</string>
 
     <string name="comp_moving_bpm">%1$d bpm</string>
     <string name="comp_still_elevated_bpm">Still %1$d (+%2$d)</string>
     <string name="comp_calm_bpm">Calm %1$d (%2$s)</string>
 
 
-    <string name="action_breathe_1m">1-min Breathe</string>
+    <string name="action_breathe_1m">1-min Breath</string>
     <string name="action_snooze_1h">Pause 1h</string>
     <string name="action_demo_settings">Settings</string>
     <string name="action_calibrate">Learn resting HR</string>
@@ -36,8 +36,8 @@
     <string name="notif_monitor_title">Omamori Pet is watching gently</string>
     <string name="notif_monitor_body">Monitoring resting heart rate without tracking movement spikes.</string>
 
-    <string name="notif_alert_channel">Gentle Calm Reminders</string>
-    <string name="notif_alert_title">Your heart rate is a bit quick</string>
+    <string name="notif_alert_channel">Gentle breathing alerts</string>
+    <string name="notif_alert_title">Your heart rate may be elevated</string>
     <string name="notif_alert_body">You\'ve been still, and HR is %1$d bpm (+%2$d). Want a 1-minute breath?</string>
 
     <string name="permission_title">Sensor Permission</string>
@@ -58,23 +58,24 @@
 
     <string name="baseline_label">Base %1$d bpm</string>
     <string name="still_confirmed">Still 3m+</string>
-    <string name="recent_movement">Rest unconfirmed</string>
+    <string name="recent_movement">Rest not confirmed</string>
     <string name="off_body">Off wrist</string>
     <string name="waiting_for_reading">Waiting for reading</string>
     <string name="demo_badge">DEMO</string>
+    <string name="state_title_demo">%1$s (%2$s)</string>
     <string name="non_medical_note">Wellness use only; not medical.</string>
 
-    <string name="settings_section_alerts">Notices</string>
+    <string name="settings_section_alerts">Alerts</string>
     <string name="settings_alerts_label">Gentle alerts</string>
     <string name="settings_snoozed_confirm">Paused for 1 hour</string>
     <string name="settings_section_demo">Demo Mode</string>
     <string name="section_expanded">Expanded</string>
     <string name="section_collapsed">Collapsed</string>
-    <string name="demo_live">Live Sensors</string>
+    <string name="demo_live">Live</string>
     <string name="demo_calm">Demo: Calm</string>
     <string name="demo_elevated">Demo: Elevated at rest</string>
-    <string name="demo_moving">Demo: Post-walk</string>
-    <string name="calibration_requires_sensors">Switch to Live Sensors and allow permissions to calibrate.</string>
+    <string name="demo_moving">Demo: After a walk</string>
+    <string name="calibration_requires_sensors">Switch to Live and allow sensors to calibrate.</string>
     <string name="avatar_tap_action">React gently</string>
     <string name="pet_expression_preview">Pet expression preview</string>
     <string name="feeling_context_title">Reflection data</string>
@@ -89,7 +90,7 @@
     <string name="complication_heart_detail_label">Heart Rate &amp; Context</string>
     <string name="comp_context_waiting">Waiting</string>
     <string name="comp_context_moving">Rest unknown</string>
-    <string name="comp_context_breathing">Breath</string>
+    <string name="comp_context_breathing">Breathing</string>
     <string name="comp_context_still">Still</string>
     <string name="comp_context_calm">Calm</string>
     <string name="comp_heart_description">Heart rate %1$s bpm, %2$s</string>

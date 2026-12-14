@@ -80,7 +80,7 @@ class HistoryMobileScreenTest {
         assertEquals(3, breaths.fetchSemanticsNodes().size)
         val others = listOf(
             breaths[0],
-            composeRule.onNodeWithText("心拍上昇", useUnmergedTree = true),
+            composeRule.onNodeWithText("心拍が高めの通知", useUnmergedTree = true),
             composeRule.onNodeWithText("通知を1時間休止", useUnmergedTree = true)
         )
         others.forEach { assertEquals(feelingLeft, it.getUnclippedBoundsInRoot().left) }
@@ -95,7 +95,7 @@ class HistoryMobileScreenTest {
             .fetchSemanticsNode()
         assertEquals(
             "土曜日：記録なし。日曜日：深呼吸1回。月曜日：イライラ。火曜日：記録なし。" +
-                "水曜日：心拍上昇1回。木曜日：落ち込み、不安、深呼吸1回。金曜日（今日）：いい感じ、深呼吸1回",
+                "水曜日：心拍が高めの通知1回。木曜日：落ち込み、不安、深呼吸1回。金曜日（今日）：いい感じ、深呼吸1回",
             node.config[SemanticsProperties.ContentDescription].joinToString()
         )
     }
