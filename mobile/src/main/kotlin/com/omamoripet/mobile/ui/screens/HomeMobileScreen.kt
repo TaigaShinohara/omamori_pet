@@ -214,6 +214,7 @@ private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
  * 主役カード：ペットと今の状態、数値、次の一手（深呼吸）だけを中央に 1 列で並べる。
  * 気持ちの記録は別の軸なので、下の [FeelingRecordCard] に分ける。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroStatusCard(
     uiState: MobileUiState,
@@ -405,29 +406,36 @@ private fun HeroStatusCard(
                     }
                 }
                 if (showMotionLine) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    val motionStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                    // 狭いときは「·」の後ろで 2 行にする。アイコンは 1 行目の文と同じ項目に置き、離さない
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.semantics(mergeDescendants = true) {}
                     ) {
-                        Icon(
-                            painter = painterResource(
-                                if (isRecentMovement) {
-                                    R.drawable.ic_directions_walk_rounded
-                                } else {
-                                    R.drawable.ic_self_improvement_rounded
-                                }
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        val motionText = stringResource(
-                            if (isRecentMovement) R.string.motion_moving else R.string.motion_still
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isRecentMovement) {
+                                        R.drawable.ic_directions_walk_rounded
+                                    } else {
+                                        R.drawable.ic_self_improvement_rounded
+                                    }
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            val motionText = stringResource(
+                                if (isRecentMovement) R.string.motion_moving else R.string.motion_still
+                            )
+                            Text(text = "$motionText\u00A0·", style = motionStyle)
+                        }
                         Text(
-                            // 狭いときは「·」の後ろだけで折り返す
-                            text = "$motionText\u00A0· ${stringResource(R.string.baseline_format, uiState.restingBaselineBpm)}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                            textAlign = TextAlign.Center
+                            text = stringResource(R.string.baseline_format, uiState.restingBaselineBpm),
+                            style = motionStyle
                         )
                     }
                 } else if (isPhoneOnlyIdle && uiState.healthConnectRestingBpm != null) {

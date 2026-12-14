@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
@@ -85,6 +89,10 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 import kotlinx.coroutines.launch
+
+// 時間軸の下の帯の高さ。静止はふだんの状態なので低くし、色だけでなく高さでも動きと分ける
+private val MovementBandHeight = 6.dp
+private val StillBandHeight = 3.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -477,6 +485,7 @@ private fun FeelingDetail(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FeelingTimeline(
     context: FeelingContext?,
@@ -530,7 +539,8 @@ private fun FeelingTimeline(
                     val breathStroke = 4.dp.toPx()
                     val pulseBottomOffset = 22.dp.toPx()
                     val movementTopOffset = 5.dp.toPx()
-                    val movementHeight = 6.dp.toPx()
+                    val movementHeight = MovementBandHeight.toPx()
+                    val stillHeight = StillBandHeight.toPx()
                     val breathBottomOffset = 4.dp.toPx()
                     onDrawBehind {
                         val minuteWidth = size.width / FEELING_MINUTE_COUNT
@@ -555,16 +565,18 @@ private fun FeelingTimeline(
                                 }
                                 drawCircle(colors.primary, radius = lineStroke, center = centre)
                             }
-                            val movementColor = when (minute.motion) {
-                                MotionState.RECENT_MOVEMENT -> colors.tertiary
-                                MotionState.STILL_CONFIRMED -> colors.tertiary.copy(alpha = 0.35f)
-                                MotionState.OFF_BODY -> colors.outlineVariant
+                            val band = when (minute.motion) {
+                                MotionState.RECENT_MOVEMENT -> colors.tertiary to movementHeight
+                                MotionState.STILL_CONFIRMED -> colors.outline to stillHeight
+                                MotionState.OFF_BODY -> colors.outlineVariant to movementHeight
                                 null -> null
                             }
-                            movementColor?.let { color ->
+                            band?.let { (color, height) ->
+                                // 帯は下端をそろえる
+                                val top = pulseBottom + movementTopOffset + movementHeight - height
                                 drawRect(
-                                    color, Offset(index * minuteWidth, pulseBottom + movementTopOffset),
-                                    Size((minuteWidth - oneDp).coerceAtLeast(0f), movementHeight)
+                                    color, Offset(index * minuteWidth, top),
+                                    Size((minuteWidth - oneDp).coerceAtLeast(0f), height)
                                 )
                             }
                         }
@@ -585,33 +597,39 @@ private fun FeelingTimeline(
                 Text(endLabel, style = timeLabelStyle, color = colors.onSurfaceVariant)
             }
         }
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             if (context != null) {
-                TimelineLegendDot(colors.primary, stringResource(R.string.feeling_detail_legend_heart))
-                TimelineLegendDot(colors.tertiary, stringResource(R.string.feeling_detail_legend_movement))
+                TimelineLegend(colors.primary, stringResource(R.string.feeling_detail_legend_heart))
+                TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_still), StillBandHeight)
+                TimelineLegend(colors.tertiary, stringResource(R.string.feeling_detail_legend_movement), MovementBandHeight)
             }
             if (context != null || breaths.isNotEmpty()) {
-                TimelineLegendDot(colors.secondary, stringResource(R.string.feeling_detail_legend_breathing))
+                TimelineLegend(colors.secondary, stringResource(R.string.feeling_detail_legend_breathing))
             }
         }
     }
 }
 
+/** 時間軸の凡例。下の帯の項目は、[bandHeight] で帯と同じ高さの見本にする（ほかは丸）。 */
 @Composable
-private fun TimelineLegendDot(color: Color, label: String) {
+private fun TimelineLegend(color: Color, label: String, bandHeight: Dp? = null) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
+        Box(Modifier.size(8.dp), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(bandHeight ?: 8.dp)
+                    .clip(if (bandHeight == null) CircleShape else RectangleShape)
+                    .background(color)
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
