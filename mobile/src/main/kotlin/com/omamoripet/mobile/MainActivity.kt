@@ -113,8 +113,8 @@ private enum class TopDestination(
         route = "now",
         labelRes = R.string.nav_now,
         titleRes = R.string.app_name,
-        selectedIconRes = R.drawable.ic_spa_rounded,
-        unselectedIconRes = R.drawable.ic_spa_outlined
+        selectedIconRes = R.drawable.ic_home_rounded,
+        unselectedIconRes = R.drawable.ic_home_outlined
     ),
     HISTORY(
         route = "history",

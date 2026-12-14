@@ -76,7 +76,7 @@ internal fun DayReserveCard(reserve: DayReserve, watchAlerts: Boolean) {
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_spa_rounded),
+                    painter = painterResource(R.drawable.ic_waves_rounded),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )

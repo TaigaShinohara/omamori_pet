@@ -25,15 +25,20 @@ import com.omamoripet.mobile.ai.AdvisorInput
 import com.omamoripet.mobile.ai.TemplateCalmAdvisorEngine
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.data.PendingFeelingActivity
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.BaselineSource
+import com.omamoripet.shared.model.CalmEventAction
+import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.ChoiceQuestionPage
+import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
+import com.omamoripet.mobile.ui.screens.HapticsResultPage
 import com.omamoripet.mobile.ui.screens.OnboardingMockFocus
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.StepPage
@@ -50,6 +55,7 @@ import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
+import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.OnboardingValuePriority
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
@@ -523,6 +529,86 @@ class MobileScreenshotTest {
 
     @Test
     fun history_weekGlance() = captureWeekGlance()
+
+    /** 心拍上昇と通知の休止の行。行頭のアイコンが心拍と休止を指すことを確かめる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun history_ja_events() {
+        val zone = java.time.ZoneId.of("Asia/Tokyo")
+        val today = java.time.LocalDate.of(2026, 12, 11)
+        fun at(daysAgo: Long, hour: Int): Long =
+            today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+        composeRule.setContent {
+            AppSurface {
+                HistoryMobileScreen(
+                    uiState = MobileUiState(
+                        calmEvents = listOf(
+                            CalmEventRecord("e1", at(0, 9), 92, 62, 45, CalmEventAction.ALERT_SENT),
+                            CalmEventRecord("e0", at(1, 14), 90, 62, 60, CalmEventAction.SNOOZED)
+                        ),
+                        breathingSessions = listOf(
+                            BreathingSessionRecord("b1", at(0, 10), 60, 92, 70, false, false)
+                        )
+                    ),
+                    onTryBreathing = {},
+                    onOpenFeeling = {},
+                    initialToday = today,
+                    zoneId = zone,
+                    todayProvider = { today }
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** 気持ちの詳細：前後の深呼吸の行と、Watch の記録を取り込む行。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_ja() {
+        val zone = java.time.ZoneId.of("Asia/Tokyo")
+        val recordedAt = java.time.LocalDate.of(2026, 12, 11).atTime(14, 30)
+            .atZone(zone).toInstant().toEpochMilli()
+        composeRule.setContent {
+            AppSurface {
+                FeelingDetailScreen(
+                    record = FeelingRecord("f1", Feeling.ANXIOUS, recordedAt, recordedZoneId = zone.id),
+                    pendingActivity = PendingFeelingActivity(),
+                    breathingSessions = listOf(
+                        BreathingSessionRecord("b1", recordedAt + 120_000L, 60, null, null, false, false)
+                    ),
+                    onBack = {},
+                    onSaveContext = { _, _ -> },
+                    onDeleteRecord = {}
+                )
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    private fun captureHapticsResult(choice: OnboardingHapticChoice) {
+        composeRule.setContent {
+            AppSurface {
+                HapticsResultPage(
+                    hapticChoice = choice,
+                    isCurrentPage = true,
+                    animationsEnabled = false,
+                    onNext = {}
+                )
+            }
+        }
+        // 図形と本文は 160ms ずつ遅れて現れるので、出そろってから撮る
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** 振動つき・画面だけのどちらを選んだかを、バッジのアイコンで示す。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun onboarding_ja_hapticsVibration() = captureHapticsResult(OnboardingHapticChoice.WITH_HAPTICS)
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun onboarding_ja_hapticsVisual() = captureHapticsResult(OnboardingHapticChoice.VISUAL_ONLY)
 
     @Test
     fun settings_default() = captureSettings(MobileUiState())

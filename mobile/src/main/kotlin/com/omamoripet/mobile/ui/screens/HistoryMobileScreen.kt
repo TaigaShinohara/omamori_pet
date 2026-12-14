@@ -230,7 +230,7 @@ fun HistoryMobileScreen(
                     .padding(32.dp)
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_spa_rounded),
+                    painter = painterResource(R.drawable.ic_history_rounded),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(48.dp)
@@ -548,7 +548,7 @@ private fun HistoryTimelineRow(
                         TimelineLeading {
                             Icon(
                                 painter = painterResource(
-                                    if (isSnoozed) R.drawable.ic_notifications_paused_rounded else R.drawable.ic_favorite_border_rounded
+                                    if (isSnoozed) R.drawable.ic_notifications_paused_rounded else R.drawable.ic_favorite_rounded
                                 ),
                                 contentDescription = null,
                                 tint = if (isSnoozed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary

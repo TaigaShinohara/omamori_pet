@@ -506,9 +506,9 @@ internal fun HapticsResultPage(
     }
     val body = stringResource(R.string.ob_p8_body)
     val iconRes = if (hapticChoice == OnboardingHapticChoice.VISUAL_ONLY) {
-        R.drawable.ic_spa_rounded
+        R.drawable.ic_visibility_rounded
     } else {
-        R.drawable.ic_notifications_active_rounded
+        R.drawable.ic_vibration_rounded
     }
 
     SequentialResultPage(
