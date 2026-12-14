@@ -13,7 +13,7 @@
     <string name="action_breathe_1m">1分深呼吸</string>
     <string name="action_snooze_1h">1時間休止</string>
     <string name="action_demo_settings">設定</string>
-    <string name="action_calibrate">目安の心拍を測る</string>
+    <string name="action_calibrate">目安を測る</string>
     <string name="action_calibrate_desc">座って1分計測</string>
     <string name="action_grant_permissions">センサーを許可する</string>
     <string name="action_open_settings">設定から許可を開く</string>
@@ -75,7 +75,7 @@
     <string name="demo_calm">デモ：おだやか</string>
     <string name="demo_elevated">デモ：静止中に高め</string>
     <string name="demo_moving">デモ：歩いた直後</string>
-    <string name="calibration_requires_sensors">実測にしてセンサーを許可すると計測できます。</string>
+    <string name="calibration_requires_sensors">実測とセンサー許可で計測できます。</string>
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="pet_expression_preview">ペットの表情プレビュー</string>
     <string name="feeling_context_title">振り返り用の計測</string>
