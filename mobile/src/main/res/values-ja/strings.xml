@@ -23,10 +23,10 @@
 
     <string name="motion_still">静止 3分+</string>
     <string name="motion_moving">静止を確認中</string>
-    <string name="motion_off">未装着</string>
 
     <string name="cta_breathe_phone">1分間の深呼吸</string>
     <string name="cta_breathe_watch">ウォッチで開く</string>
+    <string name="cta_breathe_open_phone">スマホで開く</string>
     <string name="snackbar_watch_not_connected">ウォッチに届きませんでした。スマホで開きますか？</string>
     <string name="snackbar_watch_open_phone">スマホで開く</string>
 

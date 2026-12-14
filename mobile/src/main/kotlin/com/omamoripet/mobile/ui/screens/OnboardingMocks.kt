@@ -59,9 +59,9 @@ private const val MOCK_DIM_ALPHA = 0.32f
 private const val MOCK_START_DELAY_MS = 420L
 
 /**
- * ホーム「いま」のカードを簡略化した見本。
+ * ホーム「いま」を簡略化した見本。
  *
- * 実際の画面（HeroStatusCard）と同じ並び（ペットと状態 → 深呼吸ボタン → 気持ちの顔）を保ち、
+ * 実際の画面と同じ並び（主役カード：ペットと状態 → 深呼吸ボタン、その下に気持ちの顔）を保ち、
  * ステップ 1〜3 では構図を変えずに [focus] の部分だけを明るくして、1回だけ動かす。
  * - PET：ペットの周りに輪が現れる（ここを見る、という注意の誘導）
  * - BREATH：ボタンが一度押され、ペットが落ち着いた姿に変わる（押す → 落ち着く、のつながり）
@@ -126,92 +126,100 @@ internal fun OnboardingHomeMock(
     val buttonAlpha = if (focus == OnboardingMockFocus.BREATH) 1f else MOCK_DIM_ALPHA
     val facesAlpha = if (focus == OnboardingMockFocus.FEELINGS) 1f else MOCK_DIM_ALPHA
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = cs.primaryContainer,
-            contentColor = cs.onPrimaryContainer
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier
             .fillMaxWidth(0.84f)
             .clearAndSetSemantics { }
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp)
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = cs.primaryContainer,
+                contentColor = cs.onPrimaryContainer
+            ),
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = petRowAlpha }
+                    .padding(18.dp)
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(68.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = petRowAlpha }
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(84.dp)
+                                .graphicsLayer { alpha = ringAlpha }
+                                .border(2.dp, cs.primary, CircleShape)
+                        )
+                        Crossfade(
+                            targetState = petRes,
+                            animationSpec = if (animationsEnabled) tween(420) else snap(),
+                            label = "mockPet"
+                        ) { res ->
+                            Image(
+                                painter = painterResource(res),
+                                contentDescription = null,
+                                modifier = Modifier.size(72.dp)
+                            )
+                        }
+                    }
+                    MockTextBar(fraction = 0.46f, height = 12.dp, color = cs.onPrimaryContainer.copy(alpha = 0.42f))
+                    MockTextBar(fraction = 0.32f, height = 8.dp, color = cs.onPrimaryContainer.copy(alpha = 0.26f))
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = buttonAlpha
+                            scaleX = pressScale.value
+                            scaleY = pressScale.value
+                        }
+                        .height(40.dp)
+                        .clip(CircleShape)
+                        .background(cs.primary)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_spa_rounded),
+                        contentDescription = null,
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .size(68.dp)
-                            .graphicsLayer { alpha = ringAlpha }
-                            .border(2.dp, cs.primary, CircleShape)
+                            .width(72.dp)
+                            .height(8.dp)
+                            .clip(CircleShape)
+                            .background(cs.onPrimary.copy(alpha = 0.7f))
                     )
-                    Crossfade(
-                        targetState = petRes,
-                        animationSpec = if (animationsEnabled) tween(420) else snap(),
-                        label = "mockPet"
-                    ) { res ->
-                        Image(
-                            painter = painterResource(res),
-                            contentDescription = null,
-                            modifier = Modifier.size(56.dp)
-                        )
-                    }
-                }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    MockTextBar(fraction = 0.74f, height = 12.dp, color = cs.onPrimaryContainer.copy(alpha = 0.42f))
-                    MockTextBar(fraction = 0.5f, height = 8.dp, color = cs.onPrimaryContainer.copy(alpha = 0.26f))
                 }
             }
+        }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        alpha = buttonAlpha
-                        scaleX = pressScale.value
-                        scaleY = pressScale.value
-                    }
-                    .height(40.dp)
-                    .clip(CircleShape)
-                    .background(cs.primary)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_spa_rounded),
-                    contentDescription = null,
-                    tint = cs.onPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .width(72.dp)
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(cs.onPrimary.copy(alpha = 0.7f))
-                )
-            }
-
+        Card(
+            colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
                     .graphicsLayer { alpha = facesAlpha }
             ) {
                 Feeling.entries.forEach { feeling ->
@@ -228,7 +236,7 @@ internal fun OnboardingHomeMock(
                             }
                             .background(
                                 color = if (isRecordTarget) {
-                                    cs.onPrimaryContainer.copy(alpha = 0.14f * recordedAlpha)
+                                    cs.onSurface.copy(alpha = 0.14f * recordedAlpha)
                                 } else {
                                     Color.Transparent
                                 },
