@@ -96,7 +96,7 @@
     <string name="settings_haptics_toggle">深呼吸の振動ガイド</string>
     <string name="settings_breathing_section">深呼吸</string>
     <string name="settings_about_section">このアプリについて</string>
-    <string name="settings_threshold_note">余裕が少なめの日は少し早め、通知は1\u2060日3\u2060回までです。</string>
+    <string name="settings_threshold_note">余裕が少なめの日は少し早め、通知は1\u2060日\u20603\u2060回までです。</string>
     <string name="settings_threshold_detail_show">早める条件を見る</string>
     <string name="settings_threshold_detail_hide">閉じる</string>
     <string name="settings_health_data_title">Health\u00A0Connect の読み取り</string>
@@ -166,7 +166,7 @@
 
     <string name="ob_p3_title">Pixel Watch はお持ちですか？</string>
     <string name="ob_p3_opt1">持っていて、つ\u2060な\u2060げ\u2060て使いたい</string>
-    <string name="ob_p3_opt2">いまはスマホだけで使ってみたい</string>
+    <string name="ob_p3_opt2">いまはスマホだ\u2060けで使ってみたい</string>
     <string name="ob_p3_opt3">あとで決める（ま\u2060だ\u2060わ\u2060か\u2060ら\u2060な\u2060い）</string>
 
     <string name="ob_p4_fit_title">お守りペットは、あ\u2060な\u2060たにぴ\u2060っ\u2060た\u2060りです。</string>
@@ -178,7 +178,7 @@
     <string name="ob_p4_reflect_calm_undecided">ふとしたドキドキを落\u2060ち\u2060着\u2060け\u2060た\u2060いあなたに。</string>
     <string name="ob_p4_body_calm_undecided">まずはスマホの1分間の深呼吸から始め、あとからウォッチもつ\u2060な\u2060げ\u2060ら\u2060れ\u2060ま\u2060す。</string>
     <string name="ob_p4_reflect_learn_watch">いつもの落ち着きを知りたいあなたに。</string>
-    <string name="ob_p4_body_learn_watch">ウォッチとスマホであなたのいつもの目安を少しずつ学び、静かに見守ります。</string>
+    <string name="ob_p4_body_learn_watch">ウォッチとスマホであ\u2060な\u2060たのいつもの目安を少しずつ学び、静かに見守ります。</string>
     <string name="ob_p4_reflect_learn_phone">自分の落ち着きを確\u2060か\u2060め\u2060た\u2060いあなたに。</string>
     <string name="ob_p4_body_learn_phone">気持ちを1タップで残すと、7日分を並べて見返せます。</string>
     <string name="ob_p4_reflect_learn_undecided">自分の落ち着きを知\u2060っ\u2060ておきたいあなたに。</string>
@@ -319,7 +319,7 @@
     <string name="review_signal_sleep">睡眠の短さ</string>
     <string name="review_signal_resting">安静時心拍</string>
     <string name="review_signal_hrv">心拍の揺らぎ</string>
-    <string name="review_waiting">比べられた日\u00A0%1$d\u00A0/\u00A0%2$d\u2060日</string>
+    <string name="review_waiting">比べられた\u2060日\u00A0%1$d\u00A0/\u00A0%2$d\u2060日</string>
     <string name="review_few_contrast">サインのある日・ない日がまだ偏っています</string>
     <string name="review_matches">記録と合っています</string>
     <string name="review_unclear">まだはっきりしないので数えます</string>
