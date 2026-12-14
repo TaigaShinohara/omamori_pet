@@ -285,7 +285,7 @@ fun SettingsMobileScreen(
             SectionHeader(text = stringResource(R.string.settings_breathing_section))
 
             ListItem(
-                leadingContent = { Icon(painterResource(R.drawable.ic_spa_rounded), contentDescription = null) },
+                leadingContent = { Icon(painterResource(R.drawable.ic_vibration_rounded), contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_haptics_toggle)) },
                 trailingContent = {
                     Switch(
@@ -333,7 +333,7 @@ fun SettingsMobileScreen(
                         // 月経記録はとくに個人的なため、ほかの健康データとまとめず個別に許可してもらう
                         val openPeriodSettings = uiState.shouldOpenPeriodSettings
                         ListItem(
-                            leadingContent = { Icon(painterResource(R.drawable.ic_favorite_border_rounded), contentDescription = null) },
+                            leadingContent = { Icon(painterResource(R.drawable.ic_water_drop_rounded), contentDescription = null) },
                             headlineContent = { Text(stringResource(R.string.feeling_period_settings_title)) },
                             supportingContent = {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -417,7 +417,7 @@ fun SettingsMobileScreen(
             ) {
                 Column {
                     ListItem(
-                        leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_help_outline_rounded), contentDescription = null) },
                         headlineContent = { Text(stringResource(R.string.settings_replay_onboarding)) },
                         trailingContent = {
                             Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
@@ -426,7 +426,7 @@ fun SettingsMobileScreen(
                     )
 
                     ListItem(
-                        leadingContent = { Icon(painterResource(R.drawable.ic_delete_outline_rounded), contentDescription = null) },
+                        leadingContent = { Icon(painterResource(R.drawable.ic_restart_alt_rounded), contentDescription = null) },
                         headlineContent = { Text(stringResource(R.string.settings_reset_onboarding)) },
                         supportingContent = if (showResetConfirmation) {
                             { Text(stringResource(R.string.settings_reset_onboarding_done)) }
@@ -467,7 +467,7 @@ fun SettingsMobileScreen(
             SectionHeader(text = stringResource(R.string.settings_about_section))
 
             ListItem(
-                leadingContent = { Icon(painterResource(R.drawable.ic_privacy_tip_rounded), contentDescription = null) },
+                leadingContent = { Icon(painterResource(R.drawable.ic_lock_rounded), contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_privacy_item)) },
                 trailingContent = {
                     Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
@@ -536,7 +536,7 @@ private fun HealthDataItem(
 ) {
     val availability = uiState.healthConnectAvailability
     ListItem(
-        leadingContent = { Icon(painterResource(R.drawable.ic_favorite_rounded), contentDescription = null) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_health_and_safety_rounded), contentDescription = null) },
         headlineContent = { Text(stringResource(R.string.settings_health_data_title)) },
         supportingContent = {
             when (availability) {
@@ -655,7 +655,7 @@ private fun PetExpressionPreview() {
 @Composable
 private fun SignalReviewItem(reviews: List<SignalReview>) {
     ListItem(
-        leadingContent = { Icon(painterResource(R.drawable.ic_self_improvement_rounded), contentDescription = null) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_fact_check_rounded), contentDescription = null) },
         headlineContent = { Text(stringResource(R.string.review_title)) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

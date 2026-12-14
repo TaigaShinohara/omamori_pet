@@ -88,7 +88,7 @@ class PrivacyRationaleActivity : ComponentActivity() {
                                         verticalAlignment = Alignment.Top
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_favorite_border_rounded),
+                                            painter = painterResource(R.drawable.ic_health_and_safety_rounded),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary
                                         )
@@ -109,7 +109,7 @@ class PrivacyRationaleActivity : ComponentActivity() {
                                         verticalAlignment = Alignment.Top
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_shield_rounded),
+                                            painter = painterResource(R.drawable.ic_lock_rounded),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary
                                         )
