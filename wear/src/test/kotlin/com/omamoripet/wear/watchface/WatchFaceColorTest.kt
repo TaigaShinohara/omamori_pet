@@ -49,6 +49,26 @@ class WatchFaceColorTest {
         }
     }
 
+    /** 心拍のハートは Wear ホームと同じ `onSurfaceVariant`。緑はペットの状態の色なので、目印には使わない。 */
+    @Test
+    fun heartMatchesTheHomeScreen() {
+        val expected = "#FF${theme.onSurfaceVariant.rgb()}"
+        val images = parse(face).getElementsByTagName("PartImage")
+        val heart = (0 until images.length).map { images.item(it) as Element }
+            .single { image ->
+                (image.getElementsByTagName("Image").item(0) as Element).getAttribute("resource") == "ic_watchface_heart"
+            }
+        assertEquals(expected, heart.getAttribute("tintColor"))
+        // 図形なので、常時表示の黒地でも 3:1 以上
+        val ratio = contrastOnBlack(expected.removePrefix("#").toLong(16), ambientAlpha(heart) / 255.0)
+        assertTrue("常時表示のハートが ${"%.2f".format(ratio)}:1", ratio >= 3.0)
+
+        val paths = parse(preview).getElementsByTagName("path")
+        val previewHeart = (0 until paths.length).map { paths.item(it) as Element }
+            .single { it.getAttribute("android:pathData").startsWith("M87,149 ") }
+        assertEquals("#${theme.onSurfaceVariant.rgb()}", previewHeart.getAttribute("android:strokeColor"))
+    }
+
     /** 常時表示は黒地に薄めて出すので、読ませる文字は 4.5:1 以上を保つ。 */
     @Test
     fun ambientTextStaysReadable() {

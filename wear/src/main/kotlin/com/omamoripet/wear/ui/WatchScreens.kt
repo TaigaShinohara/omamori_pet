@@ -738,17 +738,19 @@ fun BreathingWatchScreen(
                         )
                         val pre = breathingState.preBpm
                         val post = breathingState.postBpm
-                        if (pre != null && post != null && post < pre) {
+                        if (post != null) {
+                            // 下がらなかったときは比べる数字を出さず、いまの心拍だけを添える（責めない）。
+                            // ねぎらいの言葉は見出しの 1 回だけにする
                             CompletedHeartRateText(
-                                stringResource(R.string.breathing_done_reduced, pre, post, pre - post)
+                                if (pre != null && post < pre) {
+                                    stringResource(R.string.breathing_done_reduced, pre, post, pre - post)
+                                } else {
+                                    stringResource(R.string.breathing_done_steady, post)
+                                }
                             )
                         } else {
                             Text(
-                                text = if (post != null) {
-                                    stringResource(R.string.breathing_done_steady, post)
-                                } else {
-                                    stringResource(R.string.breathing_done_summary)
-                                },
+                                text = stringResource(R.string.breathing_done_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -841,8 +843,9 @@ fun BreathingWatchScreen(
 }
 
 /**
- * 完了の心拍の変化。「心拍」の語の代わりにハート（読み上げは「心拍」）を文の先頭に置き、
- * 小さい画面で大きな文字でも 1 行に収める。収まらないときは「(-3)」の前で折り返す。
+ * 完了の心拍（下がったときは変化、下がらなかったときはいまの値）。「心拍」の語の代わりにハート
+ * （読み上げは「心拍」）を文の先頭に置き、小さい画面で大きな文字でも 1 行に収める。
+ * 収まらないときは「(-3)」の前で折り返す。
  */
 @Composable
 private fun CompletedHeartRateText(values: String) {

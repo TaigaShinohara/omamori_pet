@@ -445,7 +445,8 @@
                 </RoundRectangle>
                 <Variant mode="AMBIENT" target="alpha" value="0" />
             </PartDraw>
-            <PartImage height="34" tintColor="#FF8FD3B6" width="34" x="50" y="10">
+            <!-- ハートは Wear ホームと同じ onSurfaceVariant。緑はペットの状態の色なので、心拍の目印には使わない。 -->
+            <PartImage height="34" tintColor="#FFB4BCC4" width="34" x="50" y="10">
                 <Image resource="ic_watchface_heart" />
                 <Variant mode="AMBIENT" target="alpha" value="150" />
             </PartImage>
