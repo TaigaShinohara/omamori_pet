@@ -102,7 +102,7 @@ internal fun FeelingQuickRecordRow(
         Text(
             text = stringResource(R.string.feeling_record_action),
             style = MaterialTheme.typography.labelLarge,
-            color = contentColor.copy(alpha = 0.85f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // 4 つの名前が横に入りきらない大きな文字では 2 列に折り返す（1 文字ずつ縦に割れるのを防ぐ）
         val textMeasurer = rememberTextMeasurer()
