@@ -202,15 +202,29 @@ internal fun FeelingContextWatchScreen(
                             else -> R.string.feeling_context_collecting
                         }
                         item(key = recordedAt) {
-                            OutlinedButton(
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = window.ready,
-                                onClick = { selectedTime = recordedAt },
-                                label = { Text(formatter.format(Date(recordedAt))) },
-                                secondaryLabel = {
-                                    Text(stringResource(status))
+                            val date = formatter.format(Date(recordedAt))
+                            if (window.ready) {
+                                OutlinedButton(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { selectedTime = recordedAt },
+                                    label = { Text(date) },
+                                    secondaryLabel = { Text(stringResource(status)) }
+                                )
+                            } else {
+                                // 計測中・保存中・データなしは読ませる情報なので、押せないボタンにしない
+                                WatchStatusSurface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics(mergeDescendants = true) {}
+                                ) {
+                                    Text(date, style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        stringResource(status),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }

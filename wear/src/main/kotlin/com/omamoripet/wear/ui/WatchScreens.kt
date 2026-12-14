@@ -22,6 +22,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -43,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -54,10 +59,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -178,28 +187,13 @@ fun HomeWatchScreen(
             if (uiState.isCalibrating) {
                 item(key = "calibration_progress") {
                     val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                    Card(
-                        onClick = {},
-                        enabled = false,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        ),
+                    CalibrationProgressPanel(
+                        remainingSeconds = uiState.calibrationRemainingSeconds,
                         transformation = transformation,
                         modifier = Modifier
                             .fillMaxWidth()
                             .transformedHeight(this, transformationSpec)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.calibration_running, uiState.calibrationRemainingSeconds),
-                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.calibration_running_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    )
                 }
             } else if (showCalibrationBanner != CalibrationResult.NONE) {
                 item(key = "calibration_done") {
@@ -337,25 +331,26 @@ fun HomeWatchScreen(
             // 静止中の心拍上昇時は、やらない選択（1h休止）も1タップで出せるようにする
             if (isElevated) {
                 item(key = "snooze_cta") {
-                    val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                    FilledTonalButton(
-                        onClick = {
-                            snoozedFeedback = true
-                            onSnooze1h()
-                        },
-                        enabled = !isCurrentlySnoozed,
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (isCurrentlySnoozed) R.string.settings_snoozed_confirm else R.string.action_snooze_1h
-                                )
-                            )
-                        },
-                        transformation = transformation,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
-                    )
+                    if (isCurrentlySnoozed) {
+                        // 休止したことは読ませる情報なので、押せないボタンにしない（文字が薄くなって読めない）
+                        WatchStatusText(
+                            text = stringResource(R.string.settings_snoozed_confirm),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    } else {
+                        val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
+                        FilledTonalButton(
+                            onClick = {
+                                snoozedFeedback = true
+                                onSnooze1h()
+                            },
+                            label = { Text(stringResource(R.string.action_snooze_1h)) },
+                            transformation = transformation,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                        )
+                    }
                 }
             }
 
@@ -460,46 +455,110 @@ private fun BiometricSummaryPanel(
         MotionState.OFF_BODY -> stringResource(R.string.off_body)
     }
 
-    val containerBgColor = MaterialTheme.colorScheme.surfaceContainer
-    val containerShape = CardDefaults.shape
-    val containerPainter = remember(transformation, containerBgColor, containerShape) {
-        transformation.createContainerPainter(
-            painter = ColorPainter(containerBgColor),
-            shape = containerShape
-        )
+    WatchStatusSurface(transformation = transformation, modifier = modifier) {
+        if (bpmLine != null) {
+            HeartRateLine(bpmLine)
+            Text(
+                // 狭いときは「·」の後ろだけで折り返す
+                text = "$motionText\u00A0· ${stringResource(R.string.baseline_label, baselineBpm)}",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            // この枠は、心拍を待つだけのときは出ない（ここに来るのは未装着だけ）
+            Text(
+                text = stringResource(R.string.off_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
+}
 
-    Box(
-        modifier = modifier
+/**
+ * 操作を持たない面。状況や結果のように読ませる情報は、押せないボタンやカードにせず、ここに出す
+ * （無効の見た目は文字が薄くなり、読み上げでも「無効なボタン」になる）。
+ * [transformation] は一覧の端で縮むときに使い、使わない一覧では null にする。
+ */
+@Composable
+internal fun WatchStatusSurface(
+    modifier: Modifier = Modifier,
+    transformation: SurfaceTransformation? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val containerShape = CardDefaults.shape
+    val containerModifier = if (transformation == null) {
+        Modifier.clip(containerShape).background(containerColor)
+    } else {
+        val containerPainter = remember(transformation, containerColor, containerShape) {
+            transformation.createContainerPainter(
+                painter = ColorPainter(containerColor),
+                shape = containerShape
+            )
+        }
+        Modifier
             .graphicsLayer { with(transformation) { applyContainerTransformation() } }
             .paint(containerPainter, contentScale = ContentScale.FillBounds)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    ) {
+    }
+
+    Box(modifier = modifier.then(containerModifier).padding(contentPadding)) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer { with(transformation) { applyContentTransformation() } }
-        ) {
-            if (bpmLine != null) {
-                HeartRateLine(bpmLine)
-                Text(
-                    // 狭いときは「·」の後ろだけで折り返す
-                    text = "$motionText\u00A0· ${stringResource(R.string.baseline_label, baselineBpm)}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                // この枠は、心拍を待つだけのときは出ない（ここに来るのは未装着だけ）
-                Text(
-                    text = stringResource(R.string.off_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+                .then(
+                    if (transformation == null) {
+                        Modifier
+                    } else {
+                        Modifier.graphicsLayer { with(transformation) { applyContentTransformation() } }
+                    }
+                ),
+            content = content
+        )
+    }
+}
+
+/** 一覧の中の、1 行の状況の文（操作ではないので面も持たない）。 */
+@Composable
+private fun WatchStatusText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    )
+}
+
+/** 目安の計測中。ホームと設定で同じ面にする。残り秒数は毎秒変わるので、読み上げの通知はしない。 */
+@Composable
+private fun CalibrationProgressPanel(
+    remainingSeconds: Int,
+    transformation: SurfaceTransformation,
+    modifier: Modifier = Modifier
+) {
+    WatchStatusSurface(
+        transformation = transformation,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        modifier = modifier
+    ) {
+        Text(
+            text = stringResource(R.string.calibration_running, remainingSeconds),
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+        Text(
+            text = stringResource(R.string.calibration_running_sub),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
     }
 }
 
@@ -656,7 +715,8 @@ fun BreathingWatchScreen(
                                 Modifier.padding(vertical = if (smallScreen) 4.dp else 8.dp)
                             }
                         )
-                        .padding(horizontal = 16.dp)
+                        // 小さい画面の完了は、心拍の変化を 1 行に収めるため左右の余白を詰める（中身は中央寄せで、丸画面の端には寄らない）
+                        .padding(horizontal = if (isCompleted && smallScreen) 8.dp else 16.dp)
                 ) {
                     if (isCompleted) {
                         OmamoriPetWearAvatar(
@@ -678,20 +738,22 @@ fun BreathingWatchScreen(
                         )
                         val pre = breathingState.preBpm
                         val post = breathingState.postBpm
-                        val subtitle = when {
-                            pre != null && post != null && post < pre ->
+                        if (pre != null && post != null && post < pre) {
+                            CompletedHeartRateText(
                                 stringResource(R.string.breathing_done_reduced, pre, post, pre - post)
-                            post != null ->
-                                stringResource(R.string.breathing_done_steady, post)
-                            else ->
-                                stringResource(R.string.breathing_done_summary)
+                            )
+                        } else {
+                            Text(
+                                text = if (post != null) {
+                                    stringResource(R.string.breathing_done_steady, post)
+                                } else {
+                                    stringResource(R.string.breathing_done_summary)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
                         }
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
                         Spacer(Modifier.height(if (smallScreen) 4.dp else 10.dp))
                         Button(
                             onClick = onDoneBack,
@@ -777,6 +839,38 @@ fun BreathingWatchScreen(
         }
     }
 }
+
+/**
+ * 完了の心拍の変化。「心拍」の語の代わりにハート（読み上げは「心拍」）を文の先頭に置き、
+ * 小さい画面で大きな文字でも 1 行に収める。収まらないときは「(-3)」の前で折り返す。
+ */
+@Composable
+private fun CompletedHeartRateText(values: String) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val heartLabel = stringResource(R.string.heart_rate_label)
+    Text(
+        text = buildAnnotatedString {
+            appendInlineContent(HEART_INLINE_ID, heartLabel)
+            append('\u00A0')
+            append(values)
+        },
+        inlineContent = mapOf(
+            HEART_INLINE_ID to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_favorite_rounded),
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        ),
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = color,
+        textAlign = TextAlign.Center
+    )
+}
+
+private const val HEART_INLINE_ID = "heart"
 
 /** 何回目かを示す点（スマホと同じ形）。済は塗り、今は横長、これからは輪郭だけ。 */
 @Composable
@@ -930,19 +1024,33 @@ fun DemoSettingsWatchScreen(
                         .transformedHeight(this, spec)
                 )
             }
+            val canCalibrate = hasSensorPermission &&
+                settingsState.simulationScenario == SimulationScenario.LIVE_SENSORS
             item(key = "calibrate") {
                 val transformation = remember(this, spec) { SurfaceTransformation(spec) }
-                WatchCalibrationButton(
-                    hasSensorPermission = hasSensorPermission,
-                    isLiveMode = settingsState.simulationScenario == SimulationScenario.LIVE_SENSORS,
-                    isCalibrating = settingsState.isCalibrating,
-                    remainingSeconds = settingsState.calibrationRemainingSeconds,
-                    onClick = onStartCalibration,
-                    transformation = transformation,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, spec)
-                )
+                val itemModifier = Modifier
+                    .fillMaxWidth()
+                    .transformedHeight(this, spec)
+                if (settingsState.isCalibrating) {
+                    CalibrationProgressPanel(
+                        remainingSeconds = settingsState.calibrationRemainingSeconds,
+                        transformation = transformation,
+                        modifier = itemModifier
+                    )
+                } else {
+                    WatchCalibrationButton(
+                        enabled = canCalibrate,
+                        onClick = onStartCalibration,
+                        transformation = transformation,
+                        modifier = itemModifier
+                    )
+                }
+            }
+            // ボタンは「いまは押せない操作」を示すだけにして、理由は読める文で添える
+            if (!settingsState.isCalibrating && !canCalibrate) {
+                item(key = "calibrate_reason") {
+                    WatchStatusText(stringResource(R.string.calibration_requires_sensors))
+                }
             }
             item(key = "feeling_context") {
                 val transformation = remember(this, spec) { SurfaceTransformation(spec) }
@@ -1081,29 +1189,16 @@ private fun WatchPetExpressionPreviewGrid(
 
 @Composable
 private fun WatchCalibrationButton(
-    hasSensorPermission: Boolean,
-    isLiveMode: Boolean,
-    isCalibrating: Boolean,
-    remainingSeconds: Int,
+    enabled: Boolean,
     onClick: () -> Unit,
     transformation: SurfaceTransformation,
     modifier: Modifier = Modifier
 ) {
-    val canCalibrate = hasSensorPermission && isLiveMode && !isCalibrating
     FilledTonalButton(
         onClick = onClick,
-        enabled = canCalibrate,
-        label = {
-            Text(
-                when {
-                    isCalibrating -> stringResource(R.string.calibration_running, remainingSeconds)
-                    !hasSensorPermission || !isLiveMode ->
-                        stringResource(R.string.calibration_requires_sensors)
-                    else -> stringResource(R.string.action_calibrate)
-                }
-            )
-        },
-        secondaryLabel = if (canCalibrate) {
+        enabled = enabled,
+        label = { Text(stringResource(R.string.action_calibrate)) },
+        secondaryLabel = if (enabled) {
             { Text(stringResource(R.string.action_calibrate_desc)) }
         } else {
             null

@@ -26,7 +26,9 @@
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
     <string name="breathing_announce">%1$s。%2$s</string>
     <string name="breathing_done_title">おつかれさま</string>
-    <string name="breathing_done_reduced">心拍 %1$d\u00A0→\u00A0%2$d\u00A0bpm\u2060（-%3$d）</string>
+    <!-- 画面では先頭にハートを添える（「心拍」は読み上げ名）。「(-3)」の前だけ折り返せる -->
+    <string name="breathing_done_reduced">%1$d\u00A0→\u00A0%2$d\u00A0bpm (-%3$d)</string>
+    <string name="heart_rate_label">心拍</string>
     <string name="breathing_done_steady">1分間おつかれさま（%1$d\u00A0bpm）</string>
     <string name="breathing_done_summary">1分間の深呼吸が完了しました</string>
     <string name="breathing_stop">やめる</string>
@@ -60,14 +62,13 @@
     <string name="still_confirmed">静\u2060止\u00A03\u2060分+</string>
     <string name="recent_movement">静止を確認中</string>
     <string name="off_body">未装着</string>
-    <string name="waiting_for_reading">計測を待っています</string>
     <string name="demo_badge">デモ中</string>
     <string name="state_title_demo">%1$s（%2$s）</string>
     <string name="non_medical_note">医療・診断用ではありません。</string>
 
     <string name="settings_section_alerts">通知</string>
     <string name="settings_alerts_label">やさしい通知</string>
-    <string name="settings_snoozed_confirm">1時間休止しました</string>
+    <string name="settings_snoozed_confirm">1\u2060時\u2060間\u200B休止しました</string>
     <string name="settings_section_demo">体験デモ</string>
     <string name="section_expanded">展開</string>
     <string name="section_collapsed">折りたたみ</string>

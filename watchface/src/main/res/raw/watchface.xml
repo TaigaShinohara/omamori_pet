@@ -7,7 +7,7 @@
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="STEP_COUNT_DISPLAY" value="FALSE" />
 
-    <Scene backgroundColor="#FF11161D">
+    <Scene backgroundColor="#FF0F141A">
         <!-- WFF v2ではSceneの色を変換せず、Ambient専用の黒い背景を重ねる。 -->
         <PartDraw alpha="0" height="450" width="450" x="0" y="0">
             <Rectangle height="450" width="450" x="0" y="0">
@@ -29,7 +29,7 @@
                 x="14"
                 y="14">
                 <Stroke
-                    color="#FF24303D"
+                    color="#FF25303E"
                     thickness="8" />
             </Ellipse>
             <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -440,8 +440,8 @@
         <Group name="heartFrame" height="78" width="320" x="65" y="253">
             <PartDraw height="78" width="320" x="0" y="0">
                 <RoundRectangle cornerRadiusX="39" cornerRadiusY="39" height="76" width="318" x="1" y="1">
-                    <Fill color="#FF1B242F" />
-                    <Stroke color="#FF2F3E4E" thickness="1.8" />
+                    <Fill color="#FF1D2631" />
+                    <Stroke color="#FF333E4A" thickness="1.8" />
                 </RoundRectangle>
                 <Variant mode="AMBIENT" target="alpha" value="0" />
             </PartDraw>
@@ -451,7 +451,7 @@
             </PartImage>
             <PartDraw height="48" width="2" x="148" y="15">
                 <Line startX="1" startY="0" endX="1" endY="48">
-                    <Stroke color="#FF526978" thickness="1.2" />
+                    <Stroke color="#FF566370" thickness="1.2" />
                 </Line>
                 <Variant mode="AMBIENT" target="alpha" value="100" />
             </PartDraw>
@@ -525,7 +525,7 @@
             <!-- 弧の下地は残量に依らず共通。boundsは弧（丸端を含む）が収まる範囲。 -->
             <PartDraw height="64" width="278" x="86" y="366">
                 <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                    <Stroke color="#FF293741" thickness="5" cap="ROUND" />
+                    <Stroke color="#FF25303E" thickness="5" cap="ROUND" />
                 </Arc>
                 <Variant mode="AMBIENT" target="alpha" value="0" />
             </PartDraw>
@@ -650,7 +650,7 @@
                         <Group name="watchBatteryArcs" height="64" width="278" x="86" y="366">
                             <PartDraw height="64" width="278" x="0" y="0">
                                 <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                                    <Stroke color="#FF82969D" thickness="5" cap="ROUND" />
+                                    <Stroke color="#FFB4BCC4" thickness="5" cap="ROUND" />
                                     <Transform target="endAngle" value="222 - 84 * [BATTERY_PERCENT] / 100.0" />
                                 </Arc>
                                 <Transform target="alpha" value="[BATTERY_PERCENT] &gt; 0 ? 255 : 0" />

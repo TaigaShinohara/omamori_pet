@@ -8,6 +8,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,8 +29,11 @@ import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
+import com.omamoripet.shared.model.FEELING_MINUTE_COUNT
 import com.omamoripet.shared.model.Feeling
+import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FeelingFace
+import com.omamoripet.shared.model.FeelingMinute
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
@@ -31,6 +41,8 @@ import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.wear.breathing.BreathPhase
 import com.omamoripet.wear.breathing.BreathingUiState
+import com.omamoripet.wear.data.SimulationScenario
+import com.omamoripet.wear.data.WatchFeelingContext
 import com.omamoripet.wear.data.WatchUiState
 import com.omamoripet.wear.data.evaluate
 import com.omamoripet.wear.R
@@ -78,7 +90,11 @@ class WearScreenshotTest {
     }
 
     /** 実アプリと同じ構成。ページ背景は SwipeDismissableNavHost が塗る。 */
-    private fun capture(advanceMs: Long? = null, content: @Composable () -> Unit) {
+    private fun capture(
+        advanceMs: Long? = null,
+        beforeCapture: () -> Unit = {},
+        content: @Composable () -> Unit
+    ) {
         // 途中の時点を撮るときは、描画の時計を手で進める
         if (advanceMs != null) composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
@@ -94,6 +110,7 @@ class WearScreenshotTest {
             }
         }
         if (advanceMs != null) composeRule.mainClock.advanceTimeBy(advanceMs)
+        beforeCapture()
         composeRule.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 recordOptions = RoborazziOptions.RecordOptions(applyDeviceCrop = true)
@@ -101,7 +118,7 @@ class WearScreenshotTest {
         )
     }
 
-    private fun captureHome(uiState: WatchUiState) = capture {
+    private fun captureHome(uiState: WatchUiState, beforeCapture: () -> Unit = {}) = capture(beforeCapture = beforeCapture) {
         HomeWatchScreen(
             uiState = uiState,
             hasSensorPermission = true,
@@ -115,6 +132,45 @@ class WearScreenshotTest {
             onOpenSettings = {}
         )
     }
+
+    private fun captureSettings(hasSensorPermission: Boolean, isCalibrating: Boolean) = capture(
+        // 一覧の 4 番目（目安の計測）を画面の中ほどに出す
+        beforeCapture = { composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(3) }
+    ) {
+        DemoSettingsWatchScreen(
+            settingsState = DemoSettingsUiState(
+                alertsEnabled = true,
+                snoozedUntilEpochMs = 0L,
+                simulationScenario = SimulationScenario.LIVE_SENSORS,
+                isCalibrating = isCalibrating,
+                calibrationRemainingSeconds = if (isCalibrating) 42 else 0
+            ),
+            hasSensorPermission = hasSensorPermission,
+            hasNotificationPermission = true,
+            hasBackgroundPermission = true,
+            onRequestBackgroundPermission = {},
+            onRequestOrOpenNotificationSettings = {},
+            onSelectScenario = {},
+            onToggleAlerts = {},
+            onSnooze1h = {},
+            onStartCalibration = {},
+            onOpenFeelingContext = {}
+        )
+    }
+
+    /** 記録の前後の計測。時刻は固定し、保存中・データなし・QR を出せるの 3 行にする。 */
+    private fun feelingWindow(hoursAgo: Int, completed: Boolean, observed: Boolean): WatchFeelingContext.Window =
+        WatchFeelingContext.Window(
+            FeelingContext(
+                recordedAtEpochMs = FIXED_NOW_MS - hoursAgo * 3_600_000L,
+                baselineBpm = 65,
+                baselineSource = BaselineSource.WATCH_LEARNED,
+                minutes = List(FEELING_MINUTE_COUNT) {
+                    if (observed) FeelingMinute(70, 3, MotionState.STILL_CONFIRMED) else FeelingMinute()
+                }
+            ),
+            completed
+        )
 
     /** 2回目の「吐く」の途中。動きを止めて、何度撮っても同じ画像にする。 */
     private fun captureBreathing() = capture {
@@ -252,8 +308,19 @@ class WearScreenshotTest {
         composeRule.onAllNodesWithText(string(id)).assertCountEquals(0)
     }
 
+    /** 読ませる文が、押せない部品（薄い文字・「無効なボタン」の読み上げ）や操作の中に入っていない。 */
+    private fun assertReadableStatus(text: String) {
+        composeRule.onNodeWithText(text).assertIsEnabled().assertHasNoClickAction()
+    }
+
     private fun assertShown(id: Int) {
         composeRule.onAllNodesWithText(string(id)).assertCountEquals(1)
+    }
+
+    /** 心拍を待つ間は、心拍の枠（数値も未装着の行も）を出さない。 */
+    private fun assertNoHeartPanel() {
+        composeRule.onAllNodesWithText("bpm", substring = true).assertCountEquals(0)
+        assertNotShown(R.string.off_body)
     }
 
     /** 丸い画面の中にボタン全体が収まる（両端の丸みの円が、画面の円の内側にある）。 */
@@ -301,14 +368,14 @@ class WearScreenshotTest {
     fun home_ja_waiting() {
         captureHome(WatchUiState())
         assertShown(R.string.pet_state_resting)
-        assertNotShown(R.string.waiting_for_reading)
+        assertNoHeartPanel()
     }
 
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
     fun home_ja_waiting_smallLargeText() {
         captureHome(WatchUiState())
-        assertNotShown(R.string.waiting_for_reading)
+        assertNoHeartPanel()
     }
 
     @Test
@@ -349,6 +416,65 @@ class WearScreenshotTest {
     fun breathing_ja_fromRed_completed_smallLargeText() {
         captureCompleted()
         assertFitsRoundScreen(string(R.string.breathing_back))
+        // 「心拍」の語はハートに置き換え、読み上げ名として残す
+        composeRule.onNodeWithText(string(R.string.heart_rate_label), substring = true).assertExists()
+    }
+
+    /** 1時間休止した後は、押せないボタンではなく状態の文で伝える。 */
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_snoozed_smallLargeText() {
+        val snoozed = highOnWrist().let {
+            it.copy(preferences = it.preferences.copy(snoozedUntilEpochMs = Long.MAX_VALUE))
+        }
+        captureHome(snoozed) {
+            composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(string(R.string.action_demo_settings)))
+        }
+        assertReadableStatus(string(R.string.settings_snoozed_confirm))
+        assertNotShown(R.string.action_snooze_1h)
+    }
+
+    /** 目安を測れないとき、ボタンは「いまは押せない操作」だけを示し、理由は読める文で添える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_calibrationUnavailable() {
+        captureSettings(hasSensorPermission = false, isCalibrating = false)
+        composeRule.onNodeWithText(string(R.string.action_calibrate)).assertIsNotEnabled()
+        assertReadableStatus(string(R.string.calibration_requires_sensors))
+    }
+
+    /** 計測中は、残り秒数を押せないボタンではなく状況の面に出す。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_calibrating() {
+        captureSettings(hasSensorPermission = true, isCalibrating = true)
+        assertReadableStatus(composeRule.activity.getString(R.string.calibration_running, 42))
+        assertNotShown(R.string.action_calibrate)
+    }
+
+    /** 記録の前後の計測。QR を出せる行だけがボタンで、ほかは読める面。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun feelingContext_ja() {
+        capture {
+            FeelingContextWatchScreen(
+                settings = WatchFeelingContext.Settings(
+                    enabledSince = FIXED_NOW_MS - 24 * 3_600_000L,
+                    windows = listOf(
+                        feelingWindow(hoursAgo = 1, completed = false, observed = false),
+                        feelingWindow(hoursAgo = 2, completed = true, observed = false),
+                        feelingWindow(hoursAgo = 3, completed = true, observed = true)
+                    )
+                ),
+                onSetEnabled = {},
+                onUpdateWindows = {},
+                onShowCode = {}
+            )
+        }
+        composeRule.onNodeWithText(string(R.string.feeling_context_saving), substring = true)
+            .assertIsEnabled().assertHasNoClickAction()
+        composeRule.onNodeWithText(string(R.string.feeling_context_no_data), substring = true)
+            .assertIsEnabled().assertHasNoClickAction()
     }
 
     private companion object {

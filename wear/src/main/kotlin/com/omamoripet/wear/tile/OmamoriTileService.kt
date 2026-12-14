@@ -114,9 +114,10 @@ internal fun buildTileEntry(
     } else {
         null
     }
+    // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない（ホームと同じ）。未装着は理由として残す
     val motionLabel = when {
         uiState.snapshot.motionState == MotionState.OFF_BODY -> context.getString(R.string.off_body)
-        bpm == null -> context.getString(R.string.waiting_for_reading)
+        bpm == null -> null
         uiState.snapshot.motionState == MotionState.STILL_CONFIRMED -> context.getString(R.string.still_confirmed)
         else -> context.getString(R.string.recent_movement)
     }
@@ -138,9 +139,8 @@ internal fun buildTileEntry(
         .build()
 
     val theme = OmamoriWearColorScheme
-    val primaryColor = theme.primary.toArgb()
     val materialColors = Colors(
-        primaryColor,
+        theme.primary.toArgb(),
         theme.onPrimary.toArgb(),
         theme.surfaceContainer.toArgb(),
         theme.onSurface.toArgb()
@@ -161,22 +161,24 @@ internal fun buildTileEntry(
                 .setColor(ColorBuilders.argb(theme.onSurface.toArgb()))
                 .build()
         )
+    // 数値は状態の色にしない（ホームと同じ）。状態はペットの色と見出しが伝える
     if (bpmText != null) {
         contentBuilder.addContent(
             Text.Builder(context, bpmText)
                 .setTypography(Typography.TYPOGRAPHY_BODY1)
-                .setColor(ColorBuilders.argb(primaryColor))
+                .setColor(ColorBuilders.argb(theme.onSurface.toArgb()))
                 .build()
         )
     }
-    val content = contentBuilder
-        .addContent(
+    if (motionLabel != null) {
+        contentBuilder.addContent(
             Text.Builder(context, motionLabel)
                 .setTypography(Typography.TYPOGRAPHY_CAPTION1)
                 .setColor(ColorBuilders.argb(theme.onSurfaceVariant.toArgb()))
                 .build()
         )
-        .build()
+    }
+    val content = contentBuilder.build()
 
     val chip = CompactChip.Builder(
         context,
