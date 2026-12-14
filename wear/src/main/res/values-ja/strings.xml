@@ -2,18 +2,18 @@
 <resources>
     <string name="app_name">お守りペット</string>
     <string name="complication_pet_label">お守りペットの状態</string>
-    <string name="complication_heart_label">落ち着き心拍</string>
+    <string name="complication_heart_label">心拍と目安の差</string>
     <string name="tile_label">お守りペット</string>
 
-    <string name="comp_moving_bpm">%1$d 拍</string>
+    <string name="comp_moving_bpm">%1$d bpm</string>
     <string name="comp_still_elevated_bpm">静止 %1$d (+%2$d)</string>
-    <string name="comp_calm_bpm">安静 %1$d (%2$s)</string>
+    <string name="comp_calm_bpm">おだやか %1$d (%2$s)</string>
 
 
     <string name="action_breathe_1m">1分深呼吸</string>
     <string name="action_snooze_1h">1時間休止</string>
     <string name="action_demo_settings">設定</string>
-    <string name="action_calibrate">基準心拍を測る</string>
+    <string name="action_calibrate">目安を測る</string>
     <string name="action_calibrate_desc">座って1分計測</string>
     <string name="action_grant_permissions">センサーを許可する</string>
     <string name="action_open_settings">設定から許可を開く</string>
@@ -29,16 +29,16 @@
     <string name="breathing_done_reduced">心拍 %1$d → %2$d bpm（-%3$d）</string>
     <string name="breathing_done_steady">1分間おつかれさま（%1$d bpm）</string>
     <string name="breathing_done_summary">1分間の深呼吸が完了しました</string>
-    <string name="breathing_stop">おわる</string>
-    <string name="breathing_back">完了</string>
+    <string name="breathing_stop">やめる</string>
+    <string name="breathing_back">もどる</string>
 
     <string name="notif_monitor_channel">静かな見守り</string>
     <string name="notif_monitor_title">お守りペットが見守っています</string>
     <string name="notif_monitor_body">運動時を除き、静止中の心拍変化をそっと確認中。</string>
 
-    <string name="notif_alert_channel">やさしい呼吸のお知らせ</string>
-    <string name="notif_alert_title">少し心拍が早めかも</string>
-    <string name="notif_alert_body">静止中に %1$d bpm（普段より +%2$d）です。1分だけ息を整えませんか？</string>
+    <string name="notif_alert_channel">やさしい深呼吸の通知</string>
+    <string name="notif_alert_title">心拍が高めかも</string>
+    <string name="notif_alert_body">静止中に %1$d bpm（いつもより +%2$d）です。1分だけ息を整えませんか？</string>
 
     <string name="permission_title">センサーの許可</string>
     <string name="permission_body">心拍と静止状態だけを端末内で確認します。</string>
@@ -47,52 +47,53 @@
     <string name="notif_permission_off">通知の許可がオフです</string>
     <string name="notif_permission_off_sub">タップして許可または設定を開く</string>
 
-    <string name="calibration_running">基準を計測中… あと %1$d秒</string>
+    <string name="calibration_running">目安を計測中… あと %1$d秒</string>
     <string name="calibration_running_sub">楽な姿勢でじっとお待ちください</string>
-    <string name="calibration_done">%1$d件を採用。現在の基準は %2$d bpm（%3$s）です。</string>
+    <string name="calibration_done">%1$d件を採用。いまの目安は %2$d bpm（%3$s）です。</string>
     <string name="calibration_failed">静止時の心拍は%1$d件でした（必要数%2$d件）。手首を静かにしてもう一度お試しください。</string>
     <string name="calibration_save_failed">計測結果を保存できませんでした。もう一度お試しください。</string>
-    <string name="baseline_health_connect">ヘルスコネクト</string>
-    <string name="baseline_watch">時計で学習</string>
+    <string name="baseline_health_connect">Health Connect</string>
+    <string name="baseline_watch">ウォッチで学習</string>
     <string name="baseline_default">初期値</string>
 
     <string name="baseline_label">目安 %1$d bpm</string>
     <string name="still_confirmed">静止 3分+</string>
-    <string name="recent_movement">静止未確認</string>
+    <string name="recent_movement">静止を確認中</string>
     <string name="off_body">未装着</string>
     <string name="waiting_for_reading">計測を待っています</string>
     <string name="demo_badge">デモ中</string>
+    <string name="state_title_demo">%1$s（%2$s）</string>
     <string name="non_medical_note">医療・診断用ではありません。</string>
 
     <string name="settings_section_alerts">通知</string>
     <string name="settings_alerts_label">やさしい通知</string>
-    <string name="settings_snoozed_confirm">1時間おやすみにしました</string>
+    <string name="settings_snoozed_confirm">1時間休止しました</string>
     <string name="settings_section_demo">体験デモ</string>
     <string name="section_expanded">展開</string>
     <string name="section_collapsed">折りたたみ</string>
-    <string name="demo_live">実センサー</string>
-    <string name="demo_calm">デモ: おだやか</string>
-    <string name="demo_elevated">デモ: 静止中に高め</string>
-    <string name="demo_moving">デモ: 歩行直後</string>
-    <string name="calibration_requires_sensors">実センサーかつ権限許可時に計測できます。</string>
+    <string name="demo_live">実測</string>
+    <string name="demo_calm">デモ：おだやか</string>
+    <string name="demo_elevated">デモ：静止中に高め</string>
+    <string name="demo_moving">デモ：歩いた直後</string>
+    <string name="calibration_requires_sensors">実測とセンサー許可で計測できます。</string>
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="pet_expression_preview">ペットの表情プレビュー</string>
     <string name="feeling_context_title">振り返り用の計測</string>
-    <string name="feeling_context_setting">Watch内に一時保存</string>
-    <string name="feeling_context_instructions">記録の15分後にQR表示（24時間以内）</string>
+    <string name="feeling_context_setting">ウォッチ内に一時保存</string>
+    <string name="feeling_context_instructions">記録の15分後にQRコード表示（24時間以内）</string>
     <string name="feeling_context_empty">まだ記録はありません</string>
-    <string name="feeling_context_qr">QRを表示</string>
+    <string name="feeling_context_qr">QRコードを表示</string>
     <string name="feeling_context_collecting">計測中（〜15分）</string>
     <string name="feeling_context_saving">保存中…</string>
     <string name="feeling_context_no_data">データなし</string>
     <string name="feeling_context_save_failed">設定を保存できませんでした。</string>
     <string name="complication_heart_detail_label">心拍と状況</string>
     <string name="comp_context_waiting">待機中</string>
-    <string name="comp_context_moving">静止未確認</string>
+    <string name="comp_context_moving">静止を確認中</string>
     <string name="comp_context_breathing">深呼吸</string>
     <string name="comp_context_still">静止</string>
-    <string name="comp_context_calm">安静</string>
-    <string name="comp_heart_description">心拍数 %1$s bpm、%2$s</string>
+    <string name="comp_context_calm">おだやか</string>
+    <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>
     <string name="background_monitoring">アプリを閉じて見守る</string>
     <string name="background_monitoring_permission">画面を閉じても定期的に計測するには、心拍のバックグラウンド利用を許可してください。</string>
 </resources>

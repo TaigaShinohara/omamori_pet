@@ -64,7 +64,7 @@ VM 全体のビルドロック（`with-build-lock.sh`）の下で動く。
 
 mobile（`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`）：
 - `MobileScreenshotTest`（Roborazzi、SDK 35、411x891dp）
-  - ホーム：時計なしの最初の画面、時計連携の「おだやか」、長いひとことと Health Connect の案内、
+  - ホーム：ウォッチなしの最初の画面、ウォッチ連携の「おだやか」、長いひとことと Health Connect の案内、
     余裕が少ない日と体の変化の日（理由を開いた状態）。
     記録した直後と深呼吸中（日本語）。あわせて、同じ語が 1 回だけ出ること、顔の押せる範囲（64dp 以上）、
     未装着では数値と目安の行が出ないこと、状況の案内が一度に 1 枚であることも確かめる。
@@ -79,7 +79,7 @@ mobile（`mobile/src/test/kotlin/com/omamoripet/mobile/ui/`）：
 wear（`wear/src/test/kotlin/com/omamoripet/wear/`）：
 - `ui/WearScreenshotTest`：起動直後のホーム（英語、227dp）と、日本語の丸画面のホーム
   （おだやか・待機中・心拍が高め・心拍がかなり高め・気持ちの記録直後）、呼吸（通常の動きと
-  動きを減らす設定の両方）、完了（227dp と 192dp ＋文字 1.3 倍）。完了は「完了」が丸画面に
+  動きを減らす設定の両方）、完了（227dp と 192dp ＋文字 1.3 倍）。完了は「もどる」が丸画面に
   収まることも、ホームは同じ意味の文言を重ねないことと状態の見出しが残ることも確かめる。
 - `tile/OmamoriTileColorTest`：タイルは描画できないため、組み立てたレイアウトから色を読み出し、
   テーマの値のままであることを確かめる。
