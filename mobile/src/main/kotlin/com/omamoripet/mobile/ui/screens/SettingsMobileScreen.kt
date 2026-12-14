@@ -640,6 +640,7 @@ private fun healthDataStatus(uiState: MobileUiState): String {
 /**
  * 表情プレビュー。静止画ではなく実際のアバターを 4 状態で並べ、ホームと同じ動き・タップ反応で見比べられるようにする。
  * 通知の設定より大きく見せないよう、小さいペットの横に状態名を置いた 2 列にする。
+ * 文字が大きく状態名が語の途中で割れる幅では 1 列にする。
  */
 @Composable
 private fun PetExpressionPreview() {
@@ -655,40 +656,48 @@ private fun PetExpressionPreview() {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.semantics { heading() }
     )
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    BoxWithConstraints(
         modifier = Modifier
             .widthIn(max = 440.dp)
             .fillMaxWidth()
     ) {
-        expressions.chunked(2).forEach { rowExpressions ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rowExpressions.forEach { (visualState, label) ->
-                    val labelText = stringResource(label)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        // 読み上げはアバター側（状態名＋「ペットとふれあう」）に一本化し、ラベルは視覚専用にする
-                        OmamoriPetMobileAvatar(
-                            visualState = visualState,
-                            description = labelText,
-                            size = 48.dp
-                        )
-                        Text(
-                            text = labelText,
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clearAndSetSemantics {}
-                        )
+        val labelWidth = (maxWidth - 8.dp) / 2 - PREVIEW_AVATAR_SIZE - 8.dp
+        val columns = if (labelWidth >= PREVIEW_LABEL_WIDTH * LocalDensity.current.fontScale) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            expressions.chunked(columns).forEach { rowExpressions ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowExpressions.forEach { (visualState, label) ->
+                        val labelText = stringResource(label)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            // 読み上げはアバター側（状態名＋「ペットとふれあう」）に一本化し、ラベルは視覚専用にする
+                            OmamoriPetMobileAvatar(
+                                visualState = visualState,
+                                description = labelText,
+                                size = PREVIEW_AVATAR_SIZE
+                            )
+                            Text(
+                                text = labelText,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clearAndSetSemantics {}
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private val PREVIEW_AVATAR_SIZE = 48.dp
+
+// 表情プレビューの状態名に要る幅（文字 1 倍で「かなり高め」の 5 文字）
+private val PREVIEW_LABEL_WIDTH = 62.dp
 
 /** 体のサインが本人の気持ちの記録と合っているか。外したサインがあることも隠さない。 */
 @Composable
