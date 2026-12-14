@@ -12,8 +12,21 @@ import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.sync.WatchLivePayload
 
+/**
+ * 画面に出す基準。ウォッチが学習した基準があれば、ウォッチの判定と同じそれを使う。
+ * Health Connect の安静時心拍は睡眠中に近く起きているときより低く出やすいので、学習した基準がないときだけ使う。
+ */
+internal fun shownBaseline(watch: WatchLivePayload?, healthConnectRestingBpm: Int?): Pair<Int, BaselineSource>? = when {
+    watch?.baselineSource == BaselineSource.WATCH_LEARNED -> watch.restingBaselineBpm to BaselineSource.WATCH_LEARNED
+    healthConnectRestingBpm != null -> healthConnectRestingBpm to BaselineSource.HEALTH_CONNECT
+    // スマホで Health Connect を読めないのに、ウォッチが古い Health Connect の値を使っていれば出さない
+    watch != null && watch.baselineSource != BaselineSource.HEALTH_CONNECT -> watch.restingBaselineBpm to watch.baselineSource
+    else -> null
+}
+
 internal fun MobileUiState.withWatchMeasurements(payload: WatchLivePayload): MobileUiState {
-    val baselineBpm = healthConnectRestingBpm ?: payload.restingBaselineBpm
+    val (baselineBpm, baselineSource) = shownBaseline(payload, healthConnectRestingBpm)
+        ?: (payload.restingBaselineBpm to payload.baselineSource)
     // 送信時点で古くなっていた心拍と、それに基づく状態は現在値として扱わない
     val staleReading = !payload.isSimulated && payload.currentHeartRateBpm != null &&
         payload.liveAtEpochMs - payload.updatedAtEpochMs > 2 * MeasurementFreshness.HEART_RATE_MAX_AGE_MS
@@ -27,7 +40,7 @@ internal fun MobileUiState.withWatchMeasurements(payload: WatchLivePayload): Mob
         },
         currentHeartRateBpm = bpm,
         restingBaselineBpm = baselineBpm,
-        baselineSource = if (healthConnectRestingBpm != null) BaselineSource.HEALTH_CONNECT else payload.baselineSource,
+        baselineSource = baselineSource,
         motionState = payload.motionState,
         calmScore = if (staleReading) 0 else payload.calmScore,
         isSimulated = payload.isSimulated,
@@ -48,21 +61,12 @@ internal fun MobileUiState.withHealthConnectSnapshot(
     reservePermissionsTotal: Int = this.reservePermissionsTotal,
     reserveSkinTemperatureSupported: Boolean = this.reserveSkinTemperatureSupported,
     baseline: RestingHeartRateBaseline?,
-    fallbackWatchPayload: WatchLivePayload?
+    watchPayload: WatchLivePayload?
 ): MobileUiState {
     val preserveDemoBaseline = demoMode != MobileDemoMode.LIVE_WATCH || isSimulated
-    val nextRestingBaselineBpm = if (preserveDemoBaseline) {
-        restingBaselineBpm
-    } else {
-        baseline?.bpm ?: fallbackWatchPayload?.restingBaselineBpm ?: 65
-    }
-    val nextBaselineSource = if (preserveDemoBaseline) {
-        baselineSource
-    } else if (baseline != null) {
-        BaselineSource.HEALTH_CONNECT
-    } else {
-        fallbackWatchPayload?.baselineSource ?: BaselineSource.DEFAULT_FALLBACK
-    }
+    val shown = shownBaseline(watchPayload, baseline?.bpm) ?: (65 to BaselineSource.DEFAULT_FALLBACK)
+    val nextRestingBaselineBpm = if (preserveDemoBaseline) restingBaselineBpm else shown.first
+    val nextBaselineSource = if (preserveDemoBaseline) baselineSource else shown.second
     val nextPetHeartRateColor = when {
         preserveDemoBaseline || restingBaselineBpm == nextRestingBaselineBpm -> petHeartRateColor
         currentHeartRateBpm != null &&

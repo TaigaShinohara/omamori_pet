@@ -18,6 +18,7 @@ import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.ResolvedBaseline
+import com.omamoripet.shared.domain.LearnedBaseline
 import com.omamoripet.shared.domain.RestingBaselineLearner
 import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BaselineSource
@@ -166,7 +167,9 @@ class WatchStateRepository(
 ) {
 
     private object Keys {
+        /** 以前の形式（直近の静止時心拍の並び）。読み込んだら [LEARNED_BASELINE] に移して消す。 */
         val LEARNED_SAMPLES = stringPreferencesKey("learned_hr_samples")
+        val LEARNED_BASELINE = stringPreferencesKey("learned_baseline_days")
         val HC_BASELINE_BPM = stringPreferencesKey("hc_baseline_bpm")
         val HC_MEASURED_AT = longPreferencesKey("hc_measured_at")
         val PREFERENCE_SYNC = stringPreferencesKey("alert_preferences_sync_v2")
@@ -357,10 +360,19 @@ class WatchStateRepository(
 
     private suspend fun restorePersistedState() {
         val prefs = context.watchDataStore.data.first()
-        val samples = OmamoriJson.decodeOrNull<List<Int>>(prefs[Keys.LEARNED_SAMPLES]) ?: emptyList()
+        val learned = OmamoriJson.decodeOrNull<LearnedBaseline>(prefs[Keys.LEARNED_BASELINE])
+        val legacySamples = if (learned == null) {
+            OmamoriJson.decodeOrNull<List<Int>>(prefs[Keys.LEARNED_SAMPLES]).orEmpty()
+        } else {
+            emptyList()
+        }
         val hcBaseline = prefs[Keys.HC_BASELINE_BPM]?.toIntOrNull()
         val resolved = synchronized(baselineLock) {
-            baselineLearner.loadInitial(samples, hcBaseline, prefs[Keys.HC_MEASURED_AT])
+            baselineLearner.loadInitial(learned ?: LearnedBaseline(), hcBaseline, prefs[Keys.HC_MEASURED_AT])
+            if (legacySamples.isNotEmpty()) {
+                baselineLearner.loadLegacySamples(legacySamples)
+                samplesDirty = true
+            }
             baselineLearner.resolveBaseline()
         }
 
@@ -424,10 +436,10 @@ class WatchStateRepository(
         baselineLearner.resolveBaseline()
     }
 
-    fun recordStillHeartRateSample(bpm: Int) {
+    fun recordStillHeartRateSample(bpm: Int, measuredAtEpochMs: Long = System.currentTimeMillis()) {
         val now = System.currentTimeMillis()
         val shouldFlush = synchronized(baselineLock) {
-            baselineLearner.recordStillSample(bpm)
+            baselineLearner.recordStillSample(bpm, measuredAtEpochMs)
             samplesDirty = true
             (now - lastSamplesPersistMs >= MIN_SAMPLE_PERSIST_INTERVAL_MS).also {
                 if (it) lastSamplesPersistMs = now
@@ -438,7 +450,7 @@ class WatchStateRepository(
 
     suspend fun recordCalibration(samples: List<Int>): Boolean {
         synchronized(baselineLock) {
-            samples.forEach(baselineLearner::recordStillSample)
+            samples.forEach { baselineLearner.recordStillSample(it) }
             samplesDirty = true
         }
         return flushLearnedSamples()
@@ -450,7 +462,8 @@ class WatchStateRepository(
             context.watchDataStore.edit { prefs ->
                 synchronized(baselineLock) {
                     if (samplesDirty) {
-                        prefs[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(baselineLearner.getCurrentSamples())
+                        prefs[Keys.LEARNED_BASELINE] = OmamoriJson.encode(baselineLearner.snapshot())
+                        prefs.remove(Keys.LEARNED_SAMPLES)
                         samplesDirty = false
                         lastSamplesPersistMs = System.currentTimeMillis()
                     }
@@ -665,9 +678,9 @@ class WatchStateRepository(
 
     private suspend fun applyBaselineLocked(payload: PhoneBaselinePayload) {
         if (payload == appliedPhoneBaseline) return
-        val resolved = synchronized(baselineLock) {
+        val (resolved, healthConnect) = synchronized(baselineLock) {
             baselineLearner.updateHealthConnectBaseline(payload.healthConnectRestingBpm, payload.restingMeasuredAtEpochMs)
-            baselineLearner.resolveBaseline()
+            baselineLearner.resolveBaseline() to baselineLearner.healthConnectBaseline()
         }
         val reserveLevel = payload.reserveLevel ?: ReserveLevel.NORMAL
         val reserveValidUntil = payload.reserveValidUntilEpochMs ?: 0L
@@ -691,9 +704,10 @@ class WatchStateRepository(
             updated.copy(evaluation = eval)
         }
         context.watchDataStore.edit { prefs ->
-            if (resolved.source == BaselineSource.HEALTH_CONNECT) {
-                prefs[Keys.HC_BASELINE_BPM] = resolved.bpm.toString()
-                prefs[Keys.HC_MEASURED_AT] = payload.restingMeasuredAtEpochMs!!
+            // ウォッチで学習した基準を使っている間も、学習が途切れたときの仮の基準として残す
+            if (healthConnect != null) {
+                prefs[Keys.HC_BASELINE_BPM] = healthConnect.first.toString()
+                prefs[Keys.HC_MEASURED_AT] = healthConnect.second
             } else {
                 prefs.remove(Keys.HC_BASELINE_BPM)
                 prefs.remove(Keys.HC_MEASURED_AT)
@@ -756,11 +770,11 @@ class WatchStateRepository(
         lastPersistedSustainedPetSec = snapshot.sustainedPetElevationSeconds
         lastSnapshotPersistMs = now
 
-        val coalescedSamples: List<Int>? = synchronized(baselineLock) {
+        val coalescedSamples: LearnedBaseline? = synchronized(baselineLock) {
             if (samplesDirty) {
                 samplesDirty = false
                 lastSamplesPersistMs = now
-                baselineLearner.getCurrentSamples()
+                baselineLearner.snapshot()
             } else {
                 null
             }
@@ -782,7 +796,8 @@ class WatchStateRepository(
                     prefs[Keys.LAST_SUSTAINED_ELEVATION_SEC] = snapshot.sustainedElevationSeconds
                     prefs[Keys.LAST_SUSTAINED_PET_ELEVATION_SEC] = snapshot.sustainedPetElevationSeconds
                     if (coalescedSamples != null) {
-                        prefs[Keys.LEARNED_SAMPLES] = OmamoriJson.encode(coalescedSamples)
+                        prefs[Keys.LEARNED_BASELINE] = OmamoriJson.encode(coalescedSamples)
+                        prefs.remove(Keys.LEARNED_SAMPLES)
                     }
                 }
             }

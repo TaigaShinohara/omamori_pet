@@ -323,6 +323,7 @@
     <string name="review_signal_hrv">HRV</string>
     <string name="review_waiting">Days compared: %1$d/%2$d</string>
     <string name="review_few_contrast">Days with and without it are still uneven</string>
+    <string name="review_one_sided">Needs notes on both good and other days</string>
     <string name="review_matches">Matches your records</string>
     <string name="review_unclear">Not clear yet, still counted</string>
     <string name="review_not_matching">Does not match, not counted</string>

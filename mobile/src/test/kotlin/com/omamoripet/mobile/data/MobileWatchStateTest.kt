@@ -29,14 +29,21 @@ class MobileWatchStateTest {
             petHeartRateColor = PetHeartRateColor.RED
         )
         assertEquals(PetHeartRateColor.RED, MobileUiState().withWatchMeasurements(payload).petHeartRateColor)
-        assertNull(MobileUiState(healthConnectRestingBpm = 75).withWatchMeasurements(payload).petHeartRateColor)
+        // ウォッチが学習した基準があれば、スマホに Health Connect の値があってもウォッチと同じ基準と色を出す
+        val learnedWithHc = MobileUiState(healthConnectRestingBpm = 58).withWatchMeasurements(payload)
+        assertEquals(PetHeartRateColor.RED, learnedWithHc.petHeartRateColor)
+        assertEquals(65, learnedWithHc.restingBaselineBpm)
+        assertEquals(BaselineSource.WATCH_LEARNED, learnedWithHc.baselineSource)
+        // ウォッチがまだ学習しておらず、スマホの Health Connect の値と違う基準で判定していれば色を出さない
+        val hcPayload = payload.copy(baselineSource = BaselineSource.HEALTH_CONNECT)
+        assertNull(MobileUiState(healthConnectRestingBpm = 75).withWatchMeasurements(hcPayload).petHeartRateColor)
         assertEquals(
             PetHeartRateColor.RED,
             MobileUiState().withWatchMeasurements(payload.copy(omamoriState = OmamoriState.BREATHING)).petHeartRateColor
         )
         assertNull(
             MobileUiState(healthConnectRestingBpm = 75)
-                .withWatchMeasurements(payload.copy(omamoriState = OmamoriState.BREATHING)).petHeartRateColor
+                .withWatchMeasurements(hcPayload.copy(omamoriState = OmamoriState.BREATHING)).petHeartRateColor
         )
         assertNull(MobileUiState().withWatchMeasurements(payload.copy(omamoriState = OmamoriState.CALM)).petHeartRateColor)
         assertNull(MobileUiState().withWatchMeasurements(payload.copy(omamoriState = OmamoriState.RESTING)).petHeartRateColor)
@@ -137,7 +144,7 @@ class MobileWatchStateTest {
             hasFeelingHeartPermission = true,
             hasPeriodPermission = true,
             baseline = RestingHeartRateBaseline(bpm = 78, measuredAtEpochMs = 123_456L),
-            fallbackWatchPayload = null
+            watchPayload = null
         )
 
         assertEquals(HealthConnectAvailability.AVAILABLE, updated.healthConnectAvailability)
@@ -174,7 +181,7 @@ class MobileWatchStateTest {
             hasFeelingHeartPermission = false,
             hasPeriodPermission = false,
             baseline = RestingHeartRateBaseline(bpm = 75, measuredAtEpochMs = 999_000L),
-            fallbackWatchPayload = null
+            watchPayload = null
         )
 
         assertEquals(75, updated.healthConnectRestingBpm)
@@ -204,7 +211,7 @@ class MobileWatchStateTest {
             hasFeelingHeartPermission = false,
             hasPeriodPermission = false,
             baseline = RestingHeartRateBaseline(bpm = 85, measuredAtEpochMs = 500_000L),
-            fallbackWatchPayload = null
+            watchPayload = null
         )
 
         assertEquals(85, updated.healthConnectRestingBpm)
@@ -212,5 +219,40 @@ class MobileWatchStateTest {
         assertEquals(85, updated.restingBaselineBpm)
         assertEquals(BaselineSource.HEALTH_CONNECT, updated.baselineSource)
         assertNull(updated.petHeartRateColor)
+    }
+
+    @Test
+    fun `health connect refresh keeps the baseline the watch learned`() {
+        val live = MobileUiState(
+            demoMode = MobileDemoMode.LIVE_WATCH,
+            omamoriState = OmamoriState.ELEVATED_AT_REST,
+            currentHeartRateBpm = 90,
+            restingBaselineBpm = 65,
+            baselineSource = BaselineSource.WATCH_LEARNED,
+            petHeartRateColor = PetHeartRateColor.RED,
+            isSimulated = false
+        )
+        val watch = WatchLivePayload(
+            currentHeartRateBpm = 90, restingBaselineBpm = 65, baselineSource = BaselineSource.WATCH_LEARNED,
+            motionState = MotionState.STILL_CONFIRMED, omamoriState = OmamoriState.ELEVATED_AT_REST,
+            calmScore = 50, isWatchOnBody = true, isSimulated = false, updatedAtEpochMs = 1_000L,
+            petHeartRateColor = PetHeartRateColor.RED
+        )
+
+        val updated = live.withHealthConnectSnapshot(
+            availability = HealthConnectAvailability.AVAILABLE,
+            hasHealthConnectPermission = true,
+            feelingHealthPermissionsGranted = 0,
+            hasFeelingStepsPermission = false,
+            hasFeelingHeartPermission = false,
+            hasPeriodPermission = false,
+            baseline = RestingHeartRateBaseline(bpm = 56, measuredAtEpochMs = 500_000L),
+            watchPayload = watch
+        )
+
+        assertEquals(56, updated.healthConnectRestingBpm)
+        assertEquals(65, updated.restingBaselineBpm)
+        assertEquals(BaselineSource.WATCH_LEARNED, updated.baselineSource)
+        assertEquals(PetHeartRateColor.RED, updated.petHeartRateColor)
     }
 }

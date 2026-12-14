@@ -83,18 +83,6 @@ class TrackingHelpersTest {
     }
 
     @Test
-    fun `sustained mild elevation cannot ratchet the learned baseline upward`() {
-        val learner = RestingBaselineLearner(minSamplesForLearned = 5)
-        repeat(10) { learner.recordStillSample(62) }
-        assertEquals(62, learner.resolveBaseline().bpm)
-        // 基準+5 を超える静止時の値は学習しない
-        repeat(60) { assertEquals(false, learner.recordStillSample(72)) }
-        assertEquals(62, learner.resolveBaseline().bpm)
-        // 基準+5 以内の値は学習する
-        assertEquals(true, learner.recordStillSample(66))
-    }
-
-    @Test
     fun `elevation timers reset independently after a drop or signal loss`() {
         val pet = SustainedElevationTracker()
         val alert = SustainedElevationTracker()
@@ -121,22 +109,6 @@ class TrackingHelpersTest {
         assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(200_000L, 0.10, 102L))
         assertEquals(MotionState.RECENT_MOVEMENT, tracker.recordSample(300_000L, 0.10, 102L))
         assertEquals(MotionState.STILL_CONFIRMED, tracker.recordSample(380_000L, 0.10, 102L))
-    }
-
-    @Test
-    fun `baseline learner prefers Health Connect when available and falls back to watch samples`() {
-        val learner = RestingBaselineLearner(defaultFallbackBpm = 65, minSamplesForLearned = 5)
-        assertEquals(BaselineSource.DEFAULT_FALLBACK, learner.resolveBaseline().source)
-
-        listOf(62, 64, 60, 68, 70).forEach { learner.recordStillSample(it) }
-        val learned = learner.resolveBaseline()
-        assertEquals(BaselineSource.WATCH_LEARNED, learned.source)
-        assertEquals(62, learned.bpm)
-
-        learner.updateHealthConnectBaseline(58)
-        val hc = learner.resolveBaseline()
-        assertEquals(BaselineSource.HEALTH_CONNECT, hc.source)
-        assertEquals(58, hc.bpm)
     }
 
     @Test

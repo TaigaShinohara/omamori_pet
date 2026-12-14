@@ -722,6 +722,7 @@ private fun SignalReviewItem(reviews: List<SignalReview>) {
                         } else {
                             stringResource(R.string.review_few_contrast)
                         }
+                        SignalVerdict.ONE_SIDED_FEELINGS -> stringResource(R.string.review_one_sided)
                         SignalVerdict.MATCHES -> stringResource(R.string.review_matches)
                         SignalVerdict.UNCLEAR -> stringResource(R.string.review_unclear)
                         SignalVerdict.NOT_MATCHING -> stringResource(R.string.review_not_matching)

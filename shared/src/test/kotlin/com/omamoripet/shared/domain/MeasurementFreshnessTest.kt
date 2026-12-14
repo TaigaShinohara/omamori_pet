@@ -72,16 +72,16 @@ class MeasurementFreshnessTest {
     }
 
     @Test
-    fun `revoked expired and undated health baselines fall back to watch learning`() {
+    fun `revoked expired and undated health baselines are not used`() {
         val learner = RestingBaselineLearner()
-        val samples = listOf(60, 61, 62, 63, 64)
-        learner.loadInitial(samples, 50, 1_000L)
+        learner.loadInitial(LearnedBaseline(), 50, 1_000L)
         assertEquals(BaselineSource.HEALTH_CONNECT, learner.resolveBaseline(1_000L).source)
-        assertEquals(BaselineSource.WATCH_LEARNED,
+        assertEquals(BaselineSource.DEFAULT_FALLBACK,
             learner.resolveBaseline(1_001L + MeasurementFreshness.HEALTH_CONNECT_MAX_AGE_MS).source)
+        learner.loadInitial(LearnedBaseline(), 50, 1_000L)
         learner.updateHealthConnectBaseline(null)
-        assertEquals(61, learner.resolveBaseline().bpm)
-        learner.loadInitial(samples, 50)
-        assertEquals(BaselineSource.WATCH_LEARNED, learner.resolveBaseline().source)
+        assertEquals(BaselineSource.DEFAULT_FALLBACK, learner.resolveBaseline(1_000L).source)
+        learner.loadInitial(LearnedBaseline(), 50)
+        assertEquals(BaselineSource.DEFAULT_FALLBACK, learner.resolveBaseline().source)
     }
 }
