@@ -44,7 +44,7 @@
     <!-- 下部：左にハートと状況、右に心拍数を分けるカプセル -->
     <path android:fillColor="#1D2631" android:strokeColor="#333E4A" android:strokeWidth="1"
         android:pathData="M55,135 H185 A20,20 0,0 1,185 175 H55 A20,20 0,0 1,55 135 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#8FD3B6" android:strokeWidth="1.6"
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#B4BCC4" android:strokeWidth="1.6"
         android:pathData="M87,149 C81,141 74,147 79,153 L87,161 L95,153 C100,147 93,141 87,149 Z" />
     <path android:fillColor="#B4BCC4" android:pathData="M74,165 H100 V168 H74 Z" />
     <path android:strokeColor="#566370" android:strokeWidth="0.8" android:pathData="M119,143 V168" />

@@ -29,7 +29,7 @@
     <!-- A heart icon is drawn in front on screen ("Heart rate" is its spoken name) -->
     <string name="breathing_done_reduced">%1$d\u00A0→\u00A0%2$d\u00A0bpm (-%3$d)</string>
     <string name="heart_rate_label">Heart rate</string>
-    <string name="breathing_done_steady">1 calm minute (%1$d bpm)</string>
+    <string name="breathing_done_steady">%1$d\u00A0bpm</string>
     <string name="breathing_done_summary">Completed 1-min breath.</string>
     <string name="breathing_stop">Stop</string>
     <string name="breathing_back">Done</string>

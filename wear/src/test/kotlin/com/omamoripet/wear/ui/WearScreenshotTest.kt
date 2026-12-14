@@ -179,16 +179,19 @@ class WearScreenshotTest {
         }
     }
 
-    /** 完了の画面。心拍が下がりきらなかった想定（赤から始めて、まだ高め）。 */
-    private fun captureCompleted() = capture {
+    /**
+     * 完了の画面。赤から始めた想定。
+     * 既定は心拍が少し下がった場合（101 → 98）。[postBpm] を [preBpm] 以上にすると下がらなかった場合になる。
+     */
+    private fun captureCompleted(preBpm: Int? = 101, postBpm: Int? = 98) = capture {
         CompositionLocalProvider(LocalWearAnimationsEnabled provides false) {
             BreathingWatchScreen(
                 breathingState = BreathingUiState(
                     isRunning = false,
                     phase = BreathPhase.COMPLETED,
                     cycleIndex = 5,
-                    preBpm = 101,
-                    postBpm = 98
+                    preBpm = preBpm,
+                    postBpm = postBpm
                 ),
                 visualState = veryHighPet,
                 onStop = {},
@@ -267,6 +270,7 @@ class WearScreenshotTest {
     @Config(qualifiers = "+ja")
     fun breathing_ja_fromRed_completed() {
         captureCompleted()
+        assertThanksOnce()
         assertFitsRoundScreen(string(R.string.breathing_back))
     }
 
@@ -418,6 +422,34 @@ class WearScreenshotTest {
         assertFitsRoundScreen(string(R.string.breathing_back))
         // 「心拍」の語はハートに置き換え、読み上げ名として残す
         composeRule.onNodeWithText(string(R.string.heart_rate_label), substring = true).assertExists()
+    }
+
+    /** 心拍が下がらなかった場合は、比べる数字を出さず、いまの心拍だけを添える（責めない）。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_completed_notReduced() {
+        captureCompleted(preBpm = 98, postBpm = 101)
+        assertNotReduced()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun breathing_ja_completed_notReduced_smallLargeText() {
+        captureCompleted(preBpm = 98, postBpm = 101)
+        assertNotReduced()
+    }
+
+    /** 下がらなかった完了画面：ねぎらいは 1 回だけ、心拍はいまの値だけ（読み上げは「心拍」）。 */
+    private fun assertNotReduced() {
+        assertThanksOnce()
+        composeRule.onNodeWithText(string(R.string.heart_rate_label), substring = true).assertExists()
+        composeRule.onAllNodesWithText("→", substring = true).assertCountEquals(0)
+        assertFitsRoundScreen(string(R.string.breathing_back))
+    }
+
+    /** 完了のねぎらいは見出しの 1 回だけ。 */
+    private fun assertThanksOnce() {
+        composeRule.onAllNodesWithText(string(R.string.breathing_done_title), substring = true).assertCountEquals(1)
     }
 
     /** 1時間休止した後は、押せないボタンではなく状態の文で伝える。 */
