@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）。`master` は `a33bca6` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）。`master` は `74e3a95` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.15` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.16` に準拠
 
 ---
 
@@ -16,7 +16,7 @@
 | FeelingRecordCard | 主役カードの下で、気持ちの記録を体の状態と分けて置く面 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
 | WatchPetHeader | Wear ホームの主役（ペット・気持ちの名前・状態の見出し） | `wear/.../WatchScreens.kt` (`WatchPetHeader`) | 使用中 |
 | BiometricSummaryPanel | Wear ホームの非インタラクティブ心拍・静止状態表示 | `wear/.../WatchScreens.kt` (`BiometricSummaryPanel`) | 使用中 |
-| AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
+| AiReflectionCard | 端末内AIの言葉か、今日の記録からの短い気づき（中身があるときだけ） | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | HealthConnectRecoveryCard | Health Connect 権限未許可時の復旧導線 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
 | WellnessNoticeCard | 医療非該当・自己観察目的の注記カード | `mobile/.../ui/screens/MobileScreenCommon.kt` | 使用中（プライバシー画面のみ） |
 | SectionHeader | 一覧・設定画面の統一セクション見出し（開閉型を含む） | `mobile/.../ui/screens/MobileScreenCommon.kt` (`SectionHeader`, `CollapsibleSectionHeader`) / `wear/.../WatchScreens.kt` (`ListSubHeader`) | 使用中（統合済み） |
@@ -131,15 +131,19 @@
 - 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。2026-12-14 の監査対応で、心拍待ちの「計測を待っています」を外し、数値の色をミント（`primary`）から `onSurface` にした。
 
 ### AiReflectionCard
-- 役割：今日の記録からの気づきか、そばにいると伝える 1 文を届ける。状態・心拍の数値・深呼吸への導入は `HeroStatusCard` の役割なので繰り返さない（深呼吸中だけは、いまの呼吸のこつを添える）。端末AIの文が数値・心拍・深呼吸の提案（おだやかのときは状態名も）を含むときは、定型文に差し替える（`repeatsHeroCard`）。
-- 使う場面：`HomeMobileScreen` の Hero 下（Expanded 画面では右ペイン）。
-- 使わない場面：Wear 画面・呼吸中画面（呼吸中の認知負荷を避ける）。
-- 状態：通常表示／更新中（`CircularProgressIndicator`＋透過切替）。
-- 狙い：主役と同じことを言い直さず、「そばで見てくれている」と感じられる別の角度を足す。Hero より主張させない。
-- アート方針との対応：シャドウなし Filled `Card`（`surfaceContainerLow`）＋ `animateContentSize`。更新はヘッダー右端の `IconButton` のみに簡素化し、端末内AI準備は設定タブへ移設。
-- バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`AiReflectionCard`, `AdviceBody`, `splitAdviceForDisplay`)
-- 登録日と経緯：2026-11-17 棚卸し・情報削減監査によりフッター行（テキストボタン・出典常時注記・準備導線）を削減・移設して登録。2026-12-11（PR-B）：本文は既定で先頭 1 文だけを表示し、続きがあるときだけ「もっと読む」で開く（和文 40 字・欧文 80 字以内はそのまま）。テンプレート文言を 40 字以内に短縮し、Gemini Nano のプロンプトも「1 文・40 字以内」に変更。2026-12-14（監査の指摘）：主役カードと同じ提案・数値を繰り返さないよう、定型文を今日の深呼吸の記録か「そばにいます。」に変え、端末AIには心拍の数値を渡さない。
+- 役割：端末内AIの短い言葉か、今日の記録からの気づきを届ける。状態・心拍の数値・深呼吸への導入は `HeroStatusCard` の役割なので繰り返さない（深呼吸中だけは、いまの呼吸のこつを添える）。端末AIの文が数値・心拍・深呼吸の提案（おだやかのときは状態名も）を含むときは、定型文に差し替える（`repeatsHeroCard`）。
+- 使う場面：`HomeMobileScreen` の Hero 下（Expanded 画面では右ペイン）。出すのは文があるときだけで、端末AIの言葉、今日の深呼吸の記録からの定型文、深呼吸中の呼吸のこつの 3 つ。
+- 使わない場面：Wear 画面・呼吸中画面（呼吸中の認知負荷を避ける）。伝える中身がないとき（定型文が空を返す：端末AIが使えないか作れず、今日の記録もない）。端末AIの準備中・準備の失敗・最初の生成待ちは、それだけではカードを出さない（準備の状況は設定の「ひとことの言葉づくり」が伝える）。
+- 状態：
+  - 非表示（文がない）。
+  - 定型（見出しと本文。更新ボタンなし）。
+  - 端末AIが使える（見出しの右に更新ボタン。条件は `canRegenerateAdvice`：端末AIが使えて、歩いた直後でない。定型文は同じ入力で同じ文になるため出さない）。
+  - 更新中（前の文を残し、ボタンの中の印だけが回る。ボタンは無効で、読み上げ名は変えず状態に「新しくしています」を持つ。高さは変わらない）。利用者が押した後の新しい文は読み上げでも知らせ、作れなかったときは前の文を残す。
+- 狙い：主役と同じことを言い直さず、「そばで見てくれている」と感じられる別の角度を足す。言うことがないときは黙り、Hero より主張させない。
+- アート方針との対応：§5「補助は中身があるときだけ」。シャドウなし Filled `Card`（`surfaceContainerLow`）＋ `animateContentSize`。後から届いた文は静かに広がって現れる（動きを減らす設定では即時）。更新はヘッダー右端の `IconButton` のみ。
+- バリエーション：なし。広い画面で右ペインに出すものがないときは、2 ペインにせず主役を中央に置く。
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`AiReflectionCard`, `AdviceRefreshButton`, `AdviceBody`, `splitAdviceForDisplay`)
+- 登録日と経緯：2026-11-17 棚卸し・情報削減監査によりフッター行（テキストボタン・出典常時注記・準備導線）を削減・移設して登録。2026-12-11（PR-B）：本文は既定で先頭 1 文だけを表示し、続きがあるときだけ「もっと読む」で開く（和文 40 字・欧文 80 字以内はそのまま）。テンプレート文言を 40 字以内に短縮し、Gemini Nano のプロンプトも「1 文・40 字以内」に変更。2026-12-14（監査の指摘）：主役カードと同じ提案・数値を繰り返さないよう、定型文を今日の深呼吸の記録にもとづくものにし、端末AIには心拍の数値を渡さない。同日、中身が空でもカードが出て、端末AIがない端末で同じ「そばにいます。」が続き更新も効かなかったため、上の出し方にした。
 
 ### HealthConnectRecoveryCard
 - 役割：Health Connect 権限が未許可・要対応のときだけ、静かな復旧導線を出す。
@@ -368,6 +372,7 @@
 | `HeroStatusCard` 内の動作状態ピル背景枠 (`Surface`) | 2026-11-17 | ボタンや操作タグに誤認されやすく、主役（ペット＋状態＋心拍＋呼吸CTA）から視線を奪っていたため | 枠なしの静かなアイコン＋テキスト行へ簡素化 |
 | `HeroStatusCard` 副ボタンの `OutlinedButton` 枠強調 | 2026-11-17 | 主ボタンの直下に枠線ボタンが同幅で並ぶと「2つの主行動」に見えて3秒テストで迷いを生むため | 控えめな `TextButton` に強弱を戻した |
 | `AiReflectionCard` ヘッダー右上のシステム出典ラベル | 2026-11-17 | タイトルと同じ高さで競合し、一番見せたい「寄り添いの本文」よりシステム都合が目立っていたため | フッター行の控えめな位置へ移動 |
+| `AiReflectionCard` の定型文「そばにいます。」・定型文の端末の更新ボタン・準備中と準備失敗の表示 | 2026-12-14 | どの状態でも同じ文で、更新を押しても変わらず、進み具合は設定の行が伝えているため | 中身がないときはカードを出さない（ペットがそばにいることを伝える） |
 | `BreathingMobileScreen` のテキスト `· $cycle / $totalCycles` | 2026-11-17 | 下の5ドットインジケータと意味が重複しており、呼吸中の数字ノイズになっていたため | ドットインジケータ（＋TalkBack説明）へ一本化 |
 | Wear 設定画面のテキスト流用ボタン（`"通知: オン"`, `"✓ $label"`） | 2026-11-17 | パーツの役割がテキストに依存しており、Wear M3 標準コントロールとの統一感を欠いていたため | Wear M3 `SwitchButton` / `RadioButton` へ置換 |
 | `FeelingRecordDialog`（気持ち記録の 3 択ダイアログ） | 2026-12-11 | 依頼 4（メンタルの参考）の中核行為が文字だけのテキストボタンの奥に隠れ、記録のたびに 2 段階の操作だったため | `FeelingQuickRecordRow`（主役カード内の 1 タップ列） |
