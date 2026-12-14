@@ -11,8 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -239,6 +243,11 @@ class MobileScreenshotTest {
     }
 
     private fun captureWeekGlance() {
+        setWeekGlance()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    private fun setWeekGlance() {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
         val today = java.time.LocalDate.of(2026, 12, 11)
         fun at(daysAgo: Long, hour: Int): Long =
@@ -267,7 +276,6 @@ class MobileScreenshotTest {
                 )
             }
         }
-        composeRule.onRoot().captureRoboImage()
     }
 
     /**
@@ -654,6 +662,52 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja-h1200dp-night")
     fun feelingDetail_ja_dark_watchData() = captureFeelingDetail(withWatchData = true)
 
+    /** 大きな文字の英語の狭い幅。時刻は「2:45 PM」のまま割れず、記録の時刻の線の下の段と両端の段に分かれる。 */
+    @Test
+    @Config(qualifiers = "+w320dp-h1200dp", fontScale = 1.5f)
+    fun feelingDetail_en_smallLargerText() {
+        captureFeelingDetail(withWatchData = true)
+        listOf("2:00 PM", "2:45 PM").forEach { time ->
+            assertEquals(1, textLayoutOf(composeRule.onNode(hasExactVisibleText(time)).fetchSemanticsNode()).lineCount)
+        }
+        assertNoTextCut()
+    }
+
+    /** 文字 2.0 倍の英語の狭い幅。曜日の欄に入らないときは 1 文字の曜日にして、欠けさせない。 */
+    @Test
+    @Config(qualifiers = "+w320dp-h1200dp", fontScale = 2.0f)
+    fun history_en_smallDoubleText() {
+        setWeekGlance()
+        assertNoTextCut()
+    }
+
+    /** 文字 2.0 倍の初回案内の 2 ページ目。「スキップ」はドットを次の段に回して全部見せる。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h800dp", fontScale = 2.0f)
+    fun onboarding_ja_smallDoubleText_header() {
+        composeRule.setContent {
+            AppSurface {
+                OnboardingScreen(
+                    analyticsTracker = OnboardingAnalyticsTracker(),
+                    onFinishToBreathing = {},
+                    onFinishToHome = {},
+                    onSkip = {},
+                    onTryLater = {}
+                )
+            }
+        }
+        composeRule.onNode(hasVisibleText(composeRule.activity.getString(R.string.ob_next)) and hasClickAction())
+            .performClick()
+        composeRule.mainClock.advanceTimeBy(1_500)
+        listOf(R.string.back, R.string.ob_skip).forEach { id ->
+            val label = composeRule.activity.getString(id)
+            val node = composeRule.onNode(hasExactVisibleText(label), useUnmergedTree = true).fetchSemanticsNode()
+            val layout = textLayoutOf(node)
+            assertEquals(label.length, layout.getLineEnd(0, visibleEnd = true))
+            assertTrue(!layout.multiParagraph.didExceedMaxLines)
+        }
+    }
+
     private fun captureHapticsResult(choice: OnboardingHapticChoice) {
         composeRule.setContent {
             AppSurface {
@@ -876,7 +930,7 @@ class MobileScreenshotTest {
     fun home_ja_expandedCentersHeroWithoutSupport() {
         var state by mutableStateOf(phoneOnly(japanese = true))
         composeRule.setContent { AppSurface { Home(state, isExpanded = true) } }
-        fun buttonCenterX() = composeRule.onNodeWithText("1分間の深呼吸")
+        fun buttonCenterX() = composeRule.onNode(hasVisibleText("1分間の深呼吸") and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.center.x
         val rootCenterX = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x
         assertEquals(rootCenterX, buttonCenterX(), 2f)
@@ -903,6 +957,15 @@ class MobileScreenshotTest {
         captureHome(calmOnWatch(japanese = true))
         // 2 行に分けても、静止と目安は 1 つのまとまりとして読み上げる
         composeRule.onNode(hasVisibleText("静止") and hasVisibleText("目安")).assertExists()
+    }
+
+    /** 文字 2.0 倍の最も狭い幅。主ボタンは 2 行に折り返し、どの文字も欠けない。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun home_ja_smallDoubleText() {
+        captureHome(calmOnWatch(japanese = true))
+        composeRule.onNode(hasVisibleText("1分間の深呼吸") and hasClickAction()).assertExists()
+        assertNoTextCut()
     }
 
     @Test
@@ -933,6 +996,30 @@ class MobileScreenshotTest {
     @Test
     @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
     fun settings_ja_narrowLargeText() = captureSettings(MobileUiState())
+
+    private fun hasExactVisibleText(text: String) = SemanticsMatcher("見える文が「$text」") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            .any { it.text.withoutLineBreakControls() == text }
+    }
+
+    private fun textLayoutOf(node: SemanticsNode): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.runOnUiThread {
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        }
+        return results.first()
+    }
+
+    /** 行数や高さの指定で欠けた文字がないことを確かめる。 */
+    private fun assertNoTextCut() {
+        val layouts = composeRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true
+        ).fetchSemanticsNodes().map(::textLayoutOf)
+        assertTrue(layouts.isNotEmpty())
+        val cut = layouts.filter { it.multiParagraph.didExceedMaxLines || it.didOverflowHeight }
+            .map { it.layoutInput.text.text }
+        assertEquals(emptyList<String>(), cut)
+    }
 
     private companion object {
         const val SYNC_TIME_MS = 1_700_000_000_000L

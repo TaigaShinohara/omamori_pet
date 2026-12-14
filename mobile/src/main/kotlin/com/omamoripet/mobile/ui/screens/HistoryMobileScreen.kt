@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -199,9 +200,9 @@ fun HistoryMobileScreen(
         val earlier = ArrayList<PreparedHistoryItem>(timeline.size)
         for (entry in timeline) {
             if (entry.timestampEpochMs >= todayCutoff) {
-                todayList.add(PreparedHistoryItem(entry, timeOnlyFormatter.format(Date(entry.timestampEpochMs))))
+                todayList.add(PreparedHistoryItem(entry, timeOnlyFormatter.formatUnbroken(Date(entry.timestampEpochMs))))
             } else {
-                earlier.add(PreparedHistoryItem(entry, formatter.format(Date(entry.timestampEpochMs))))
+                earlier.add(PreparedHistoryItem(entry, formatter.formatUnbroken(Date(entry.timestampEpochMs))))
             }
         }
         val demoTodayBreaths = uiState.breathingSessions.count { it.isSimulated && it.startedAtEpochMs >= todayCutoff }
@@ -323,7 +324,6 @@ private fun WeekGlanceCard(
     modifier: Modifier = Modifier
 ) {
     val locale = LocalLocale.current.platformLocale
-    val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("E", locale) }
     // 読み上げは曜日を省略しない（「金」だけだと「かね」などと読まれる）
     val spokenDayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
     val noneLabel = stringResource(R.string.history_week_none)
@@ -362,19 +362,26 @@ private fun WeekGlanceCard(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clearAndSetSemantics { contentDescription = stripDescription }
-            ) {
-                week.days.forEach { day ->
-                    WeekGlanceDayColumn(
-                        day = day,
-                        dayLabel = dayFormatter.format(day.date),
-                        modifier = Modifier.weight(1f)
-                    )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val dayLabels = fittingWeekdayLabels(
+                    days = week.days.map { it.date.dayOfWeek },
+                    locale = locale,
+                    columnWidth = maxWidth / week.days.size
+                )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clearAndSetSemantics { contentDescription = stripDescription }
+                ) {
+                    week.days.forEachIndexed { index, day ->
+                        WeekGlanceDayColumn(
+                            day = day,
+                            dayLabel = dayLabels[index],
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             if (week.hasAnyRecord) {

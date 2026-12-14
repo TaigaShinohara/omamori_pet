@@ -269,7 +269,7 @@ private fun HeroStatusCard(
     val isRecentMovement = uiState.motionState == MotionState.RECENT_MOVEMENT
     val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
     val formattedWatchSyncTime = remember(uiState.lastWatchSyncMs, timeFormatter) {
-        uiState.lastWatchSyncMs?.let { timeFormatter.format(Date(it)) }
+        uiState.lastWatchSyncMs?.let { timeFormatter.formatUnbroken(Date(it)) }
     }
     val syncStatusText = when {
         uiState.isSimulated -> stringResource(R.string.watch_badge_demo)
@@ -468,7 +468,7 @@ private fun HeroStatusCard(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.cta_breathe_open_phone), maxLines = 1)
+                        Text(stringResource(R.string.cta_breathe_open_phone), textAlign = TextAlign.Center)
                     }
                 } else {
                     Button(
@@ -483,7 +483,7 @@ private fun HeroStatusCard(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.cta_breathe_phone), maxLines = 1)
+                        Text(stringResource(R.string.cta_breathe_phone), textAlign = TextAlign.Center)
                     }
                 }
                 if (canOpenOnWatch) {
@@ -496,7 +496,7 @@ private fun HeroStatusCard(
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_watch_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.cta_breathe_watch), maxLines = 1)
+                        Text(stringResource(R.string.cta_breathe_watch), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -805,14 +805,14 @@ private fun HealthConnectRecoveryCard(
                     onClick = onPrimaryClick,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text(primaryLabel, maxLines = 1)
+                    Text(primaryLabel, textAlign = TextAlign.Center)
                 }
                 TextButton(
                     onClick = onDismiss,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text(stringResource(R.string.hc_later_btn), maxLines = 1)
+                    Text(stringResource(R.string.hc_later_btn), textAlign = TextAlign.Center)
                 }
             }
         }

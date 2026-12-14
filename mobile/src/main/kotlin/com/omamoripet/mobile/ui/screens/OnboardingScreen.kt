@@ -2,10 +2,8 @@ package com.omamoripet.mobile.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,6 +49,35 @@ import com.omamoripet.shared.model.PraiseTier
 import com.omamoripet.shared.model.resolveValuePriority
 import com.omamoripet.shared.sync.OmamoriJson
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/**
+ * 初回案内の上部。「もどる・窓ドット・スキップ」の 3 つを両端と中央に並べる。
+ * 大きな文字の狭い画面で横に入らないときは、ドットを次の段に回す（ボタンの語を欠けさせない）。
+ */
+@Composable
+private fun OnboardingHeader(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val (back, dots, skip) = measurables.map { it.measure(loose) }
+        val width = constraints.maxWidth
+        val rest = width - back.width - dots.width - skip.width
+        val buttonsHeight = maxOf(back.height, skip.height)
+        val oneRow = rest >= 0
+        val height = if (oneRow) maxOf(buttonsHeight, dots.height) else buttonsHeight + dots.height
+        val rowHeight = if (oneRow) height else buttonsHeight
+        layout(width, height) {
+            back.placeRelative(0, Alignment.CenterVertically.align(back.height, rowHeight))
+            skip.placeRelative(width - skip.width, Alignment.CenterVertically.align(skip.height, rowHeight))
+            if (oneRow) {
+                val x = (back.width + rest / 2f).roundToInt()
+                dots.placeRelative(x, Alignment.CenterVertically.align(dots.height, height))
+            } else {
+                dots.placeRelative((width - dots.width) / 2, buttonsHeight)
+            }
+        }
+    }
+}
 
 @Composable
 fun OnboardingScreen(
@@ -158,9 +186,7 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             // 固定ヘッダー：もどる（左） / 窓ドット（中央） / スキップ（右）
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            OnboardingHeader(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
                     .fillMaxWidth()

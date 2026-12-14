@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,7 +48,6 @@ import com.omamoripet.mobile.R
 import com.omamoripet.shared.model.Feeling
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
-import java.time.format.TextStyle
 
 /** ステップ 1〜3 で、ホームのどこを見ればよいかを示す。 */
 internal enum class OnboardingMockFocus { PET, BREATH, FEELINGS }
@@ -302,10 +302,8 @@ internal fun OnboardingWeekGlanceMock(
     }
 
     val platformLocale = LocalLocale.current.platformLocale
-    val dayLabels = remember(platformLocale) {
-        // 月曜はじまりの固定の1週間（見本なので日付に左右されない）。右端を「今日」として強調する
-        (0 until dayCount).map { DayOfWeek.MONDAY.plus(it.toLong()).getDisplayName(TextStyle.SHORT, platformLocale) }
-    }
+    // 月曜はじまりの固定の1週間（見本なので日付に左右されない）。右端を「今日」として強調する
+    val days = (0 until dayCount).map { DayOfWeek.MONDAY.plus(it.toLong()) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
@@ -314,77 +312,81 @@ internal fun OnboardingWeekGlanceMock(
             .fillMaxWidth(0.9f)
             .clearAndSetSemantics { }
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 18.dp)
-        ) {
-            for (i in 0 until dayCount) {
-                val isToday = i == dayCount - 1
-                val dayAlpha by animateFloatAsState(
-                    targetValue = if (revealed > i) 1f else 0f,
-                    animationSpec = if (animationsEnabled) tween(220) else snap(),
-                    label = "mockWeekDay$i"
-                )
-                val dayScale by animateFloatAsState(
-                    targetValue = if (revealed > i) 1f else 0.7f,
-                    animationSpec = if (animationsEnabled) tween(260, easing = FastOutSlowInEasing) else snap(),
-                    label = "mockWeekScale$i"
-                )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = dayLabels[i],
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
-                        ),
-                        color = if (isToday) cs.primary else cs.onSurfaceVariant,
-                        maxLines = 1
+        BoxWithConstraints {
+            // 横の余白 12dp ずつを除いた幅を 7 列で分ける
+            val dayLabels = fittingWeekdayLabels(days, platformLocale, (maxWidth - 24.dp) / dayCount)
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 18.dp)
+            ) {
+                for (i in 0 until dayCount) {
+                    val isToday = i == dayCount - 1
+                    val dayAlpha by animateFloatAsState(
+                        targetValue = if (revealed > i) 1f else 0f,
+                        animationSpec = if (animationsEnabled) tween(220) else snap(),
+                        label = "mockWeekDay$i"
                     )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .graphicsLayer {
-                                alpha = dayAlpha
-                                scaleX = dayScale
-                                scaleY = dayScale
+                    val dayScale by animateFloatAsState(
+                        targetValue = if (revealed > i) 1f else 0.7f,
+                        animationSpec = if (animationsEnabled) tween(260, easing = FastOutSlowInEasing) else snap(),
+                        label = "mockWeekScale$i"
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = dayLabels[i],
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                            ),
+                            color = if (isToday) cs.primary else cs.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .graphicsLayer {
+                                    alpha = dayAlpha
+                                    scaleX = dayScale
+                                    scaleY = dayScale
+                                }
+                        ) {
+                            val face = MockWeekFaces[i]
+                            if (face != null) {
+                                Image(
+                                    painter = painterResource(face.faceRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(cs.outlineVariant)
+                                )
                             }
-                    ) {
-                        val face = MockWeekFaces[i]
-                        if (face != null) {
-                            Image(
-                                painter = painterResource(face.faceRes),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(cs.outlineVariant)
-                            )
                         }
-                    }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .graphicsLayer { alpha = dayAlpha }
-                    ) {
-                        if (MockWeekBreaths[i]) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_spa_rounded),
-                                contentDescription = null,
-                                tint = cs.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .graphicsLayer { alpha = dayAlpha }
+                        ) {
+                            if (MockWeekBreaths[i]) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_spa_rounded),
+                                    contentDescription = null,
+                                    tint = cs.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }

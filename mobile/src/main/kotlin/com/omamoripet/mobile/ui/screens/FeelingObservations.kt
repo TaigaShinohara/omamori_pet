@@ -139,7 +139,7 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                     health?.sleep?.let { sleep ->
                         val wakeText = stringResource(
                             R.string.feeling_health_wake,
-                            timeFormatter.format(Date(sleep.wokeAtEpochMs))
+                            timeFormatter.formatUnbroken(Date(sleep.wokeAtEpochMs))
                         )
                         ComparisonRow(
                             label = R.string.feeling_health_sleep,
@@ -188,7 +188,7 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                             text = stringResource(
                                 R.string.feeling_health_pressure,
                                 it.hPa,
-                                timeFormatter.format(Date(it.observedAtEpochMs))
+                                timeFormatter.formatUnbroken(Date(it.observedAtEpochMs))
                             ),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
                         )
