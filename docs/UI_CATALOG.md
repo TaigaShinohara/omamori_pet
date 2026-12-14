@@ -1,7 +1,7 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
 - 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）。`master` は `427a828` まで取り込み済み
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）。`master` は `a33bca6` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.15` に準拠
 
