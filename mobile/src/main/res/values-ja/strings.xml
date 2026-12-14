@@ -24,7 +24,7 @@
     <string name="motion_still">静\u2060止\u00A03\u2060分+</string>
     <string name="motion_moving">静止を確認中</string>
 
-    <string name="cta_breathe_phone">1分間の深呼吸</string>
+    <string name="cta_breathe_phone">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="cta_breathe_watch">ウォッチで開く</string>
     <string name="cta_breathe_open_phone">スマホで開く</string>
     <string name="snackbar_watch_not_connected">ウォッチに届きませんでした。スマホで開きますか？</string>
@@ -77,7 +77,7 @@
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">まだ記録はありません</string>
     <string name="history_empty_body">深呼吸と、心拍が高めのときの通知がここに残ります。</string>
-    <string name="history_try_breathing">1分間の深呼吸</string>
+    <string name="history_try_breathing">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="history_breath_item">深呼吸</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
     <string name="history_breath_duration">%1$d\u2060秒</string>
@@ -262,10 +262,11 @@
     <string name="feeling_detail_legend_heart">心拍</string>
     <string name="feeling_detail_legend_movement">動き</string>
     <string name="feeling_detail_legend_breathing">深呼吸</string>
+    <string name="feeling_detail_legend_baseline">目安</string>
     <string name="feeling_detail_timeline_a11y_with_watch">%1$sから%2$sのタイムライン。心拍は%4$d分中%3$d分計測、深呼吸%5$d回</string>
     <string name="feeling_detail_timeline_a11y_breaths_only">%1$sから%2$sのタイムライン。深呼吸%3$d回</string>
     <string name="feeling_detail_coverage">計測 %1$d/%2$d分</string>
-    <string name="feeling_detail_summary_with_baseline">計測 %1$d/%2$d分 · 目安 %3$d bpm</string>
+    <string name="feeling_detail_summary_with_baseline">計\u2060測\u00A0%1$d/%2$d\u2060分\u00A0· 目\u2060安\u00A0%3$d\u00A0bpm</string>
     <string name="feeling_detail_minutes_toggle">1分ごとの値</string>
     <string name="feeling_detail_bpm">%1$d bpm</string>
     <string name="feeling_detail_missing">—</string>

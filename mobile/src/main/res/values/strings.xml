@@ -262,10 +262,11 @@
     <string name="feeling_detail_legend_heart">Heart rate</string>
     <string name="feeling_detail_legend_movement">Movement</string>
     <string name="feeling_detail_legend_breathing">Breathing</string>
+    <string name="feeling_detail_legend_baseline">Base</string>
     <string name="feeling_detail_timeline_a11y_with_watch">Timeline from %1$s to %2$s. Heart rate measured (minutes): %3$d of %4$d. Breathing sessions: %5$d</string>
     <string name="feeling_detail_timeline_a11y_breaths_only">Timeline from %1$s to %2$s. Breathing sessions: %3$d</string>
     <string name="feeling_detail_coverage">Measured %1$d/%2$d min</string>
-    <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d min · Base %3$d bpm</string>
+    <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d\u00A0min\u00A0· Base\u00A0%3$d\u00A0bpm</string>
     <string name="feeling_detail_minutes_toggle">Minute-by-minute</string>
     <string name="feeling_detail_bpm">%1$d bpm</string>
     <string name="feeling_detail_missing">—</string>

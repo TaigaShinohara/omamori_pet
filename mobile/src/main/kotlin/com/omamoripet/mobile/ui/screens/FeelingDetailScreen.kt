@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,7 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -68,6 +69,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.zxing.client.android.Intents
@@ -93,6 +96,10 @@ import kotlinx.coroutines.launch
 // 時間軸の下の帯の高さ。静止はふだんの状態なので低くし、色だけでなく高さでも動きと分ける
 private val MovementBandHeight = 6.dp
 private val StillBandHeight = 3.dp
+
+// 目安の線は、記録の時刻の線（実線）や下の帯と見分けられるように破線にする
+private val BaselineDashLength = 6.dp
+private val BaselineDashGap = 4.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,7 +225,7 @@ private fun FeelingDetail(
                 Column {
                     Text(stringResource(record.feeling.labelRes), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        text = dateFormatter.format(Date(record.recordedAtEpochMs)),
+                        text = dateFormatter.formatUnbroken(Date(record.recordedAtEpochMs)),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -294,7 +301,7 @@ private fun FeelingDetail(
                                     Text(
                                         text = stringResource(
                                             R.string.feeling_detail_minute,
-                                            timeFormatter.format(Date(start + index * FEELING_MINUTE_MS)),
+                                            timeFormatter.formatUnbroken(Date(start + index * FEELING_MINUTE_MS)),
                                             pulse,
                                             stringResource(motion)
                                         ),
@@ -325,7 +332,7 @@ private fun FeelingDetail(
                                     Text(
                                         text = stringResource(
                                             R.string.feeling_detail_breath_session,
-                                            timeFormatter.format(Date(breath.startedAtEpochMs)),
+                                            timeFormatter.formatUnbroken(Date(breath.startedAtEpochMs)),
                                             breath.durationSeconds
                                         ),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
@@ -505,8 +512,9 @@ private fun FeelingTimeline(
     val bpmValues = minutes.mapNotNull { it.medianBpm } + listOfNotNull(context?.baselineBpm)
     val graphMax = (bpmValues.maxOrNull() ?: 90) + 8
     val graphMin = (bpmValues.minOrNull() ?: 55) - 8
-    val startLabel = timeFormatter.format(Date(start))
-    val endLabel = timeFormatter.format(Date(end))
+    val startLabel = timeFormatter.formatUnbroken(Date(start))
+    val endLabel = timeFormatter.formatUnbroken(Date(end))
+    val baselineBpm = context?.baselineBpm?.takeIf { minutesMeasured > 0 }
     val timelineDescription = if (context != null) {
         stringResource(
             R.string.feeling_detail_timeline_a11y_with_watch,
@@ -533,7 +541,9 @@ private fun FeelingTimeline(
                 .height(112.dp)
                 .semantics { contentDescription = timelineDescription }
                 .drawWithCache {
-                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+                    val dashEffect = PathEffect.dashPathEffect(
+                        floatArrayOf(BaselineDashLength.toPx(), BaselineDashGap.toPx())
+                    )
                     val oneDp = 1.dp.toPx()
                     val lineStroke = 1.5.dp.toPx()
                     val breathStroke = 4.dp.toPx()
@@ -548,13 +558,11 @@ private fun FeelingTimeline(
                         val recordX = FEELING_MINUTES_BEFORE * minuteWidth
                         fun pulseY(bpm: Int): Float = pulseBottom * (graphMax - bpm) / (graphMax - graphMin)
                         drawLine(colors.outline, Offset(recordX, 0f), Offset(recordX, size.height), oneDp)
-                        if (minutesMeasured > 0) {
-                            context?.baselineBpm?.let { bpm ->
-                                drawLine(
-                                    colors.outlineVariant, Offset(0f, pulseY(bpm)), Offset(size.width, pulseY(bpm)),
-                                    oneDp, pathEffect = dashEffect
-                                )
-                            }
+                        baselineBpm?.let { bpm ->
+                            drawLine(
+                                colors.outline, Offset(0f, pulseY(bpm)), Offset(size.width, pulseY(bpm)),
+                                oneDp, pathEffect = dashEffect
+                            )
                         }
                         for ((index, minute) in minutes.withIndex()) {
                             val x = (index + 0.5f) * minuteWidth
@@ -590,13 +598,7 @@ private fun FeelingTimeline(
                     }
                 }
         )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(startLabel, Modifier.weight(2f), style = timeLabelStyle, color = colors.onSurfaceVariant)
-            Text(stringResource(R.string.feeling_detail_recorded), style = timeLabelStyle, color = colors.onSurfaceVariant)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                Text(endLabel, style = timeLabelStyle, color = colors.onSurfaceVariant)
-            }
-        }
+        TimelineTimeLabels(startLabel, stringResource(R.string.feeling_detail_recorded), endLabel, timeLabelStyle)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -604,6 +606,9 @@ private fun FeelingTimeline(
         ) {
             if (context != null) {
                 TimelineLegend(colors.primary, stringResource(R.string.feeling_detail_legend_heart))
+                if (baselineBpm != null) {
+                    TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_legend_baseline), dashed = true)
+                }
                 TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_still), StillBandHeight)
                 TimelineLegend(colors.tertiary, stringResource(R.string.feeling_detail_legend_movement), MovementBandHeight)
             }
@@ -614,21 +619,74 @@ private fun FeelingTimeline(
     }
 }
 
-/** 時間軸の凡例。下の帯の項目は、[bandHeight] で帯と同じ高さの見本にする（ほかは丸）。 */
+/**
+ * 時間軸の下の時刻。「記録」は記録の時刻の線（左から 2/3）の下に置く。
+ * 大きな文字で時刻が持ち場に入らないときは、時刻を両端に分けて 2 段にする（時刻は途中で割らない）。
+ */
 @Composable
-private fun TimelineLegend(color: Color, label: String, bandHeight: Dp? = null) {
+private fun TimelineTimeLabels(start: String, recorded: String, end: String, style: TextStyle) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        fun widthOf(text: String) = measurer.measure(text, style, maxLines = 1).size.width
+        val side = (constraints.maxWidth - widthOf(recorded)) / 3
+        val fitsOneRow = widthOf(start) <= side * 2 && widthOf(end) <= side
+        @Composable
+        fun RecordedRow(startText: String?, endText: String?) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(2f)) {
+                    startText?.let { Text(it, style = style, color = color) }
+                }
+                Text(recorded, style = style, color = color)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    endText?.let { Text(it, style = style, color = color) }
+                }
+            }
+        }
+        if (fitsOneRow) {
+            RecordedRow(start, end)
+        } else {
+            Column {
+                RecordedRow(null, null)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(start, style = style, color = color)
+                    Text(end, style = style, color = color)
+                }
+            }
+        }
+    }
+}
+
+/** 時間軸の凡例。下の帯の項目は [bandHeight] で帯と同じ高さの見本に、目安は [dashed] で破線の見本にする（ほかは丸）。 */
+@Composable
+private fun TimelineLegend(color: Color, label: String, bandHeight: Dp? = null, dashed: Boolean = false) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(8.dp), contentAlignment = Alignment.BottomCenter) {
+        if (dashed) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(bandHeight ?: 8.dp)
-                    .clip(if (bandHeight == null) CircleShape else RectangleShape)
-                    .background(color)
+                Modifier
+                    .size(width = BaselineDashLength * 2 + BaselineDashGap, height = 8.dp)
+                    .drawBehind {
+                        drawLine(
+                            color, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(
+                                floatArrayOf(BaselineDashLength.toPx(), BaselineDashGap.toPx())
+                            )
+                        )
+                    }
             )
+        } else {
+            Box(Modifier.size(8.dp), contentAlignment = Alignment.BottomCenter) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(bandHeight ?: 8.dp)
+                        .clip(if (bandHeight == null) CircleShape else RectangleShape)
+                        .background(color)
+                )
+            }
         }
         Text(
             text = label,
