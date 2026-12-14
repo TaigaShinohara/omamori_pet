@@ -36,6 +36,16 @@ class ReserveReviewTest {
     }
 
     @Test
+    fun oneSidedFeelingRecordsNeverDropASignal() {
+        // つらいときだけ記録した 30 日。サインのある日もない日も全部「よくない」なので差が出ない
+        assertEquals(SignalVerdict.ONE_SIDED_FEELINGS, sleepVerdict(days(10, 10, 20, 20)))
+        // いい感じの日が 4 日だけでも、まだ比べない
+        assertEquals(SignalVerdict.ONE_SIDED_FEELINGS, sleepVerdict(days(10, 10, 20, 16)))
+        // 両方が 5 日以上そろえば比べる。割合に差がなければ外す
+        assertEquals(SignalVerdict.NOT_MATCHING, sleepVerdict(days(10, 8, 20, 16)))
+    }
+
+    @Test
     fun daysWithoutMeasurementAreNotCounted() {
         val unmeasured = List(40) { SignalDay(emptySet(), emptySet(), hardFeeling = true) }
         val sleep = ReserveReviewRules.review(days(5, 4, 9, 2) + unmeasured)

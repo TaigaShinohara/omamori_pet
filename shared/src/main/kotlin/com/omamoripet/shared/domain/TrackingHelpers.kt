@@ -1,7 +1,11 @@
 package com.omamoripet.shared.domain
 
+import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.serialization.Serializable
 
 /**
  * 実際に観測した心拍サンプルの時刻だけで「閾値超過がどれだけ続いたか」を数える。
@@ -159,54 +163,72 @@ data class ResolvedBaseline(
     val source: BaselineSource
 )
 
+/** 学習した静止時心拍の 1 日分。[counts] は心拍（bpm）ごとの件数。 */
+@Serializable
+data class LearnedDay(
+    val epochDay: Long,
+    val counts: Map<Int, Int>
+)
+
+/** 保存する学習の中身。日ごとの件数だけを持ち、時刻や生の並びは持たない。 */
+@Serializable
+data class LearnedBaseline(
+    val days: List<LearnedDay> = emptyList()
+)
+
 /**
- * Watch 単体で静止時心拍サンプルから安静時ベースラインを学習し、
- * Health Connect の安静時心拍レコードがあればそれと安全に統合する。
+ * 起きて静止しているときの、本人の「いつもの心拍」をウォッチで学習する。
+ *
+ * - 静止時の心拍を日ごとに集め、日ごとに 30 パーセンタイル（高めの値を除いた落ち着いた値）を出し、
+ *   直近 [DAYS_KEPT] 日の中央値を基準にする。今日は 1 日分の重みしか持たないので、
+ *   その日のうちに続いた緊張やゆっくりした高まりで基準がずり上がらない。
+ * - 値の大きさで学習を拒まない。拒むと、基準が実際より低いときに二度と直らなくなる
+ *   （初期値 65 bpm より静止時心拍が高い人は学習できず、ずっと「高め」になっていた）。
+ *   高い値の影響は、日ごとの 30 パーセンタイルと日をまたいだ中央値で抑える。
+ * - Health Connect の安静時心拍は睡眠中に近い値で、起きて静止しているときより低く出やすい。
+ *   比べる条件が違うので、ウォッチで学習した日がまだないときの仮の基準にだけ使う。
  */
 class RestingBaselineLearner(
     private val defaultFallbackBpm: Int = 65,
-    private val maxSamples: Int = 60,
-    private val minSamplesForLearned: Int = MIN_LEARNED_SAMPLES
+    private val minSamplesPerDay: Int = MIN_LEARNED_SAMPLES,
+    private val daysKept: Int = DAYS_KEPT,
+    private val zone: () -> ZoneId = ZoneId::systemDefault
 ) {
     companion object {
+        /** 1 日分として数えるのに要る静止時心拍の件数。1 分間の計測で基準を作れる数にする。 */
         const val MIN_LEARNED_SAMPLES = 5
-        /** 学習済みの値より、これを超えて高い静止時サンプルは学習しない（緊張の持続で基準がずり上がるのを防ぐ）。 */
-        const val MAX_LEARNING_ABOVE_LEARNED_BPM = 5
+        /** 基準に使う日数（今日を含む）。 */
+        const val DAYS_KEPT = 14
+        private const val DAY_PERCENTILE = 0.30
+        private val LEARNABLE_BPM = 38..140
     }
 
-    private val stillHrSamples = ArrayDeque<Int>()
+    private val days = sortedMapOf<Long, MutableMap<Int, Int>>()
     private var healthConnectBaselineBpm: Int? = null
     private var healthConnectMeasuredAtMs: Long? = null
-    private var cachedLearnedBaseline: ResolvedBaseline? = null
 
-    fun loadInitial(samples: List<Int>, healthConnectBpm: Int?, measuredAtEpochMs: Long? = null) {
-        stillHrSamples.clear()
-        samples.takeLast(maxSamples).forEach { bpm ->
-            if (bpm in 38..140) stillHrSamples.addLast(bpm)
+    fun loadInitial(learned: LearnedBaseline, healthConnectBpm: Int?, measuredAtEpochMs: Long? = null) {
+        days.clear()
+        learned.days.forEach { day ->
+            val counts = day.counts.filter { (bpm, count) -> bpm in LEARNABLE_BPM && count > 0 }
+            if (counts.isNotEmpty()) days[day.epochDay] = counts.toMutableMap()
         }
-        cachedLearnedBaseline = null
         updateHealthConnectBaseline(healthConnectBpm, measuredAtEpochMs)
     }
 
-    /** 学習した場合は true。学習済みの値より大きく高いサンプルは捨てる。 */
-    fun recordStillSample(bpm: Int): Boolean {
-        if (bpm !in 38..140) return false
-        val learned = learnedBpmOrNull()
-        if (learned != null && bpm > learned + MAX_LEARNING_ABOVE_LEARNED_BPM) return false
-        if (stillHrSamples.size >= maxSamples) {
-            stillHrSamples.removeFirst()
-        }
-        stillHrSamples.addLast(bpm)
-        cachedLearnedBaseline = null
-        return true
+    /** 以前の形式（直近の静止時心拍の並び）を、[atEpochMs] の日の分として読み込む。 */
+    fun loadLegacySamples(samples: List<Int>, atEpochMs: Long = System.currentTimeMillis()) {
+        samples.forEach { recordStillSample(it, atEpochMs) }
     }
 
-    private fun learnedBpmOrNull(): Int? {
-        if (stillHrSamples.size < minSamplesForLearned) return null
-        val sorted = stillHrSamples.sorted()
-        // ストレス時の高い値を除いた 30パーセンタイル付近を個人の安静時目安とする
-        val index = ((sorted.size - 1) * 0.30).toInt().coerceIn(0, sorted.lastIndex)
-        return sorted[index]
+    /** 学習した場合は true。範囲外の値だけを捨てる。 */
+    fun recordStillSample(bpm: Int, atEpochMs: Long = System.currentTimeMillis()): Boolean {
+        if (bpm !in LEARNABLE_BPM) return false
+        val day = epochDay(atEpochMs)
+        val counts = days.getOrPut(day) { mutableMapOf() }
+        counts[bpm] = (counts[bpm] ?: 0) + 1
+        days.headMap(day - daysKept + 1).clear()
+        return true
     }
 
     fun updateHealthConnectBaseline(bpm: Int?, measuredAtEpochMs: Long? = System.currentTimeMillis()) {
@@ -214,19 +236,59 @@ class RestingBaselineLearner(
         healthConnectMeasuredAtMs = measuredAtEpochMs.takeIf { healthConnectBaselineBpm != null }
     }
 
-    fun getCurrentSamples(): List<Int> = stillHrSamples.toList()
+    /** 受け取った Health Connect の安静時心拍と計測時刻。基準に使っているかどうかは問わない。 */
+    fun healthConnectBaseline(): Pair<Int, Long>? {
+        val bpm = healthConnectBaselineBpm ?: return null
+        val measuredAt = healthConnectMeasuredAtMs ?: return null
+        return bpm to measuredAt
+    }
+
+    /** 保存用の中身。 */
+    fun snapshot(): LearnedBaseline =
+        LearnedBaseline(days.map { (day, counts) -> LearnedDay(day, counts.toMap()) })
 
     fun resolveBaseline(nowEpochMs: Long = System.currentTimeMillis()): ResolvedBaseline {
+        learnedBpmOrNull(nowEpochMs)?.let { return ResolvedBaseline(bpm = it, source = BaselineSource.WATCH_LEARNED) }
         val hc = healthConnectBaselineBpm?.takeIf {
             MeasurementFreshness.isFresh(healthConnectMeasuredAtMs, nowEpochMs, MeasurementFreshness.HEALTH_CONNECT_MAX_AGE_MS)
         }
-        if (hc != null) {
-            return ResolvedBaseline(bpm = hc, source = BaselineSource.HEALTH_CONNECT)
-        }
-        cachedLearnedBaseline?.let { return it }
-        val resolved = learnedBpmOrNull()?.let { ResolvedBaseline(bpm = it, source = BaselineSource.WATCH_LEARNED) }
-            ?: ResolvedBaseline(bpm = defaultFallbackBpm, source = BaselineSource.DEFAULT_FALLBACK)
-        cachedLearnedBaseline = resolved
-        return resolved
+        if (hc != null) return ResolvedBaseline(bpm = hc, source = BaselineSource.HEALTH_CONNECT)
+        return ResolvedBaseline(bpm = defaultFallbackBpm, source = BaselineSource.DEFAULT_FALLBACK)
     }
+
+    private fun learnedBpmOrNull(nowEpochMs: Long): Int? {
+        val today = epochDay(nowEpochMs)
+        val dayValues = days.subMap(today - daysKept + 1, today + 1).values.mapNotNull(::dayPercentile)
+        return DayReserveRules.median(dayValues)
+    }
+
+    /** 1 日分の 30 パーセンタイル。件数が足りない日は null。 */
+    private fun dayPercentile(counts: Map<Int, Int>): Int? {
+        val total = counts.values.sum()
+        if (total < minSamplesPerDay) return null
+        val index = ((total - 1) * DAY_PERCENTILE).toInt()
+        var seen = 0
+        for ((bpm, count) in counts.toSortedMap()) {
+            seen += count
+            if (seen > index) return bpm
+        }
+        return null
+    }
+
+    private fun epochDay(epochMs: Long): Long = Instant.ofEpochMilli(epochMs).atZone(zone()).toLocalDate().toEpochDay()
+}
+
+/**
+ * 基準を学習してよい時刻か。睡眠中の心拍は起きているときより低く、混ぜると基準が下がって
+ * 日中に「高め」が出やすくなるので、夜（23〜7 時）と、本人が決めた通知を止める時間は学習しない。
+ */
+object BaselineLearningHours {
+    const val NIGHT_START_HOUR = 23
+    const val NIGHT_END_HOUR = 7
+
+    fun isLearningHour(hour: Int, preferences: AlertPreferences): Boolean =
+        !CalmStateEvaluator.isWithinQuietHours(hour, NIGHT_START_HOUR, NIGHT_END_HOUR) &&
+            !(preferences.quietHoursEnabled && CalmStateEvaluator.isWithinQuietHours(
+                hour, preferences.quietHoursStartHour, preferences.quietHoursEndHour
+            ))
 }

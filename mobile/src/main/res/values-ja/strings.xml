@@ -323,6 +323,7 @@
     <string name="review_signal_hrv">心\u2060拍\u2060の\u200B揺\u2060ら\u2060ぎ</string>
     <string name="review_waiting">比\u2060べ\u2060ら\u2060れ\u2060た\u2060日 %1$d\u00A0/\u00A0%2$d\u2060日</string>
     <string name="review_few_contrast">サ\u2060イ\u2060ン\u2060の\u200Bあ\u2060る\u2060日\u2060・\u200Bな\u2060い\u2060日\u2060が\u200Bま\u2060だ\u200B偏\u2060っ\u2060て\u2060い\u2060ま\u2060す</string>
+    <string name="review_one_sided">い\u2060い\u2060感\u2060じ\u2060の\u2060日\u2060も\u200Bそ\u2060う\u2060で\u2060な\u2060い\u2060日\u2060も\u200B記\u2060録\u2060す\u2060る\u2060と\u200B比\u2060べ\u2060ら\u2060れ\u2060ま\u2060す</string>
     <string name="review_matches">記\u2060録\u2060と\u200B合\u2060っ\u2060て\u2060い\u2060ま\u2060す</string>
     <string name="review_unclear">ま\u2060だ\u2060は\u2060っ\u2060き\u2060り\u200Bし\u2060な\u2060い\u2060の\u2060で\u200B数\u2060え\u2060ま\u2060す</string>
     <string name="review_not_matching">記\u2060録\u2060と\u200B合\u2060わ\u2060な\u2060い\u2060の\u2060で\u200B数\u2060え\u2060て\u2060い\u2060ま\u2060せ\u2060ん</string>

@@ -468,7 +468,7 @@ class MobileRepository(
             val baseline = outcome.baseline
             val reservePermissions = healthConnectManager.reservePermissions()
             val skinTemperatureSupported = healthConnectManager.isSkinTemperatureSupported()
-            val watch = lastRealWatchPayload?.takeIf { isFreshWatchPayload(it) && it.baselineSource != BaselineSource.HEALTH_CONNECT }
+            val watch = lastRealWatchPayload?.takeIf { isFreshWatchPayload(it) }
             _uiState.update { state ->
                 state.withHealthConnectSnapshot(
                     availability = availability,
@@ -481,7 +481,7 @@ class MobileRepository(
                     reservePermissionsTotal = reservePermissions.size,
                     reserveSkinTemperatureSupported = skinTemperatureSupported,
                     baseline = baseline,
-                    fallbackWatchPayload = watch
+                    watchPayload = watch
                 )
             }
             // 体のサインは読めたものだけを差し替え、読めなかったものは今日の値を残す

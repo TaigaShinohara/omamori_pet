@@ -78,6 +78,19 @@ class DayReserveSimulationTest {
     }
 
     @Test
+    fun recordingOnlyHardFeelingsDropsNothing() {
+        // 毎日記録しても、つらいときの気持ちしか選んでいなければ、サインと気持ちは比べられない
+        val (history, records) = simulate(40)
+        val allHard = records.map { it.copy(feeling = Feeling.ANXIOUS) }
+        val reviews = reviewReserveSignals(history, allHard, today.toLocalDate(), zone)
+
+        assertEquals(SignalVerdict.ONE_SIDED_FEELINGS, reviews.first { it.signal == ReserveSignal.SLEEP }.verdict)
+        assertEquals(SignalVerdict.ONE_SIDED_FEELINGS, reviews.first { it.signal == ReserveSignal.RESTING }.verdict)
+        val signs = history.last().copy(sleepShortMinutes = 120, restingAboveBpm = 8)
+        assertEquals(ReserveLevel.LOW, resolveDayReserve(signs, allHard, today.toLocalDate(), zone, reviews).level)
+    }
+
+    @Test
     fun afterFortyDaysOnlyTheUnrelatedSignIsDropped() {
         val (history, records) = simulate(40)
         val reviews = reviewReserveSignals(history, records, today.toLocalDate(), zone)

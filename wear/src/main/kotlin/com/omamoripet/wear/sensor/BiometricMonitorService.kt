@@ -26,6 +26,7 @@ import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.omamoripet.shared.domain.BaselineLearningHours
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MotionStillnessTracker
 import com.omamoripet.shared.domain.FreshHeartRateTracker
@@ -85,7 +86,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         private const val EVAL_TICK_INTERACTIVE_MS = 5_000L
         private const val EVAL_TICK_OFF_BODY_MS = 60_000L
         private const val EVAL_TICK_PAUSED_MS = 60_000L
-        /** 静止時心拍の学習は1分に1件まで（60件で約1時間分になり、数分の緊張で基準が動かない）。 */
+        /** 静止時心拍の学習は1分に1件まで（短い時間の値が1日分の中で偏って多くならないようにする）。 */
         private const val BASELINE_LEARNING_INTERVAL_MS = 60_000L
         private const val SYNC_MIN_BPM_DELTA_INTERACTIVE_MS = 15_000L
         private const val SYNC_MIN_BPM_DELTA_SCREEN_OFF_MS = 45_000L
@@ -647,11 +648,13 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val reading = heartRates.current(nowElapsed)
         val bpm = reading?.bpm
         val isStillOnBody = isWatchOnBody && latestMotionState == MotionState.STILL_CONFIRMED
-        if (!currentState.isCalibrating && bpm != null && isStillOnBody) {
-            // ペットが「高め」と示す値より低いときだけ、1分に1件まで学習する（基準のずり上がりを防ぐ）
-            if (bpm < baseline.bpm + CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM) {
-                heartRates.takeForLearning(nowElapsed, BASELINE_LEARNING_INTERVAL_MS)
-                    ?.let { repository.recordStillHeartRateSample(it.bpm) }
+        // 値の大きさでは学習を拒まない（いまの基準が低すぎると、拒んだ分だけ二度と直らなくなる）。
+        // 高い値は学習側の日ごとの 30 パーセンタイルと日をまたいだ中央値で抑え、夜は睡眠中の心拍を混ぜない
+        if (!currentState.isCalibrating && bpm != null && isStillOnBody &&
+            BaselineLearningHours.isLearningHour(LocalTime.now().hour, currentState.preferences)
+        ) {
+            heartRates.takeForLearning(nowElapsed, BASELINE_LEARNING_INTERVAL_MS)?.let {
+                repository.recordStillHeartRateSample(it.bpm, bootClock.toEpochMs(it.measuredAtElapsedMs))
             }
         }
         val sustainedSec = alertElevationTracker.recordReadings(
