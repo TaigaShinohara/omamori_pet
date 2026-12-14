@@ -91,7 +91,8 @@
     <string name="settings_threshold_label">Sensitivity (+%1$d bpm)</string>
     <string name="settings_threshold_sensitive">Sensitive</string>
     <string name="settings_threshold_relaxed">Relaxed</string>
-    <string name="settings_quiet_hours">Quiet hours (23:00–07:00)</string>
+    <string name="settings_quiet_hours">Quiet hours</string>
+    <string name="settings_quiet_hours_range">23:00–07:00</string>
     <string name="settings_haptics_toggle">Breathing vibration</string>
     <string name="settings_breathing_section">Breathing</string>
     <string name="settings_about_section">About</string>

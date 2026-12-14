@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -10,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -49,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -267,6 +270,8 @@ fun SettingsMobileScreen(
                     ListItem(
                         leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
                         headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
+                        // 時刻は見出しに括弧で入れると、大きな文字で切れ目がなく数字の途中で割れる
+                        supportingContent = { Text(stringResource(R.string.settings_quiet_hours_range)) },
                         trailingContent = {
                             Switch(
                                 checked = prefs.quietHoursEnabled,
@@ -332,10 +337,10 @@ fun SettingsMobileScreen(
                         }
                         // 月経記録はとくに個人的なため、ほかの健康データとまとめず個別に許可してもらう
                         val openPeriodSettings = uiState.shouldOpenPeriodSettings
-                        ListItem(
-                            leadingContent = { Icon(painterResource(R.drawable.ic_water_drop_rounded), contentDescription = null) },
-                            headlineContent = { Text(stringResource(R.string.feeling_period_settings_title)) },
-                            supportingContent = {
+                        ActionListItem(
+                            icon = R.drawable.ic_water_drop_rounded,
+                            headline = stringResource(R.string.feeling_period_settings_title),
+                            supporting = {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(stringResource(R.string.feeling_period_settings_summary))
                                     if (uiState.hasPeriodPermission) {
@@ -343,7 +348,7 @@ fun SettingsMobileScreen(
                                     }
                                 }
                             },
-                            trailingContent = {
+                            action = {
                                 TextButton(
                                     onClick = if (openPeriodSettings) {
                                         onOpenHealthConnectSettings
@@ -367,10 +372,10 @@ fun SettingsMobileScreen(
 
                     // 端末AIの診断3点セット（状態表示／モデル準備／生成を試す）。
                     // 使えない状態でも隠さず、理由と次の手が見えるように常時表示する。
-                    ListItem(
-                        leadingContent = { Icon(painterResource(R.drawable.ic_auto_awesome_rounded), contentDescription = null) },
-                        headlineContent = { Text(stringResource(R.string.ai_nano_title)) },
-                        supportingContent = {
+                    ActionListItem(
+                        icon = R.drawable.ic_auto_awesome_rounded,
+                        headline = stringResource(R.string.ai_nano_title),
+                        supporting = {
                             Text(
                                 when {
                                     uiState.isAiPreparing -> stringResource(R.string.ai_preparing)
@@ -385,7 +390,7 @@ fun SettingsMobileScreen(
                                 }
                             )
                         },
-                        trailingContent = {
+                        action = {
                             when {
                                 uiState.isAiPreparing || uiState.isAiVerifying ->
                                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -535,10 +540,10 @@ private fun HealthDataItem(
     onUpdate: () -> Unit
 ) {
     val availability = uiState.healthConnectAvailability
-    ListItem(
-        leadingContent = { Icon(painterResource(R.drawable.ic_health_and_safety_rounded), contentDescription = null) },
-        headlineContent = { Text(stringResource(R.string.settings_health_data_title)) },
-        supportingContent = {
+    ActionListItem(
+        icon = R.drawable.ic_health_and_safety_rounded,
+        headline = stringResource(R.string.settings_health_data_title),
+        supporting = {
             when (availability) {
                 HealthConnectAvailability.UPDATE_REQUIRED -> Text(stringResource(R.string.hc_update_required))
                 HealthConnectAvailability.UNAVAILABLE -> Text(stringResource(R.string.hc_unavailable))
@@ -549,7 +554,7 @@ private fun HealthDataItem(
                     }
             }
         },
-        trailingContent = if (availability == HealthConnectAvailability.UNAVAILABLE) {
+        action = if (availability == HealthConnectAvailability.UNAVAILABLE) {
             null
         } else {
             {
@@ -576,6 +581,40 @@ private fun HealthDataItem(
         }
     )
 }
+
+/**
+ * 右端に操作ボタンを持つ行。文字を大きくした狭い画面では、ボタンが本文を細い列に押し込んで
+ * 1 文字ずつ折り返すので、本文の下（右寄せ）に移す。
+ */
+@Composable
+private fun ActionListItem(
+    @DrawableRes icon: Int,
+    headline: String,
+    supporting: @Composable () -> Unit,
+    action: (@Composable () -> Unit)?
+) {
+    BoxWithConstraints {
+        val stacked = action != null && maxWidth < STACKED_ACTION_WIDTH * LocalDensity.current.fontScale
+        ListItem(
+            leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+            headlineContent = { Text(headline) },
+            supportingContent = if (stacked) {
+                {
+                    Column {
+                        supporting()
+                        Box(modifier = Modifier.align(Alignment.End)) { action?.invoke() }
+                    }
+                }
+            } else {
+                supporting
+            },
+            trailingContent = if (stacked) null else action
+        )
+    }
+}
+
+/** 文字の拡大率を掛けたこの幅より狭いと、操作ボタンを本文の下に置く（360dp・1.3 倍で切り替わる）。 */
+private val STACKED_ACTION_WIDTH = 300.dp
 
 /** 許可の状況を、件数の記号ではなく文で伝える。 */
 @Composable

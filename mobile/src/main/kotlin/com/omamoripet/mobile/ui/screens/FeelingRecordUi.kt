@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -102,75 +104,92 @@ internal fun FeelingQuickRecordRow(
             style = MaterialTheme.typography.labelLarge,
             color = contentColor.copy(alpha = 0.85f)
         )
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.Top,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            for (feeling in Feeling.entries) {
-                val label = stringResource(feeling.labelRes)
-                val isActive = feeling == activeFeeling
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(enabled = !saving, role = Role.Button, onClickLabel = clickLabel) {
-                            saving = true
-                            failed = false
-                            scope.launch {
-                                try {
-                                    onRecord(feeling)
-                                    // 保存できてから「受け取った」手応えを返す（失敗時は鳴らさない）
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                } catch (_: IOException) {
-                                    failed = true
-                                } finally {
-                                    saving = false
-                                }
-                            }
-                        }
-                        .semantics {
-                            if (isActive) {
-                                contentDescription = label
-                                stateDescription = recordedLabel
-                            }
-                        }
-                        .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .then(
-                                if (isActive) {
-                                    Modifier.background(contentColor.copy(alpha = 0.14f), CircleShape)
-                                } else {
-                                    Modifier
-                                }
-                            )
+        // 4 つの名前が横に入りきらない大きな文字では 2 列に折り返す（1 文字ずつ縦に割れるのを防ぐ）
+        val textMeasurer = rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelMedium
+        val labels = Feeling.entries.map { stringResource(it.labelRes) }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val itemWidth = with(LocalDensity.current) {
+                val widest = labels.maxOf {
+                    textMeasurer.measure(it, labelStyle, softWrap = false, maxLines = 1).size.width
+                }
+                maxOf(64.dp, widest.toDp() + 12.dp)
+            }
+            val columns = if (itemWidth * Feeling.entries.size <= maxWidth) Feeling.entries.size else 2
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (rowFeelings in Feeling.entries.chunked(columns)) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Image(
-                            painter = painterResource(feeling.faceRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                    if (isActive) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check_rounded),
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(labelLineHeight)
-                        )
-                    } else {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = contentColor,
-                            textAlign = TextAlign.Center
-                        )
+                        for (feeling in rowFeelings) {
+                            val label = stringResource(feeling.labelRes)
+                            val isActive = feeling == activeFeeling
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .clickable(enabled = !saving, role = Role.Button, onClickLabel = clickLabel) {
+                                        saving = true
+                                        failed = false
+                                        scope.launch {
+                                            try {
+                                                onRecord(feeling)
+                                                // 保存できてから「受け取った」手応えを返す（失敗時は鳴らさない）
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            } catch (_: IOException) {
+                                                failed = true
+                                            } finally {
+                                                saving = false
+                                            }
+                                        }
+                                    }
+                                    .semantics {
+                                        if (isActive) {
+                                            contentDescription = label
+                                            stateDescription = recordedLabel
+                                        }
+                                    }
+                                    .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .then(
+                                            if (isActive) {
+                                                Modifier.background(contentColor.copy(alpha = 0.14f), CircleShape)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                ) {
+                                    Image(
+                                        painter = painterResource(feeling.faceRes),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                }
+                                if (isActive) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check_rounded),
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(labelLineHeight)
+                                    )
+                                } else {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = contentColor,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

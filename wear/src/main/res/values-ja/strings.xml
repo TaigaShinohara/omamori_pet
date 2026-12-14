@@ -26,8 +26,8 @@
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
     <string name="breathing_announce">%1$s。%2$s</string>
     <string name="breathing_done_title">おつかれさま</string>
-    <string name="breathing_done_reduced">心拍 %1$d → %2$d bpm（-%3$d）</string>
-    <string name="breathing_done_steady">1分間おつかれさま（%1$d bpm）</string>
+    <string name="breathing_done_reduced">心拍 %1$d\u00A0→\u00A0%2$d\u00A0bpm\u2060（-%3$d）</string>
+    <string name="breathing_done_steady">1分間おつかれさま（%1$d\u00A0bpm）</string>
     <string name="breathing_done_summary">1分間の深呼吸が完了しました</string>
     <string name="breathing_stop">やめる</string>
     <string name="breathing_back">もどる</string>
@@ -56,8 +56,8 @@
     <string name="baseline_watch">ウォッチで学習</string>
     <string name="baseline_default">初期値</string>
 
-    <string name="baseline_label">目安 %1$d bpm</string>
-    <string name="still_confirmed">静止 3分+</string>
+    <string name="baseline_label">目\u2060安\u00A0%1$d\u00A0bpm</string>
+    <string name="still_confirmed">静\u2060止\u00A03\u2060分+</string>
     <string name="recent_movement">静止を確認中</string>
     <string name="off_body">未装着</string>
     <string name="waiting_for_reading">計測を待っています</string>

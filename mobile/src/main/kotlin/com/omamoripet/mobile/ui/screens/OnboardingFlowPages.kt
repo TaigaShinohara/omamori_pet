@@ -65,12 +65,12 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
+import com.omamoripet.mobile.ui.theme.CenteredBodyLineBreak
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
@@ -303,7 +303,7 @@ internal fun TryItBreathingPage(
         // 試し操作ページは「見出し1行だけ」ルールを厳守（補足文なし、動作も1つだけ）
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
+            style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(top = 8.dp)
@@ -659,14 +659,14 @@ internal fun ConnectPage(
             if (tryItCompleted) {
                 Text(
                     text = completePraise,
-                    style = MaterialTheme.typography.titleSmall.copy(lineBreak = LineBreak.Heading),
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics {
                     heading()
@@ -675,7 +675,7 @@ internal fun ConnectPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = CenteredBodyLineBreak),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { traversalIndex = 1f }

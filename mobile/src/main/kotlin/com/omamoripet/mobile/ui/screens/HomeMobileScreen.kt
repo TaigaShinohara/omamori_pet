@@ -392,7 +392,8 @@ private fun HeroStatusCard(
                                 append(stringResource(R.string.heart_rate_unit))
                                 if (delta != null) {
                                     val sign = if (delta >= 0) "+" else ""
-                                    append(" ($sign$delta)")
+                                    // 「bpm (+15)」は行をまたがせない
+                                    append("\u00A0($sign$delta)")
                                 }
                             },
                             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
@@ -420,8 +421,10 @@ private fun HeroStatusCard(
                             if (isRecentMovement) R.string.motion_moving else R.string.motion_still
                         )
                         Text(
-                            text = "$motionText · ${stringResource(R.string.baseline_format, uiState.restingBaselineBpm)}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                            // 狭いときは「·」の後ろだけで折り返す
+                            text = "$motionText\u00A0· ${stringResource(R.string.baseline_format, uiState.restingBaselineBpm)}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            textAlign = TextAlign.Center
                         )
                     }
                 } else if (isPhoneOnlyIdle && uiState.healthConnectRestingBpm != null) {
