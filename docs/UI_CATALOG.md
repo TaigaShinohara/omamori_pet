@@ -1,7 +1,7 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）。`master` は `74e3a95` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）、`04041de`（静止の帯と静止の行）。`master` は `76a0f86` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.17` に準拠
 
@@ -75,7 +75,7 @@
 - 使わない場面：履歴画面・設定画面など他画面への使い回し。気持ちの記録は載せない（`FeelingRecordCard`）。
 - 並び：（同期・デモの行。同期かデモがあるときだけ）→ ペット（記録直後は感情名を下に添える）→ 状態の見出し → 心拍の数値 → 静止と目安の行 → 説明の 1 文 → 主ボタン → ウォッチで開く。
 - 状態：コンテナ色は 2 通り（データがない・待機中の表情は `surfaceContainerHigh`、それ以外は `primaryContainer`）で、切り替わりは穏やかに遷移する。ウォッチ未同期・同期済み・デモ表示。
-- 静止と目安の行：心拍の数値があるときだけ出す（未装着・未着信では出さない）。ウォッチなしで Health Connect の安静時心拍があるときは「Health Connect 基準」の 1 行。
+- 静止と目安の行：心拍の数値があるときだけ出す（未装着・未着信では出さない）。ウォッチなしで Health Connect の安静時心拍があるときは「Health Connect 基準」の 1 行。アイコンと静止の状態を 1 つの項目、目安を次の項目にした `FlowRow` で、狭い画面の大きな文字では「·」の後ろで 2 行になる（アイコンは 1 行目の文と離れず、行は中央にそろう）。読み上げは 1 つにまとめる。
 - 次の一手：ふだんは塗りの主ボタン「1分間の深呼吸」を 1 つ（幅は文字なり。ペットより重くしない）。ウォッチで開くは、ウォッチとつながっていて、デモでなく、装着中か未同期のときに主ボタンのすぐ下に出す。手首で呼吸中は塗りボタンとウォッチで開くを出さず、「スマホで開く」の `TextButton` だけにする。
 - 表示名：心拍の色に合わせて「心拍が少し高め／心拍が高め／心拍がかなり高め／心拍がとても高め」を使い、スマホ・ウォッチ・タイル・ウォッチフェイス・表情プレビューで共通リソースを参照する。
 - 狙い：開いて 3 秒で、ペットと今の状態が目に入り、「今はこれだけで大丈夫」と感じられるようにする（仮説）。
@@ -260,6 +260,7 @@
 ### 気持ちの記録の「前後のようす」
 
 - 気持ちと記録時刻を先に置き、心拍の1分中央値・静止の状況・深呼吸を、記録の前30分から後15分までの時間軸で見る。実測のない時間は空白にし、「1分ごとの値を見る」でも確認できる。
+- 時間軸の下の帯：静止は `outline` の低い帯（3dp）、動きは `tertiary` の高い帯（6dp）、未装着は `outlineVariant`。静止と動きは背景と 3:1 以上にし、色に加えて高さでも分けて、凡例も同じ形にする（凡例は入りきらなければ折り返す）。未装着は心拍の点と線がないことと 1 分ごとの値で伝わるため、3:1 の対象にしていない。
 - スマホの設定で許可したHealth Connectの観測を自動で添える。前夜の睡眠と、直前5分・30分の歩数と平均心拍。普段の値は過去14日の同時刻までの区間の中央値で、3日以上の観測がある場合に差を表示する。読み取った観測は端末内に保存する。2026-12-11（PR-C）から、観測は「そのときのデータ」1 枚の折りたたみカードにまとめ、既定では見出しだけを出す（気持ちと前後 45 分の流れを主役にするため）。
 - 対応端末では記録時の気圧を計測し、折りたたみ内に表示する。月経記録は個別に許可した場合に、Health Connectの最終開始日から数えた日数を表示する。月齢は根拠の薄い相関を誘うため 2026-12-11 に廃止。
 - 事前にウォッチの「設定」で「振り返り用の計測」を有効にする。記録後15分までの集計がウォッチに保存されたら、記録から24時間以内に同じ時刻を選び、スマホの記録詳細のカメラでQRコードを読む。ウォッチ内の一時データは設定をオフにすると削除され、取り込んだデータはスマホの各記録から削除できる。

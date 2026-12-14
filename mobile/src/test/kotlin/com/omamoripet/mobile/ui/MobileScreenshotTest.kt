@@ -42,7 +42,10 @@ import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.CalmEventAction
 import com.omamoripet.shared.model.CalmEventRecord
+import com.omamoripet.shared.model.FEELING_MINUTE_COUNT
 import com.omamoripet.shared.model.Feeling
+import com.omamoripet.shared.model.FeelingContext
+import com.omamoripet.shared.model.FeelingMinute
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.R
@@ -592,17 +595,19 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    /** 気持ちの詳細：前後の深呼吸の行と、Watch の記録を取り込む行。 */
-    @Test
-    @Config(qualifiers = "+ja-h1200dp")
-    fun feelingDetail_ja() {
+    /** 気持ちの詳細を撮る。[withWatchData] で、ウォッチの 45 分の記録があるときの時間軸を出す。 */
+    private fun captureFeelingDetail(withWatchData: Boolean) {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
         val recordedAt = java.time.LocalDate.of(2026, 12, 11).atTime(14, 30)
             .atZone(zone).toInstant().toEpochMilli()
         composeRule.setContent {
             AppSurface {
                 FeelingDetailScreen(
-                    record = FeelingRecord("f1", Feeling.ANXIOUS, recordedAt, recordedZoneId = zone.id),
+                    record = FeelingRecord(
+                        "f1", Feeling.ANXIOUS, recordedAt,
+                        context = if (withWatchData) watchContext(recordedAt) else null,
+                        recordedZoneId = zone.id
+                    ),
                     pendingActivity = PendingFeelingActivity(),
                     breathingSessions = listOf(
                         BreathingSessionRecord("b1", recordedAt + 120_000L, 60, null, null, false, false)
@@ -615,6 +620,39 @@ class MobileScreenshotTest {
         }
         composeRule.onRoot().captureRoboImage()
     }
+
+    /**
+     * ウォッチの 45 分の記録。歩いて戻り（動き）、座っている間（静止）に心拍が上がり、
+     * 終わりの方で一度外す（未装着）。時間軸の帯の 3 種類がそろう。
+     */
+    private fun watchContext(recordedAt: Long) = FeelingContext(
+        recordedAtEpochMs = recordedAt,
+        baselineBpm = 65,
+        baselineSource = BaselineSource.WATCH_LEARNED,
+        minutes = List(FEELING_MINUTE_COUNT) { index ->
+            when (index) {
+                in 0..8 -> FeelingMinute(96 - index * 2, 12, MotionState.RECENT_MOVEMENT)
+                in 37..40 -> FeelingMinute(motion = MotionState.OFF_BODY)
+                in 9..24 -> FeelingMinute(68 + index % 3, 12, MotionState.STILL_CONFIRMED)
+                in 25..33 -> FeelingMinute(72 + (index - 25) * 2, 12, MotionState.STILL_CONFIRMED)
+                else -> FeelingMinute(72 - index % 2, 12, MotionState.STILL_CONFIRMED)
+            }
+        }
+    )
+
+    /** 気持ちの詳細：前後の深呼吸の行と、Watch の記録を取り込む行。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_ja() = captureFeelingDetail(withWatchData = false)
+
+    /** ウォッチの記録がある時間軸。静止・動き・未装着の帯が背景から見分けられることを見る。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_ja_watchData() = captureFeelingDetail(withWatchData = true)
+
+    @Test
+    @Config(qualifiers = "+ja-h1200dp-night")
+    fun feelingDetail_ja_dark_watchData() = captureFeelingDetail(withWatchData = true)
 
     private fun captureHapticsResult(choice: OnboardingHapticChoice) {
         composeRule.setContent {
@@ -857,6 +895,15 @@ class MobileScreenshotTest {
     @Test
     @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
     fun home_ja_narrowLargeText() = captureHome(calmOnWatch(japanese = true))
+
+    /** 狭い画面の大きな文字では、主役カードの静止の行が 2 行になる。アイコンは 1 行目の文と離さない。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h800dp", fontScale = 1.5f)
+    fun home_ja_smallLargerText() {
+        captureHome(calmOnWatch(japanese = true))
+        // 2 行に分けても、静止と目安は 1 つのまとまりとして読み上げる
+        composeRule.onNode(hasVisibleText("静止") and hasVisibleText("目安")).assertExists()
+    }
 
     @Test
     @Config(qualifiers = "+ja-night")
