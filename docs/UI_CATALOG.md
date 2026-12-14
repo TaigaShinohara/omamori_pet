@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）。`master` は `427a828` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）。`master` は `a33bca6` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.14` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.15` に準拠
 
 ---
 
@@ -103,7 +103,7 @@
 - 状態：通常／保存中（連打抑止）／直近 3 分以内に記録した気持ち（顔の後ろに淡い丸、名前の代わりにチェック。名前はペットの下に出る。TalkBack の名前は保ち「記録中」を伝える）／保存失敗（1 行の案内）。保存できたときだけ OS 標準の確認触覚。
 - 見出しは「いまの気持ちを残す」（行為名。疑問文にすると開くたびの問いかけになり圧が出るため避ける）。TalkBack の操作ラベルは「記録する」。
 - 狙い：記録のたびにダイアログを開かせず、「選ぶだけ」で済ませる。顔は `pet_feeling_*` の静止画で、ホームのペット（動くアバター）と役割を分ける。
-- アート方針との対応：置く面の `contentColor` を使い、塗りボタンを増やさない。顔の押せる範囲は 64dp 以上。
+- アート方針との対応：顔の名前は置く面の `contentColor`、見出しは補助の `onSurfaceVariant`（透明度で薄めない）。塗りボタンを増やさない。顔の押せる範囲は 64dp 以上。
 - バリエーション：顔は 4 列。名前の幅が入らない大きな文字の狭い画面では 2 列×2 行（選択肢は `Feeling` enum に従う。2026-12-11 PR-C で先頭に「いい感じ（GOOD）」を追加。良い日も残せるようにし、状態名「おだやか」と区別するため文言は「いい感じ」）。
 - 実装の場所：`mobile/.../ui/screens/FeelingRecordUi.kt` (`FeelingQuickRecordRow`)
 - 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。2026-12-14 記録直後の名前の重複をなくした。
@@ -308,7 +308,7 @@
 - 役割：悩み・環境・振動の好みを「次へボタンなし」で直感的に選ばせる 3 択専用カード。
 - 使う場面：`OnboardingScreen` の質問ページ（#2, #3, #7）。
 - 使わない場面：設定画面の ON/OFF 項目（`SettingsSwitchRow` を使用）。
-- 状態：通常（`surfaceContainerLow`）／選択・押下（`primaryContainer` + 軽い弾み + チェックアイコン）／遷移中ロック。
+- 状態：通常（`surfaceContainerLow`）／選択・押下（`primaryContainer` + 軽い弾み + チェックアイコン）／遷移中ロック（選ばなかった側は濃さ 0.65。薄い間も文字は 4.5:1 以上）。
 - 狙い：タップした瞬間の気持ちいい手応えで「自分のために整えられている」実感を作る。
 - アート方針との対応：`shapes.large` と `primaryContainer` / `surfaceContainerLow` の低刺激ロールを継承。
 - バリエーション：なし。
@@ -383,7 +383,7 @@
 
 - 心拍枠の左はハートと「静止を確認中／おだやか／静止／深呼吸／待機中」、短い縦仕切りの右は数値と `bpm`。見える「心拍数」ラベルは置かず、読み上げには項目名と状況を残す。未装着・未計測は `-- bpm` と待機中にする。
 - 専用の `WatchFaceHeartRateComplicationService` が数値を短いテキスト、状況をタイトルとして渡す。既存の心拍サービスは従来のウォッチフェイス向けに保持し、計測更新時は両方を更新する。新スロット3で旧スロット2の割当と分ける。
-- 時計本体の `BATTERY_PERCENT` に連動する84度の短い弧を外周の内側に置く。0%は空、100%は全長。通常時の電池アイコンと残量は心拍枠より下へ寄せる。アンビエントでは背景を黒にし、外周リング・心拍枠の塗り面・弧を隠して文字とアイコンを減光する。電池アイコンと残量だけは上へ寄せ、OSの下部ステータス表示の領域を空ける。
+- 時計本体の `BATTERY_PERCENT` に連動する84度の短い弧を外周の内側に置く。0%は空、100%は全長。通常時の電池アイコンと残量は心拍枠より下へ寄せる。アンビエントでは背景を黒にし、外周リング・心拍枠の塗り面・弧を隠して文字とアイコンを減光する。電池アイコンと残量だけは上へ寄せ、OSの下部ステータス表示の領域を空ける。通常表示の文字は濃さ 255、常時表示の読ませる文字は黒地で 4.5:1 以上（`alpha` 160 以上）にする。
 - 実装の場所：`watchface/src/main/res/raw/watchface.xml`、`wear/.../complication/OmamoriComplications.kt`、`WatchFaceHeartRateDisplay.kt`。
 - 色の出どころ：Wear の画面とタイルは `wear/.../ui/OmamoriWearTheme.kt` を読む。ウォッチフェイス（Watch Face Format）はテーマを参照できないため、同じ値を `watchface.xml` に手で写している。テーマの色を変えるときは `watchface.xml` も直す。
 - 決定日：2026-11-22。本人が比較案2（下部の弧ゲージ）と電池表示の下寄せを採用した最終モックアップに基づく。

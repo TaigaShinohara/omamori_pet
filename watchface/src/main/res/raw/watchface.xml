@@ -68,7 +68,7 @@
                     <!-- 他社 RANGED_VALUE 差し替え時はテキスト表示へフォールバック -->
                     <Compare expression="is_external_ranged">
                         <PartText
-                            alpha="240"
+                            alpha="255"
                             height="44"
                             width="140"
                             x="0"
@@ -375,7 +375,7 @@
 
             <Complication type="SHORT_TEXT">
                 <PartText
-                    alpha="240"
+                    alpha="255"
                     height="56"
                     width="140"
                     x="0"
@@ -419,7 +419,7 @@
         </DigitalClock>
 
         <PartText
-            alpha="200"
+            alpha="255"
             height="28"
             width="240"
             x="105"
@@ -433,7 +433,7 @@
                     <Template>date_format<Parameter expression="[MONTH]" /><Parameter expression="[DAY]" /><Parameter expression="[DAY_OF_WEEK_S]" /></Template>
                 </Font>
             </Text>
-            <Variant mode="AMBIENT" target="alpha" value="120" />
+            <Variant mode="AMBIENT" target="alpha" value="160" />
         </PartText>
 
         <!-- 左にハートと状況、右に心拍数。旧スロット2の保存済み割当とは分離する。 -->
@@ -479,7 +479,7 @@
                             <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
                         </Font>
                     </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Variant mode="AMBIENT" target="alpha" value="160" />
                 </PartText>
                 <PartText height="58" width="83" x="149" y="10">
                     <Text align="END" ellipsis="TRUE" maxLines="1">
@@ -503,7 +503,7 @@
                             <Template>%s<Parameter expression="heart_waiting" /></Template>
                         </Font>
                     </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                    <Variant mode="AMBIENT" target="alpha" value="160" />
                 </PartText>
                 <PartText height="58" width="83" x="149" y="10">
                     <Text align="END" ellipsis="TRUE" maxLines="1">
@@ -660,7 +660,7 @@
                     </Group>
                 </Default>
             </Condition>
-            <Variant mode="AMBIENT" target="alpha" value="140" />
+            <Variant mode="AMBIENT" target="alpha" value="160" />
         </Group>
     </Scene>
 </WatchFace>

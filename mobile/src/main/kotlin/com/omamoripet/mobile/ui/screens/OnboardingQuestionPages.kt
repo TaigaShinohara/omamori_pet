@@ -72,6 +72,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** 選んでから次へ進むまで、選ばなかった側を薄める濃さ。薄い間も文字が 4.5:1 を保つ値（アート方針 §3）。 */
+private const val UNSELECTED_DIM_ALPHA = 0.65f
+
 /**
  * 質問のページ。載せるのは質問の見出しと選択肢だけ（補足や価値の説明は置かない）。
  * 選ぶと、その場で弾み・触覚・称賛を返し、余韻のあと自動で次へ進む。
@@ -147,7 +150,7 @@ internal fun ChoiceQuestionPage(
                     selected = isSelected,
                     enabled = true,
                     animationsEnabled = animationsEnabled,
-                    modifier = Modifier.alpha(if (isTransitioning && !isSelected) 0.55f else 1f),
+                    modifier = Modifier.alpha(if (isTransitioning && !isSelected) UNSELECTED_DIM_ALPHA else 1f),
                     onClick = {
                         if (isTransitioning) return@OnboardingChoiceCard
                         isTransitioning = true
