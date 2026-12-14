@@ -23,10 +23,10 @@
 
     <string name="motion_still">Still 3m+</string>
     <string name="motion_moving">Rest not confirmed</string>
-    <string name="motion_off">Off wrist</string>
 
     <string name="cta_breathe_phone">1-min Breath</string>
     <string name="cta_breathe_watch">Open on Watch</string>
+    <string name="cta_breathe_open_phone">Open on phone</string>
     <string name="snackbar_watch_not_connected">Could not reach watch. Open on phone?</string>
     <string name="snackbar_watch_open_phone">Open on Phone</string>
 
