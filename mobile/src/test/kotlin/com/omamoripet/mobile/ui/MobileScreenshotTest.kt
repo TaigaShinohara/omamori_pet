@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -49,6 +50,7 @@ import com.omamoripet.mobile.ui.screens.OnboardingMockFocus
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.StepPage
 import com.omamoripet.mobile.ui.screens.ValuePage
+import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
@@ -623,9 +625,13 @@ class MobileScreenshotTest {
     // ---- ホームの状態ごとの文言：同じ語・数値・提案は画面に 1 回だけ ----
 
     private fun assertShownOnce(vararg words: String) {
-        words.forEach {
-            composeRule.onAllNodesWithText(it, substring = true).assertCountEquals(1)
-        }
+        words.forEach { composeRule.onAllNodes(hasVisibleText(it)).assertCountEquals(1) }
+    }
+
+    /** 改行を抑える文字は見えないので、外してから「その語を含むか」を比べる。 */
+    private fun hasVisibleText(word: String) = SemanticsMatcher("見える文に「$word」を含む") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            .any { word in it.text.withoutLineBreakControls() }
     }
 
     @Test
@@ -703,8 +709,8 @@ class MobileScreenshotTest {
                 )
             }
         }
-        composeRule.onAllNodesWithText("目安", substring = true).assertCountEquals(0)
-        composeRule.onAllNodesWithText("静止", substring = true).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("目安")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("静止")).assertCountEquals(0)
         assertShownOnce("手首")
     }
 

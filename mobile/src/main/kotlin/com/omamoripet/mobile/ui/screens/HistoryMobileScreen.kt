@@ -345,7 +345,7 @@ private fun WeekGlanceCard(
                 )
             )
         }
-    }
+    }.withoutLineBreakControls()
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

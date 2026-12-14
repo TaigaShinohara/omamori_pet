@@ -29,6 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 
+/** 改行を抑える文字（U+2060・U+200B）と改行しない空白（U+00A0）を外す。画面に出さない読み上げ文と、テストの照合に使う。 */
+internal fun String.withoutLineBreakControls(): String =
+    replace("\u2060", "").replace("\u200B", "").replace('\u00A0', ' ')
+
 @Composable
 internal fun WellnessNoticeCard(modifier: Modifier = Modifier) {
     OutlinedCard(
