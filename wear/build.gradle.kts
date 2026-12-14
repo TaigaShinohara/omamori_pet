@@ -66,6 +66,9 @@ android {
                 }
                 // golden の日時表示が実行環境の時刻帯で変わらないようにする
                 it.systemProperty("user.timezone", "Asia/Tokyo")
+                // WatchFaceColorTest は隣のモジュールの色を読むので、変わったら実行し直す
+                it.inputs.dir(rootProject.file("watchface/src/main/res"))
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
                 it.maxHeapSize = "1g"
             }
         }

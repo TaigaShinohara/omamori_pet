@@ -26,7 +26,9 @@
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
     <string name="breathing_announce">%1$s. %2$s</string>
     <string name="breathing_done_title">Nice and steady</string>
-    <string name="breathing_done_reduced">HR %1$d → %2$d bpm (-%3$d)</string>
+    <!-- A heart icon is drawn in front on screen ("Heart rate" is its spoken name) -->
+    <string name="breathing_done_reduced">%1$d\u00A0→\u00A0%2$d\u00A0bpm (-%3$d)</string>
+    <string name="heart_rate_label">Heart rate</string>
     <string name="breathing_done_steady">1 calm minute (%1$d bpm)</string>
     <string name="breathing_done_summary">Completed 1-min breath.</string>
     <string name="breathing_stop">Stop</string>
@@ -60,14 +62,13 @@
     <string name="still_confirmed">Still 3m+</string>
     <string name="recent_movement">Rest not confirmed</string>
     <string name="off_body">Off wrist</string>
-    <string name="waiting_for_reading">Waiting for reading</string>
     <string name="demo_badge">DEMO</string>
     <string name="state_title_demo">%1$s (%2$s)</string>
     <string name="non_medical_note">Wellness use only; not medical.</string>
 
     <string name="settings_section_alerts">Alerts</string>
     <string name="settings_alerts_label">Gentle alerts</string>
-    <string name="settings_snoozed_confirm">Paused for 1 hour</string>
+    <string name="settings_snoozed_confirm">Paused for 1\u00A0hour</string>
     <string name="settings_section_demo">Demo Mode</string>
     <string name="section_expanded">Expanded</string>
     <string name="section_collapsed">Collapsed</string>
