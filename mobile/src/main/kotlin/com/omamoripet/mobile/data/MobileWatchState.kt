@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.data
 
+import com.omamoripet.mobile.ai.AdvisorOutput
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.RestingHeartRateBaseline
 import com.omamoripet.shared.domain.forReserve
@@ -104,3 +105,14 @@ internal fun MobileUiState.withoutWatchMeasurements(): MobileUiState =
         lastWatchSyncMs = null,
         watchHeartRateMeasuredAtMs = null
     )
+
+/** 作った言葉を画面の状態に入れる。[keepPreviousIfEmpty] で作れなかったときは、出ている言葉を残す。 */
+internal fun MobileUiState.withAdvice(output: AdvisorOutput, keepPreviousIfEmpty: Boolean): MobileUiState {
+    val keep = keepPreviousIfEmpty && output.text.isEmpty()
+    return copy(
+        aiAdviceText = if (keep) aiAdviceText else output.text,
+        usedGeminiNano = if (keep) usedGeminiNano else output.usedGeminiNano,
+        aiBackendStatus = output.backendStatus,
+        isAiRefreshing = false
+    )
+}

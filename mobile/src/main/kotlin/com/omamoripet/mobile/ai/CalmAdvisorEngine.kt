@@ -30,6 +30,7 @@ data class AdvisorInput(
     val isJapanese: Boolean = Locale.getDefault().language == "ja"
 )
 
+/** [text] が空なら、出すほどの新しい中身がない（ホームは「ひとこと」を出さない）。 */
 data class AdvisorOutput(
     val text: String,
     val usedGeminiNano: Boolean,
@@ -60,7 +61,8 @@ interface CalmAdvisorEngine {
 
 /**
  * 確定論的・安全なローカルフォールバック助言エンジン。
- * 主役カードと同じ提案・数値は繰り返さず、今日の記録からの気づきか、そばにいるひとことを返す。
+ * 主役カードと同じ提案・数値は繰り返さず、今日の記録からの気づき（深呼吸中は呼吸のこつ）を返す。
+ * 伝える新しい中身がないときは、毎回同じ文を返さず空にする。
  */
 class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
     override suspend fun checkBackendStatus(): AiBackendStatus = AiBackendStatus.FALLBACK_ONLY
@@ -80,14 +82,14 @@ class TemplateCalmAdvisorEngine : CalmAdvisorEngine {
 
     private fun buildJapanese(input: AdvisorInput): String = when {
         input.omamoriState == OmamoriState.BREATHING -> "肩の力を抜いて、吐く息を長めに。"
-        input.todayBreathingCount == 0 -> "そばにいます。"
+        input.todayBreathingCount == 0 -> ""
         (input.lastBreathingDeltaBpm ?: 0) < 0 -> "今日のひと息のあと、リズムがゆるみました。"
         else -> "今日は、ひと息つく時間がありました。"
     }
 
     private fun buildEnglish(input: AdvisorInput): String = when {
         input.omamoriState == OmamoriState.BREATHING -> "Drop your shoulders and lengthen each exhale."
-        input.todayBreathingCount == 0 -> "I'm right here with you."
+        input.todayBreathingCount == 0 -> ""
         (input.lastBreathingDeltaBpm ?: 0) < 0 -> "Your rhythm eased after today's pause."
         else -> "You've made room for a pause today."
     }
@@ -336,6 +338,10 @@ class GeminiNanoAdvisorEngine(
         client.close()
     }
 }
+
+/** 更新を押して言葉が変わる見込みがあるか。定型文は同じ入力なら同じ文で、歩いた直後は定型文になる。 */
+internal fun canRegenerateAdvice(status: AiBackendStatus, motion: MotionState): Boolean =
+    status == AiBackendStatus.GEMINI_NANO_AVAILABLE && motion != MotionState.RECENT_MOVEMENT
 
 private val HERO_CARD_WORDS = listOf("bpm", "心拍", "heart", "深呼吸", "deep breath")
 private val CALM_STATE_WORDS = listOf("おだやか", "穏やか", "calm")

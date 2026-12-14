@@ -38,6 +38,7 @@
 
     <string name="ai_card_title">Note</string>
     <string name="ai_refresh">Refresh note</string>
+    <string name="ai_refreshing">Updating</string>
     <string name="ai_read_more">More</string>
     <string name="ai_read_less">Less</string>
     <string name="ai_nano_title">Smarter on-device notes</string>

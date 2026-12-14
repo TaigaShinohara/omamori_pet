@@ -38,6 +38,7 @@
 
     <string name="ai_card_title">ひとこと</string>
     <string name="ai_refresh">言葉を新しくする</string>
+    <string name="ai_refreshing">新しくしています</string>
     <string name="ai_read_more">もっと読む</string>
     <string name="ai_read_less">閉じる</string>
     <string name="ai_nano_title">ひとことの言葉づくり</string>
