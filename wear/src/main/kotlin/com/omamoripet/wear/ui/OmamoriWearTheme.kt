@@ -8,8 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.LineBreak
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,6 +49,42 @@ internal val OmamoriWearColorScheme = ColorScheme(
 )
 
 /**
+ * 日本語の改行（アート方針 §5）。文節の切れ目で折り返す（語の途中で割らない）。
+ * Wear OS 5（API 34）以降で文節の判定が効くが、判定が甘い語もあるので、
+ * 割れては困る塊は文言側で WORD JOINER（U+2060）と NO-BREAK SPACE（U+00A0）でまとめる。
+ */
+private val HeadingLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.Balanced,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase
+)
+
+private val BodyLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.HighQuality,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase
+)
+
+/** 見出し系（display・title・numeral を除く）と本文系（body・label）に改行の決まりを当てる。 */
+private val OmamoriWearTypography = Typography().let { t ->
+    t.copy(
+        displayLarge = t.displayLarge.copy(lineBreak = HeadingLineBreak),
+        displayMedium = t.displayMedium.copy(lineBreak = HeadingLineBreak),
+        displaySmall = t.displaySmall.copy(lineBreak = HeadingLineBreak),
+        titleLarge = t.titleLarge.copy(lineBreak = HeadingLineBreak),
+        titleMedium = t.titleMedium.copy(lineBreak = HeadingLineBreak),
+        titleSmall = t.titleSmall.copy(lineBreak = HeadingLineBreak),
+        labelLarge = t.labelLarge.copy(lineBreak = BodyLineBreak),
+        labelMedium = t.labelMedium.copy(lineBreak = BodyLineBreak),
+        labelSmall = t.labelSmall.copy(lineBreak = BodyLineBreak),
+        bodyLarge = t.bodyLarge.copy(lineBreak = BodyLineBreak),
+        bodyMedium = t.bodyMedium.copy(lineBreak = BodyLineBreak),
+        bodySmall = t.bodySmall.copy(lineBreak = BodyLineBreak),
+        bodyExtraSmall = t.bodyExtraSmall.copy(lineBreak = BodyLineBreak)
+    )
+}
+
+/**
  * システムのアニメーション倍率設定（Reduced Motion）を Wear 画面へ伝達する CompositionLocal。
  */
 val LocalWearAnimationsEnabled = compositionLocalOf { true }
@@ -69,6 +107,7 @@ fun OmamoriWearTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalWearAnimationsEnabled provides animationsEnabled) {
         MaterialTheme(
             colorScheme = OmamoriWearColorScheme,
+            typography = OmamoriWearTypography,
             content = content
         )
     }

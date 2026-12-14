@@ -1,6 +1,6 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新）
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）。`master` は `8d91353` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.12` に準拠
@@ -104,7 +104,7 @@
 - 見出しは「いまの気持ちを残す」（行為名。疑問文にすると開くたびの問いかけになり圧が出るため避ける）。TalkBack の操作ラベルは「記録する」。
 - 狙い：記録のたびにダイアログを開かせず、「選ぶだけ」で済ませる。顔は `pet_feeling_*` の静止画で、ホームのペット（動くアバター）と役割を分ける。
 - アート方針との対応：置く面の `contentColor` を使い、塗りボタンを増やさない。顔の押せる範囲は 64dp 以上。
-- バリエーション：なし（選択肢は `Feeling` enum に従う。2026-12-11 PR-C で先頭に「いい感じ（GOOD）」を追加。良い日も残せるようにし、状態名「おだやか」と区別するため文言は「いい感じ」）。
+- バリエーション：顔は 4 列。名前の幅が入らない大きな文字の狭い画面では 2 列×2 行（選択肢は `Feeling` enum に従う。2026-12-11 PR-C で先頭に「いい感じ（GOOD）」を追加。良い日も残せるようにし、状態名「おだやか」と区別するため文言は「いい感じ」）。
 - 実装の場所：`mobile/.../ui/screens/FeelingRecordUi.kt` (`FeelingQuickRecordRow`)
 - 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。2026-12-14 記録直後の名前の重複をなくした。
 
@@ -125,8 +125,8 @@
 - 使わない場面：タップ操作が必要な設定やボタン。心拍が届くのを待つ間（見出しの「待機中」が伝えるので枠ごと出さない）。
 - 状態：実測あり（数値は `onSurface`、ハートは `onSurfaceVariant`）／未装着（「未装着」の 1 行）。状態の色は数値に使わず、ペットの体と見出しが伝える（スマホの主役カードと同じ）。
 - 狙い：誤って押して呼吸画面に飛ばさず、実測根拠だけを静かに伝える。
-- アート方針との対応：Wear M3 `SurfaceTransformation` + `transformedHeight` 準拠、`ic_favorite_rounded` と `tnum` 統一。
-- バリエーション：なし（1パターン固定）。
+- アート方針との対応：Wear M3 `SurfaceTransformation` + `transformedHeight` 準拠、`ic_favorite_rounded` と `tnum` 統一。§5 の改行の決まり。
+- バリエーション：心拍の行が 1 行に入らないとき（小さい画面の大きな文字）は、飾りのハートを外して数値を優先する（`HeartRateLine`）。
 - 実装の場所：`wear/.../ui/WatchScreens.kt` (`HomeWatchScreen` 内 `biometric_panel`)
 - 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。2026-12-14 の監査対応で、心拍待ちの「計測を待っています」を外し、数値の色をミント（`primary`）から `onSurface` にした。
 
@@ -225,7 +225,7 @@
 - 状態：未許可／一部だけ許可／許可済み（安静時の目安があれば添える）／拒否が続くと「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
 - 狙い：並んだ「許可」ボタンのどれを押すかで迷わせない。どのデータを読ませるかは、OS の許可画面で一つずつ選べる。
 - アート方針との対応：標準の `ListItem`（アイコン `ic_health_and_safety_rounded`。生理周期の行は `ic_water_drop_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
-- バリエーション：なし。
+- バリエーション：操作ボタンは行の右。大きな文字の狭い画面では本文の下（`ActionListItem`。生理周期の行と、ひとことの言葉づくりの行も同じ）。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../health/HealthConnectManager.kt` (`healthDataPermissions`)
 - 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と生理周期の行に整理して登録。
 
@@ -255,7 +255,7 @@
 - 状態：ON / OFF（行全体 `Modifier.toggleable` または Wear `SwitchButton`）。
 - 狙い：小さなトグルを狙わせず、どの領域をタップ・音声操作しても確実に切り替えられる。
 - アート方針との対応：標準 M3 `ListItem` + `Switch` / Wear `SwitchButton`。
-- バリエーション：補足説明（`supportingContent` / `secondaryLabel`）の有無。
+- バリエーション：補足説明（`supportingContent` / `secondaryLabel`）の有無。時刻などの数値は、見出しのかっこに入れず補足に出す（§5 の改行の決まり）。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt`（`ListItem`＋`Switch`＋`toggleable`）、`wear/.../ui/WatchScreens.kt` (`SwitchButton`)
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 

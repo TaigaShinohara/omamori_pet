@@ -112,3 +112,8 @@ Health Connect が使えない端末。
   ルール任せの LastImage / AllImage は、この構成では "captureRoot is required" で失敗する。
 - Wear の単体テストは、一度 Gradle のテスト実行でマニフェストと設定を生成する必要がある
   （`./build.sh :wear:testDebugUnitTest`）。その後は `run-tests.sh` だけで動く。
+- 日本語の文節改行（`LineBreak` の `WordBreak.Phrase`）は、Robolectric 4.14.1 では SDK 35 の描画だけが
+  実機に近い。SDK 34 は文節の区切りがほとんど効かず、SDK 30 は無視して字単位になる。
+  golden は SDK 35 で撮る。Android 12 以前の見え方は、`@Config(sdk = [30])` を付けた一時テストで
+  撮って見比べる（golden には足さない）。端末ごとの文節改行と、`\u2060` を含む文言の
+  TalkBack の読み上げは実機で確かめる。

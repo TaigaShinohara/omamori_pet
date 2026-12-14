@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -265,7 +264,7 @@ internal fun StandardInfoPage(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics {
                     heading()
@@ -274,7 +273,7 @@ internal fun StandardInfoPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { traversalIndex = 1f }
@@ -380,7 +379,7 @@ internal fun SequentialResultPage(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics {
                     heading()
@@ -389,7 +388,7 @@ internal fun SequentialResultPage(
             )
             Text(
                 text = body,
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier

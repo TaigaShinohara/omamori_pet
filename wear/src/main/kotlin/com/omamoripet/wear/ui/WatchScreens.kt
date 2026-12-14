@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -443,11 +445,12 @@ private fun BiometricSummaryPanel(
     modifier: Modifier = Modifier
 ) {
     val hasLiveReading = bpm != null && motionState != MotionState.OFF_BODY
+    // 数値・単位・括弧は行をまたがせない（U+00A0）
     val bpmLine = if (hasLiveReading && delta != null) {
         val sign = if (delta >= 0) "+" else ""
-        "$bpm bpm ($sign$delta)"
+        "$bpm\u00A0bpm\u00A0($sign$delta)"
     } else if (hasLiveReading) {
-        "$bpm bpm"
+        "$bpm\u00A0bpm"
     } else {
         null
     }
@@ -479,25 +482,10 @@ private fun BiometricSummaryPanel(
                 .graphicsLayer { with(transformation) { applyContentTransformation() } }
         ) {
             if (bpmLine != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_favorite_rounded),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    // 数値は状態の色にしない（スマホと同じ）。状態はペットと見出しが伝える
-                    Text(
-                        text = bpmLine,
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                HeartRateLine(bpmLine)
                 Text(
-                    text = "$motionText · ${stringResource(R.string.baseline_label, baselineBpm)}",
+                    // 狭いときは「·」の後ろだけで折り返す
+                    text = "$motionText\u00A0· ${stringResource(R.string.baseline_label, baselineBpm)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -514,6 +502,39 @@ private fun BiometricSummaryPanel(
         }
     }
 }
+
+/**
+ * 心拍の行。小さい画面で文字を大きくすると「80 bpm (+15)」がハートの横に収まらないので、
+ * そのときは飾りのハートを外して 1 行を保つ（ハートの読み上げ名は持たない）。
+ */
+@Composable
+private fun HeartRateLine(text: String) {
+    // 数値は状態の色にしない（スマホと同じ）。状態はペットと見出しが伝える
+    val style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val iconSpace = with(LocalDensity.current) { (HEART_ICON_SIZE + HEART_ICON_GAP).roundToPx() }
+        val textWidth = textMeasurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+        val showIcon = textWidth + iconSpace <= constraints.maxWidth
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HEART_ICON_GAP)
+        ) {
+            if (showIcon) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_favorite_rounded),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(HEART_ICON_SIZE)
+                )
+            }
+            Text(text = text, style = style, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+private val HEART_ICON_SIZE = 18.dp
+private val HEART_ICON_GAP = 6.dp
 
 @Composable
 private fun WatchBreathingCtaButton(

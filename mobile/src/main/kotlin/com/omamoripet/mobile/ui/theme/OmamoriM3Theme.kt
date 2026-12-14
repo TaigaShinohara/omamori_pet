@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +108,43 @@ private val OmamoriLightColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF410E0B)
 )
 
+/**
+ * 日本語の改行（アート方針 §5）。文節の切れ目で折り返す（語の途中で割らない）。
+ * 文節の判定が効くのは Android 13（API 33）以降で、それより前は文字単位に折り返す。
+ * 効かない端末のために、割れては困る塊は文言側で WORD JOINER（U+2060）と
+ * NO-BREAK SPACE（U+00A0）でまとめる。
+ */
+private val HeadingLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.Balanced,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase
+)
+
+private val BodyLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.HighQuality,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase
+)
+
+/** 見出し系（display・headline・title）と本文系（body・label）に改行の決まりを当てる。 */
+private fun Typography.withJapaneseLineBreaks() = copy(
+    displayLarge = displayLarge.copy(lineBreak = HeadingLineBreak),
+    displayMedium = displayMedium.copy(lineBreak = HeadingLineBreak),
+    displaySmall = displaySmall.copy(lineBreak = HeadingLineBreak),
+    headlineLarge = headlineLarge.copy(lineBreak = HeadingLineBreak),
+    headlineMedium = headlineMedium.copy(lineBreak = HeadingLineBreak),
+    headlineSmall = headlineSmall.copy(lineBreak = HeadingLineBreak),
+    titleLarge = titleLarge.copy(lineBreak = HeadingLineBreak),
+    titleMedium = titleMedium.copy(lineBreak = HeadingLineBreak),
+    titleSmall = titleSmall.copy(lineBreak = HeadingLineBreak),
+    bodyLarge = bodyLarge.copy(lineBreak = BodyLineBreak),
+    bodyMedium = bodyMedium.copy(lineBreak = BodyLineBreak),
+    bodySmall = bodySmall.copy(lineBreak = BodyLineBreak),
+    labelLarge = labelLarge.copy(lineBreak = BodyLineBreak),
+    labelMedium = labelMedium.copy(lineBreak = BodyLineBreak),
+    labelSmall = labelSmall.copy(lineBreak = BodyLineBreak)
+)
+
 private val OmamoriTypography = Typography(
     displaySmall = TextStyle(
         fontSize = 36.sp,
@@ -167,7 +205,7 @@ private val OmamoriTypography = Typography(
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium
     )
-)
+).withJapaneseLineBreaks()
 
 private val OmamoriShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
