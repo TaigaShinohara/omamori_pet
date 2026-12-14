@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -477,8 +478,12 @@ private fun HeroStatusCard(
                             containerColor = cs.primary,
                             contentColor = cs.onPrimary
                         ),
-                        // 塗りのボタンは 1 つだけなので幅は文字なりにし、ペットより重くしない
-                        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+                        // 塗りのボタンは 1 つだけなので幅は文字なりにし、ペットより重くしない。
+                        // とても大きな文字では左右の余白を詰めて、2 行の大きな面になるのを避ける
+                        contentPadding = PaddingValues(
+                            horizontal = if (LocalDensity.current.fontScale > 1.5f) 16.dp else 32.dp,
+                            vertical = 8.dp
+                        ),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
