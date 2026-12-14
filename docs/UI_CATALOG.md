@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）。`master` は `d09474c` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）。`master` は `8d91353` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.11` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.12` に準拠
 
 ---
 
@@ -13,6 +13,7 @@
 | --- | --- | --- | --- |
 | OmamoriPetAvatar | 4状態の感情・呼吸リズムを伝えるお守りシンボル | `mobile/.../OmamoriPetMobileCanvas.kt` (`OmamoriPetMobileAvatar`) / `wear/.../OmamoriPetWearCanvas.kt` (`OmamoriPetWearAvatar`) | 使用中（双子正本） |
 | HeroStatusCard | 今画面の主役（状態・心拍・1分深呼吸への導入） | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
+| FeelingRecordCard | 主役カードの下で、気持ちの記録を体の状態と分けて置く面 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
 | WatchPetHeader | Wear ホームの主役（ペット・気持ちの名前・状態の見出し） | `wear/.../WatchScreens.kt` (`WatchPetHeader`) | 使用中 |
 | BiometricSummaryPanel | Wear ホームの非インタラクティブ心拍・静止状態表示 | `wear/.../WatchScreens.kt` (`BiometricSummaryPanel`) | 使用中 |
 | AiReflectionCard | 端末内AIまたはルールによる短い寄り添いの言葉 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
@@ -30,7 +31,7 @@
 | OnboardingHomeMock | ステップ 1〜3 で使うホームの簡略見本（見る場所だけ明るくする） | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
 | OnboardingWeekGlanceMock | 価値ページで使う「この7日」の簡略見本 | `mobile/.../ui/screens/OnboardingMocks.kt` | 使用中（新規） |
 | WatchSetupGuideCard | Watch 連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
-| FeelingQuickRecordRow | 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
+| FeelingQuickRecordRow | 「いま」の `FeelingRecordCard` に常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の葉、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
 | DayReserveCard | 今日の余裕が少ない日・体の変化かもしれない日だけ出す控えめな 1 枚 | `mobile/.../ui/screens/DayReserveCard.kt` | 使用中 |
 | SignalReviewItem | 体のサインが本人の気持ちの記録と合っているかの答え合わせ行 | `mobile/.../ui/screens/SettingsMobileScreen.kt` | 使用中 |
@@ -60,7 +61,7 @@
   - 外周オーラと心拍高めの輪は体が動いても中心に留まり、体と目だけが移動・傾き・伸縮する。Wear は電池のため保持時間を `WEAR_DWELL_SCALE` 倍に伸ばす。
 - 狙い：数値を読む前に「今の自分は大丈夫か／息を整えるときか」を柔らかい表情と色で一瞬で感じてもらう。
 - アート方針との対応：「世界の言葉」「形の言語（ミニマル球体＋丸四角目）」「動きの性格」に準拠。
-- バリエーション：サイズ（Mobile Hero `128dp`（2026-12-11 PR-B で 92dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`（同 `48dp`））。
+- バリエーション：サイズ（Mobile Hero `152dp`（2026-12-14 に中央配置へ変えて 128dp から拡大） / 呼吸 `160dp` / 設定の表情プレビュー `48dp`（2 列） / オンボーディング `58〜136dp`、Wear ホーム `48dp` / 呼吸 `70dp`（高さ 225dp 未満の画面は `52dp`） / 完了 `54dp`（同 `48dp`））。
 - 実装の場所：`mobile/.../ui/components/OmamoriPetMobileCanvas.kt`、`wear/.../ui/OmamoriPetWearCanvas.kt`
 - 体験デモでは、共通のベクター素材（`shared/src/main/android-res/drawable`）で、おだやか・淡い黄色・淡い赤・淡い紫の4つの表情を順に表示する。
 - スマホとWear OSのホームは、静止中の心拍上昇判定を満たしたときに心拍差に応じて同じ色付き表情を描く。Watchで選んだ色をスマホへ同期し、タイルと文字盤でも反映する。
@@ -68,29 +69,44 @@
 - 登録日と経緯：2026-11-17 既存資産の棚卸しにより登録。当初は `:shared` が純 JVM のため双子正本として同期管理していたが、2026-12-11 に目の姿勢・待ち時間・固有色を `shared/.../model/PetMotion.kt`（`PetEyeScripts` / `PetBreathingEye` / `PetPalette`）へ統合し、Mobile と Wear は描画だけを持つ構成にした。Wear は `WEAR_DWELL_SCALE` でまばたき以外の保持時間を伸ばす。2026-12-11（PR-D）に体の動き `PetBodyScripts` と一度きりの反応 `PetReaction` を追加。
 
 ### HeroStatusCard
-- 役割：Mobile「いま」画面の唯一の主役として、現在状態・心拍・呼吸開始 CTA を 1 箇所にまとめる。
+- 役割：Mobile「いま」画面の唯一の主役として、ペットと今の状態、数値、次の一手（深呼吸）だけを中央 1 列に置く。
 - 使う場面：`HomeMobileScreen` の最上位（Expanded 画面では左ペイン）。
-- 使わない場面：履歴画面・設定画面など他画面への使い回し。
+- 使わない場面：履歴画面・設定画面など他画面への使い回し。気持ちの記録は載せない（`FeelingRecordCard`）。
+- 並び：（同期・デモの行。同期かデモがあるときだけ）→ ペット（記録直後は感情名を下に添える）→ 状態の見出し → 心拍の数値 → 静止と目安の行 → 説明の 1 文 → 主ボタン → ウォッチで開く。
 - 状態：コンテナ色は 2 通り（データがない・待機中の表情は `surfaceContainerHigh`、それ以外は `primaryContainer`）で、切り替わりは穏やかに遷移する。Watch 未同期・同期済み・デモ表示。
+- 静止と目安の行：心拍の数値があるときだけ出す（未装着・未着信では出さない）。時計なしで Health Connect の安静時心拍があるときは「Health Connect 基準」の 1 行。
+- 次の一手：ふだんは塗りの主ボタン「1分間の深呼吸」を 1 つ（幅は文字なり。ペットより重くしない）。ウォッチで開くは、Watch とつながっていて、デモでなく、装着中か未同期のときに主ボタンのすぐ下に出す。手首で呼吸中は塗りボタンとウォッチで開くを出さず、「スマホで開く」の `TextButton` だけにする。
 - 表示名：心拍の色に合わせて「心拍が少し高め／心拍が高め／心拍がかなり高め／心拍がとても高め」を使い、スマホ・時計・タイル・文字盤・表情プレビューで共通リソースを参照する。
-- 狙い：開いて 3 秒で今の状態と「1分間の深呼吸ガイド」への導線が迷わず目に入るようにする。
+- 狙い：開いて 3 秒で、ペットと今の状態が目に入り、「今はこれだけで大丈夫」と感じられるようにする（仮説）。
 - アート方針との対応：ElevatedCard を主役 1 枚に限定し、状態ごとに穏やかな色遷移を適用。主ボタン（`Button`）＋副導線（`TextButton`）の強弱を徹底。
 - 文言の役割分担：同じ語・数値・提案は 1 回だけ出す。見出し＝状態（時計なしは「いつでもどうぞ」、Watch の心拍待ちは「待機中」）、数値＝心拍と差だけ、説明＝状況か気持ち（数値や提案は書かない。おだやか・深呼吸中は出さない）、主ボタン＝行動。「1分」「深呼吸」の導入は主ボタンに任せ、初回ヒントは置かない。
 - バリエーション：CTA は `primary`。
 - 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`HeroStatusCard`)
-- 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。2026-12-11（PR-B）：ペットを 92dp → 128dp に拡大し、「いまの気持ちを記録」のテキストボタン＋ダイアログを `FeelingQuickRecordRow`（主ボタン直下の顔 3 つ）に置き換えた。主役＝ペット、次の 1 手＝深呼吸、日常の行為＝1 タップ記録、の 3 段を 1 枚に収める。
+- 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。2026-12-11（PR-B）：ペットを 92dp → 128dp に拡大し、気持ちの記録を `FeelingQuickRecordRow` に置き換えた。2026-12-14（監査の指摘）：1 枚に 7 段が重なっていたため、気持ちの記録を `FeelingRecordCard` に分け、ペットを中央で 152dp にし、主ボタンを文字幅にした。
+
+### FeelingRecordCard
+- 役割：気持ちの記録を、体の状態（実測の色の面）と分けた中立の面に置く。
+- 使う場面：`HomeMobileScreen` の `HeroStatusCard` のすぐ下（Expanded 画面では左ペイン）。常設。
+- 使わない場面：他の画面、ほかの補助情報の置き場所（中身は `FeelingQuickRecordRow` だけ）。
+- 状態：`FeelingQuickRecordRow` に従う。
+- 狙い：自己申告の気持ち（青の世界）と実測の体の状態を混ぜず、主役カードの段を減らす。1 タップで残せる近さは保つ。
+- 統一を崩さない理由：既存の Filled `Card`（`surfaceContainerLow` + `shapes.large`）と顔の列を組むだけで、新しい色や形を足さない。
+- アート方針との対応：§3 気持ちの記録時の表情（中立の面に青い顔）。
+- バリエーション：なし。
+- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`FeelingRecordCard`)
+- 登録日と経緯：2026-12-14 監査の指摘で新設。主役カード内の区切り線で分ける案は、体の色の面に気持ちが残るため採らなかった。
 
 ### FeelingQuickRecordRow
 - 役割：いまの気持ち（いい感じ・不安・落ち込み・イライラ）をダイアログなしで 1 タップで記録する。
-- 使う場面：`HeroStatusCard` の主ボタン直下（常設）。
+- 使う場面：`FeelingRecordCard` の中（常設）。
 - 使わない場面：きろく・設定・呼吸画面。
-- 状態：通常／保存中（連打抑止）／直近 3 分以内に記録した気持ち（顔の後ろに淡い丸、TalkBack には「記録中」）／保存失敗（1 行の案内）。保存できたときだけ OS 標準の確認触覚。
+- 状態：通常／保存中（連打抑止）／直近 3 分以内に記録した気持ち（顔の後ろに淡い丸、名前の代わりにチェック。名前はペットの下に出る。TalkBack の名前は保ち「記録中」を伝える）／保存失敗（1 行の案内）。保存できたときだけ OS 標準の確認触覚。
 - 見出しは「いまの気持ちを残す」（行為名。疑問文にすると開くたびの問いかけになり圧が出るため避ける）。TalkBack の操作ラベルは「記録する」。
 - 狙い：記録のたびにダイアログを開かせず、「選ぶだけ」で済ませる。顔は `pet_feeling_*` の静止画で、ホームのペット（動くアバター）と役割を分ける。
-- アート方針との対応：主役カードの `contentColor` を継承し、塗りボタンを増やさない。
+- アート方針との対応：置く面の `contentColor` を使い、塗りボタンを増やさない。顔の押せる範囲は 64dp 以上。
 - バリエーション：なし（選択肢は `Feeling` enum に従う。2026-12-11 PR-C で先頭に「いい感じ（GOOD）」を追加。良い日も残せるようにし、状態名「おだやか」と区別するため文言は「いい感じ」）。
 - 実装の場所：`mobile/.../ui/screens/FeelingRecordUi.kt` (`FeelingQuickRecordRow`)
-- 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。
+- 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。2026-12-14 記録直後の名前の重複をなくした。
 
 ### WatchPetHeader
 - 役割：Wear ホームの主役。ペット、状態の見出し（「おだやか」「心拍が高め」「待機中」など）を縦に並べ、スマホで気持ちを記録した直後の 3 分だけ、ペットの下に気持ちの名前を添える。
@@ -127,7 +143,7 @@
 
 ### HealthConnectRecoveryCard
 - 役割：Health Connect 権限が未許可・要対応のときだけ、静かな復旧導線を出す。
-- 使う場面：`HomeMobileScreen`（未許可時のみ条件表示）。
+- 使う場面：`HomeMobileScreen`（未許可時のみ条件表示）。状況の案内は一度に 1 枚で、`DayReserveCard`・`WatchSetupGuideCard` が出るときは譲る。
 - 使わない場面：連携済み・非対応端末時（設定タブ側へ任せる）。
 - 状態：未許可（表示）／許可済み（非表示）。
 - 狙い：必要なときだけ迷わず許可へ進めるようにし、日常の画面を塞がない。
@@ -182,7 +198,7 @@
 
 ### DayReserveCard
 - 役割：今日の余裕が少ないかもしれない日や、体調の変化かもしれない日だけ、ホームに控えめに知らせる。不調とは言わない。
-- 使う場面：`HomeMobileScreen` で `dayReserve.isNoteworthy` のときだけ（`HeroStatusCard` の下。Expanded 画面では右ペインの先頭）。
+- 使う場面：`HomeMobileScreen` で `dayReserve.isNoteworthy` のときだけ（`FeelingRecordCard` の下。Expanded 画面では右ペインの先頭）。状況の案内は一度に 1 枚で、この札が最優先。
 - 使わない場面：ふだんの日、呼吸画面、Wear。
 - 状態：見出しは「余裕が少ないかもしれない日」か「体に変化があるかもしれない日」。時計の通知が届くときだけ、通知の早まりを 1 行添える。閉じ（既定）／開く（当てはまった理由と、診断ではない旨の 1 文）。TalkBack には開閉の状態を伝える。
 - 狙い：体のサインを日常の邪魔にせず、知りたい人だけが理由を開ける。
@@ -302,13 +318,13 @@
 ### OnboardingHomeMock
 - 役割：使い方の 3 ステップで、ホームのどこを見て何をするかを、実際の画面と同じ並びの見本で示す。
 - 使う場面：`OnboardingScreen` のステップページ（#9〜#11）のみ。
-- 使わない場面：本体の画面（実物の `HeroStatusCard` を使う）。
+- 使わない場面：本体の画面（実物の `HeroStatusCard`・`FeelingRecordCard` を使う）。
 - 状態：`PET`（ペットの周りに輪）／`BREATH`（ボタンが一度押され、ペットが落ち着いた姿に変わる）／`FEELINGS`（「いい感じ」の顔に淡い丸が付き小さく弾む）。主役でない部分は濃さ 0.32。動きは各ページ 1 回だけで、Reduced Motion 時は最初から結果を見せる。
 - 狙い：3 ページで構図を変えず、見る場所だけを移して「ホームのこの 3 か所を使う」と一目でわかるようにする。
-- アート方針との対応：`HeroStatusCard` と同じ `primaryContainer` ＋ `shapes.extraLarge`。ペットと顔は静止画（`pet_strain_yellow`・`pet_calm`・`pet_feeling_*`）を使い、体の動きは付けない。文字は棒で置き換え、読み上げからは外す（見出しと本文が伝える）。
+- アート方針との対応：実画面と同じく、`primaryContainer` ＋ `shapes.extraLarge` の主役（ペットを中央に、下に文字の棒とボタン）と、`surfaceContainerLow` の顔のカードの 2 枚。ペットと顔は静止画（`pet_strain_yellow`・`pet_calm`・`pet_feeling_*`）を使い、体の動きは付けない。文字は棒で置き換え、読み上げからは外す（見出しと本文が伝える）。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/OnboardingMocks.kt` (`OnboardingHomeMock`)
-- 登録日と経緯：2026-12-13 オンボーディング見直しで登録。既存の部品（`HeroStatusCard`・`FeelingQuickRecordRow`）は実データと操作を前提にしているため流用せず、見た目の並びと色だけを揃えた。
+- 登録日と経緯：2026-12-13 オンボーディング見直しで登録。既存の部品（`HeroStatusCard`・`FeelingQuickRecordRow`）は実データと操作を前提にしているため流用せず、見た目の並びと色だけを揃えた。2026-12-14 ホームの主役カードの組み直しに合わせ、2 枚の並びにした。
 
 ### OnboardingWeekGlanceMock
 - 役割：「いつもの落ち着きを知りたい」を選んだ人に、気持ちと深呼吸が 7 日分並ぶ様子を見せる。
@@ -323,7 +339,7 @@
 
 ### WatchSetupGuideCard
 - 役割：Pixel Watch 連携を希望した初心者が未接続時に迷わないよう、3 手順を折りたたみで控えめに示す。
-- 使う場面：`HomeMobileScreen`（`HAS_WATCH` 選択かつ未同期・非デモ・未非表示時のみ）。
+- 使う場面：`HomeMobileScreen`（`HAS_WATCH` 選択かつ未同期・非デモ・未非表示時のみ）。`DayReserveCard` が出る日は譲る（Health Connect の案内より先）。
 - 使わない場面：スマホ単体モード選択時、Watch 連携済み時、他タブ。
 - 状態：初期折りたたみ（1行見出し）／タップで3手順展開／「非表示」操作で折りたたみ保存。
 - 狙い：Watch 未接続時の初回ホームを長文で圧迫せず、必要な人だけ 1 タップで確認できるようにする。

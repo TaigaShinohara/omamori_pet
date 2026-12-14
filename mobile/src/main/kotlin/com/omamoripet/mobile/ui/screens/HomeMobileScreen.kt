@@ -96,7 +96,6 @@ fun HomeMobileScreen(
     onExitDemo: () -> Unit,
     onRecordFeeling: suspend (Feeling) -> Unit
 ) {
-    val animationsEnabled = LocalAnimationsEnabled.current
     val feeling = activeFeelingFace(uiState.feelingRecords.firstOrNull())
 
     val hasWatchData = uiState.lastWatchSyncMs != null
@@ -110,9 +109,53 @@ fun HomeMobileScreen(
             !hasWatchData &&
             !uiState.isSimulated &&
             !uiState.watchGuideDismissedOnHome
+    // 状況で出る案内は一度に 1 枚だけ。今日の体の状況 → Watch の接続 → Health Connect の順に譲る
+    val notice = when {
+        uiState.dayReserve.isNoteworthy -> HomeNotice.DAY_RESERVE
+        showWatchGuide -> HomeNotice.WATCH_GUIDE
+        needsHealthConnectAction -> HomeNotice.HEALTH_CONNECT
+        else -> null
+    }
+
+    // 主役（体の状態と次の一手）と、そのすぐ下の気持ちの記録（体とは別の軸）
+    val primary: @Composable () -> Unit = {
+        HeroStatusCard(
+            uiState = uiState,
+            feeling = feeling,
+            onOpenBreathing = onOpenBreathing,
+            onTriggerWatchBreathing = onTriggerWatchBreathing,
+            onExitDemo = onExitDemo
+        )
+        FeelingRecordCard(activeFeeling = feeling, onRecord = onRecordFeeling)
+    }
+    val support: @Composable () -> Unit = {
+        when (notice) {
+            HomeNotice.DAY_RESERVE -> DayReserveCard(
+                reserve = uiState.dayReserve,
+                watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
+            )
+            HomeNotice.WATCH_GUIDE -> WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
+            else -> Unit
+        }
+        AiReflectionCard(
+            uiState = uiState,
+            onRefreshAi = onRefreshAi
+        )
+        // 連携済みの日常利用時やスマホ単体希望時は設定側へ任せ、必要時だけ穏やかに案内を出す
+        if (notice == HomeNotice.HEALTH_CONNECT) {
+            HealthConnectRecoveryCard(
+                availability = uiState.healthConnectAvailability,
+                permissionAttempted = uiState.hcPermissionAttempted,
+                onRequestHealthConnect = onRequestHealthConnect,
+                onOpenSettings = onOpenHealthConnectSettings,
+                onUpdateHealthConnect = onUpdateHealthConnect,
+                onDismiss = onDismissHealthConnect
+            )
+        }
+    }
 
     if (isExpanded) {
-        // Expanded 画面 (>= 840dp): 主役の Hero と補助の Reflection を Supporting Pane として並置
+        // Expanded 画面 (>= 840dp): 主役と気持ちの記録を左に、補助を Supporting Pane として右に並置
         Box(
             contentAlignment = Alignment.TopCenter,
             modifier = modifier.fillMaxSize()
@@ -125,37 +168,17 @@ fun HomeMobileScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
-                Column(modifier = Modifier.weight(1.1f)) {
-                    HeroStatusCard(
-                        uiState = uiState,
-                        feeling = feeling,
-                        onRecordFeeling = onRecordFeeling,
-                        onOpenBreathing = onOpenBreathing,
-                        onTriggerWatchBreathing = onTriggerWatchBreathing,
-                        onExitDemo = onExitDemo
-                    )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.weight(1.1f)
+                ) {
+                    primary()
                 }
-                Box(modifier = Modifier.weight(0.9f)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        HomeDayReserve(uiState)
-                        if (showWatchGuide) {
-                            WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
-                        }
-                        AiReflectionCard(
-                            uiState = uiState,
-                            onRefreshAi = onRefreshAi
-                        )
-                        if (needsHealthConnectAction) {
-                            HealthConnectRecoveryCard(
-                                availability = uiState.healthConnectAvailability,
-                                permissionAttempted = uiState.hcPermissionAttempted,
-                                onRequestHealthConnect = onRequestHealthConnect,
-                                onOpenSettings = onOpenHealthConnectSettings,
-                                onUpdateHealthConnect = onUpdateHealthConnect,
-                                onDismiss = onDismissHealthConnect
-                            )
-                        }
-                    }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.weight(0.9f)
+                ) {
+                    support()
                 }
             }
         }
@@ -172,41 +195,8 @@ fun HomeMobileScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                HeroStatusCard(
-                    uiState = uiState,
-                    feeling = feeling,
-                    onRecordFeeling = onRecordFeeling,
-                    onOpenBreathing = onOpenBreathing,
-                    onTriggerWatchBreathing = onTriggerWatchBreathing,
-                    onExitDemo = onExitDemo
-                )
-
-                HomeDayReserve(uiState)
-
-                Box {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (showWatchGuide) {
-                            WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
-                        }
-
-                        AiReflectionCard(
-                            uiState = uiState,
-                            onRefreshAi = onRefreshAi
-                        )
-
-                        // 連携済みの日常利用時やスマホ単体希望時は設定側へ任せ、必要時だけ穏やかに案内を出す
-                        if (needsHealthConnectAction) {
-                            HealthConnectRecoveryCard(
-                                availability = uiState.healthConnectAvailability,
-                                permissionAttempted = uiState.hcPermissionAttempted,
-                                onRequestHealthConnect = onRequestHealthConnect,
-                                onOpenSettings = onOpenHealthConnectSettings,
-                                onUpdateHealthConnect = onUpdateHealthConnect,
-                                onDismiss = onDismissHealthConnect
-                            )
-                        }
-                    }
-                }
+                primary()
+                support()
 
                 Spacer(Modifier.height(8.dp))
             }
@@ -214,20 +204,17 @@ fun HomeMobileScreen(
     }
 }
 
-@Composable
-private fun HomeDayReserve(uiState: MobileUiState) {
-    if (!uiState.dayReserve.isNoteworthy) return
-    DayReserveCard(
-        reserve = uiState.dayReserve,
-        watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
-    )
-}
+/** ホームに状況で出る案内。同時には 1 枚だけ。 */
+private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
 
+/**
+ * 主役カード：ペットと今の状態、数値、次の一手（深呼吸）だけを中央に 1 列で並べる。
+ * 気持ちの記録は別の軸なので、下の [FeelingRecordCard] に分ける。
+ */
 @Composable
 private fun HeroStatusCard(
     uiState: MobileUiState,
     feeling: Feeling?,
-    onRecordFeeling: suspend (Feeling) -> Unit,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
     onExitDemo: () -> Unit
@@ -256,7 +243,8 @@ private fun HeroStatusCard(
     val containerColor by animateColorAsState(targetContainerColor, animationSpec = colorSpec, label = "heroBg")
     val contentColor by animateColorAsState(targetContentColor, animationSpec = colorSpec, label = "heroFg")
 
-    val delta = uiState.currentHeartRateBpm?.minus(uiState.restingBaselineBpm)
+    val heartRate = uiState.currentHeartRateBpm.takeUnless { isPhoneOnlyIdle }
+    val delta = heartRate?.minus(uiState.restingBaselineBpm)
     // Watch とつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
     val stateTitle = if (isPhoneOnlyIdle && !uiState.isWatchConnected) {
         stringResource(R.string.state_phone_ready_title)
@@ -272,16 +260,9 @@ private fun HeroStatusCard(
             stringResource(R.string.state_off_wrist_desc)
         else -> ""
     }
-    val motionIconRes = when (uiState.motionState) {
-        MotionState.STILL_CONFIRMED -> R.drawable.ic_self_improvement_rounded
-        MotionState.RECENT_MOVEMENT -> R.drawable.ic_directions_walk_rounded
-        MotionState.OFF_BODY -> R.drawable.ic_watch_off_rounded
-    }
-    val motionText = when (uiState.motionState) {
-        MotionState.STILL_CONFIRMED -> stringResource(R.string.motion_still)
-        MotionState.RECENT_MOVEMENT -> stringResource(R.string.motion_moving)
-        MotionState.OFF_BODY -> stringResource(R.string.motion_off)
-    }
+    // 静止の行は心拍の数値の根拠なので、数値がないとき（手首から外れている・届いていない）は出さない
+    val showMotionLine = heartRate != null && uiState.motionState != MotionState.OFF_BODY
+    val isRecentMovement = uiState.motionState == MotionState.RECENT_MOVEMENT
     val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
     val formattedWatchSyncTime = remember(uiState.lastWatchSyncMs, timeFormatter) {
         uiState.lastWatchSyncMs?.let { timeFormatter.format(Date(it)) }
@@ -292,6 +273,10 @@ private fun HeroStatusCard(
             stringResource(R.string.watch_badge_connected, formattedWatchSyncTime)
         else -> ""
     }
+    // 手首で呼吸している間は、もう一度始める操作を出さず、画面をスマホで開くだけにする
+    val isBreathing = uiState.omamoriState == OmamoriState.BREATHING
+    val canOpenOnWatch = uiState.isWatchConnected && !uiState.isSimulated && !isBreathing &&
+        (!hasWatchData || uiState.motionState != MotionState.OFF_BODY)
 
     ElevatedCard(
         colors = CardDefaults.elevatedCardColors(
@@ -306,10 +291,13 @@ private fun HeroStatusCard(
             )
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
         ) {
-            if (syncStatusText.isNotEmpty() || uiState.isSimulated) {
+            if (syncStatusText.isNotEmpty()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -345,144 +333,152 @@ private fun HeroStatusCard(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
+            // 主役はペット。気持ちを記録した直後は、その名前をペットの下に添える
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                OmamoriPetMobileAvatar(
+                    visualState = visualState,
+                    feeling = feeling,
+                    description = stringResource(R.string.app_name),
+                    size = HERO_PET_SIZE
+                )
                 if (feeling != null) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.width(HERO_PET_SIZE)
-                    ) {
-                        OmamoriPetMobileAvatar(
-                            visualState = visualState,
-                            feeling = feeling,
-                            description = stringResource(R.string.app_name),
-                            size = HERO_PET_SIZE
-                        )
-                        Text(
-                            text = stringResource(feeling.labelRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        )
-                    }
-                } else {
-                    OmamoriPetMobileAvatar(
-                        visualState = visualState,
-                        description = stringResource(R.string.app_name),
-                        size = HERO_PET_SIZE
+                    Text(
+                        text = stringResource(feeling.labelRes),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    // 状態変更時だけ穏やかに切り替え（心拍数値の頻繁な更新で揺れないようにキーを state に限定）
-                    AnimatedContent(
-                        targetState = stateTitle,
-                        transitionSpec = {
-                            if (animationsEnabled) {
-                                fadeIn(tween(220)) togetherWith fadeOut(tween(150))
-                            } else {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            }
-                        },
-                        label = "heroStateTitle"
-                    ) { resolvedTitle ->
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // 状態変更時だけ穏やかに切り替え（心拍数値の頻繁な更新で揺れないようにキーを state に限定）
+                AnimatedContent(
+                    targetState = stateTitle,
+                    contentAlignment = Alignment.Center,
+                    transitionSpec = {
+                        if (animationsEnabled) {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(150))
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
+                    },
+                    label = "heroStateTitle"
+                ) { resolvedTitle ->
+                    Text(
+                        text = resolvedTitle,
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                if (heartRate != null) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.semantics(mergeDescendants = true) {}
+                    ) {
                         Text(
-                            text = resolvedTitle,
-                            style = MaterialTheme.typography.headlineMedium
+                            text = heartRate.toString(),
+                            style = MaterialTheme.typography.displaySmall
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = buildString {
+                                append(stringResource(R.string.heart_rate_unit))
+                                if (delta != null) {
+                                    val sign = if (delta >= 0) "+" else ""
+                                    append(" ($sign$delta)")
+                                }
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
-                    if (!isPhoneOnlyIdle && uiState.currentHeartRateBpm != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            modifier = Modifier.semantics(mergeDescendants = true) {}
-                        ) {
-                            Text(
-                                text = uiState.currentHeartRateBpm.toString(),
-                                style = MaterialTheme.typography.displaySmall
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = buildString {
-                                    append(stringResource(R.string.heart_rate_unit))
-                                    if (delta != null) {
-                                        val sign = if (delta >= 0) "+" else ""
-                                        append(" ($sign$delta)")
-                                    }
-                                },
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                        }
+                }
+                if (showMotionLine) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isRecentMovement) {
+                                    R.drawable.ic_directions_walk_rounded
+                                } else {
+                                    R.drawable.ic_self_improvement_rounded
+                                }
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        val motionText = stringResource(
+                            if (isRecentMovement) R.string.motion_moving else R.string.motion_still
+                        )
+                        Text(
+                            text = "$motionText · ${stringResource(R.string.baseline_format, uiState.restingBaselineBpm)}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+                        )
                     }
+                } else if (isPhoneOnlyIdle && uiState.healthConnectRestingBpm != null) {
+                    Text(
+                        text = stringResource(R.string.baseline_hc_only, uiState.healthConnectRestingBpm),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                    )
                 }
             }
 
             if (stateDesc.isNotEmpty()) {
                 Text(
                     text = stateDesc,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-            // Watch 接続・デモ時はモーションと目安を1行に集約し、未接続時は HC 値があるときのみ添える
-            if (!isPhoneOnlyIdle) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(motionIconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "$motionText · ${stringResource(R.string.baseline_format, uiState.restingBaselineBpm)}",
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
-                    )
-                }
-            } else if (uiState.healthConnectRestingBpm != null) {
-                Text(
-                    text = stringResource(R.string.baseline_hc_only, uiState.healthConnectRestingBpm),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center
                 )
             }
 
+            // 次の一手。ウォッチで開くは同じ深呼吸の別の始め方なので、主ボタンのすぐ下に置く
             Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Button(
-                    onClick = onOpenBreathing,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = cs.primary,
-                        contentColor = cs.onPrimary
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.cta_breathe_phone), maxLines = 1)
+                if (isBreathing) {
+                    TextButton(
+                        onClick = onOpenBreathing,
+                        colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.cta_breathe_open_phone), maxLines = 1)
+                    }
+                } else {
+                    Button(
+                        onClick = onOpenBreathing,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = cs.primary,
+                            contentColor = cs.onPrimary
+                        ),
+                        // 塗りのボタンは 1 つだけなので幅は文字なりにし、ペットより重くしない
+                        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.cta_breathe_phone), maxLines = 1)
+                    }
                 }
-                FeelingQuickRecordRow(
-                    activeFeeling = feeling,
-                    contentColor = contentColor,
-                    onRecord = onRecordFeeling,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                if (uiState.isWatchConnected && !uiState.isSimulated && (!hasWatchData || uiState.motionState != MotionState.OFF_BODY)) {
+                if (canOpenOnWatch) {
                     TextButton(
                         onClick = onTriggerWatchBreathing,
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = contentColor
                         ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_watch_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -491,6 +487,31 @@ private fun HeroStatusCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * 気持ちの記録。体の状態（実測）とは別の話なので、主役カードの色の面に載せず、
+ * 中立の面に青い顔を並べる。
+ */
+@Composable
+private fun FeelingRecordCard(
+    activeFeeling: Feeling?,
+    onRecord: suspend (Feeling) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        FeelingQuickRecordRow(
+            activeFeeling = activeFeeling,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            onRecord = onRecord,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+        )
     }
 }
 
@@ -695,7 +716,7 @@ private fun AdviceBody(text: String) {
  */
 internal fun splitAdviceForDisplay(text: String): Pair<String, String?> = splitAdviceLead(text)
 
-private val HERO_PET_SIZE = 128.dp
+private val HERO_PET_SIZE = 152.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

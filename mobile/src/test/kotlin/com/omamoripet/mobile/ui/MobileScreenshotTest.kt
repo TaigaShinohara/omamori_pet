@@ -6,12 +6,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -69,6 +75,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.unit.dp
 
 /**
  * Pre-delivery UI verification on the JVM (no emulator in the build VM).
@@ -647,6 +654,77 @@ class MobileScreenshotTest {
     fun home_ja_dark_veryHigh() {
         captureHome(elevatedOnWatch(94, PetHeartRateColor.RED))
         assertShownOnce("94", "+32", "心拍", "高め", "静止", "深呼吸", "ゆっくり")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_recording() {
+        // 記録して 3 分以内。名前はペットの下にだけ出し、顔の下はチェックにする
+        captureHome(
+            calmOnWatch(japanese = true).copy(
+                feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, System.currentTimeMillis()))
+            )
+        )
+        assertShownOnce("不安")
+        composeRule.onNodeWithContentDescription("不安")
+            .assertHasClickAction()
+            .assertWidthIsAtLeast(64.dp)
+            .assertHeightIsAtLeast(64.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_breathing() {
+        // 手首で呼吸している間は、もう一度始める操作を出さない
+        captureHome(
+            calmOnWatch(bpm = 72, japanese = true).copy(
+                omamoriState = OmamoriState.BREATHING,
+                aiAdviceText = templateAdvice(OmamoriState.BREATHING, MotionState.STILL_CONFIRMED, japanese = true)
+            )
+        )
+        assertShownOnce("深呼吸", "スマホで開く")
+        composeRule.onAllNodesWithText("ウォッチで開く").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_offWrist() {
+        // 手首から外れている間は数値がないので、目安と静止の行も出さない
+        composeRule.setContent {
+            AppSurface {
+                Home(
+                    calmOnWatch(japanese = true).copy(
+                        omamoriState = OmamoriState.RESTING,
+                        motionState = MotionState.OFF_BODY,
+                        currentHeartRateBpm = null,
+                        watchHeartRateMeasuredAtMs = null,
+                        aiAdviceText = templateAdvice(OmamoriState.RESTING, MotionState.OFF_BODY, japanese = true)
+                    )
+                )
+            }
+        }
+        composeRule.onAllNodesWithText("目安", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("静止", substring = true).assertCountEquals(0)
+        assertShownOnce("手首")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noticesShowOneAtATime() {
+        // Watch の接続と Health Connect の両方が必要でも、案内は Watch の接続だけ。非表示にすると次が出る
+        var state by mutableStateOf(
+            phoneOnly(japanese = true).copy(
+                healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
+            )
+        )
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onAllNodesWithText("Pixel Watch とつなぐ").assertCountEquals(1)
+        composeRule.onAllNodesWithText("安静時心拍の連携").assertCountEquals(0)
+
+        state = state.copy(watchGuideDismissedOnHome = true)
+        composeRule.onAllNodesWithText("Pixel Watch とつなぐ").assertCountEquals(0)
+        composeRule.onAllNodesWithText("安静時心拍の連携").assertCountEquals(1)
     }
 
     // ---- 監査で使った条件の代表：日本語・ダーク／日本語・狭い幅＋文字1.3倍（ライト） ----

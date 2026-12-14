@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,10 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -68,8 +71,9 @@ internal fun activeFeelingFace(latest: FeelingRecord?): Feeling? {
 }
 
 /**
- * 「いま」の主役カードに常設する、気持ちを 1 タップで記録する顔の列。
- * ダイアログを開かずにその場で選べる。直近 3 分以内に記録した気持ちは淡い丸で示す。
+ * 「いま」の主役カードのすぐ下に常設する、気持ちを 1 タップで記録する顔の列。
+ * ダイアログを開かずにその場で選べる。直近 3 分以内に記録した気持ちは、淡い丸とチェックで示す。
+ * その間の名前はペットの下に出るので、顔の下には繰り返さない（読み上げには残す）。
  */
 @Composable
 internal fun FeelingQuickRecordRow(
@@ -84,6 +88,10 @@ internal fun FeelingQuickRecordRow(
     var failed by remember { mutableStateOf(false) }
     val recordedLabel = stringResource(R.string.feeling_recorded_state)
     val clickLabel = stringResource(R.string.feeling_record_click_label)
+    // 名前の代わりに出すチェックは名前の行と同じ高さにして、列の高さを変えない（文字拡大にも追従）
+    val labelLineHeight = with(LocalDensity.current) {
+        MaterialTheme.typography.labelMedium.lineHeight.toDp()
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -123,7 +131,10 @@ internal fun FeelingQuickRecordRow(
                             }
                         }
                         .semantics {
-                            if (isActive) stateDescription = recordedLabel
+                            if (isActive) {
+                                contentDescription = label
+                                stateDescription = recordedLabel
+                            }
                         }
                         .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
                         .padding(horizontal = 6.dp, vertical = 4.dp)
@@ -146,12 +157,21 @@ internal fun FeelingQuickRecordRow(
                             modifier = Modifier.size(40.dp)
                         )
                     }
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = contentColor,
-                        textAlign = TextAlign.Center
-                    )
+                    if (isActive) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check_rounded),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(labelLineHeight)
+                        )
+                    } else {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = contentColor,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
