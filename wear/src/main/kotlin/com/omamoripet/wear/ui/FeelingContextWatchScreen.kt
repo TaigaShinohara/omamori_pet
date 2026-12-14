@@ -177,7 +177,7 @@ internal fun FeelingContextWatchScreen(
                             }
                         },
                         label = { Text(stringResource(R.string.feeling_context_title)) },
-                        secondaryLabel = { Text(stringResource(R.string.feeling_context_setting)) },
+                        secondaryLabel = { Text(stringResource(R.string.feeling_context_setting), maxLines = Int.MAX_VALUE) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

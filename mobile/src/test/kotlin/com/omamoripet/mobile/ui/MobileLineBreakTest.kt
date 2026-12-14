@@ -1,0 +1,188 @@
+package com.omamoripet.mobile.ui
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import com.omamoripet.mobile.R
+import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.ui.screens.ConnectPage
+import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
+import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * 文字を大きくした狭い画面で、項目名・見出し・状態の語・ボタンが語の途中で折り返さないことを確かめる
+ * （docs/ART_DIRECTION.md §5「日本語の改行」）。これらの文言は切れる所を `\u200B` などで決めてあるので、
+ * それ以外の所で折り返したら失敗にする。Android 12 以前の字単位の改行（SDK 30）と、
+ * 13 以降の文節改行（SDK 35）の両方で見る。
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "ja-w320dp-h2400dp-xhdpi", fontScale = 2.0f)
+class MobileLineBreakTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(sdk = [30])
+    fun settings_charBreakDevices() = checkSettings()
+
+    @Test
+    @Config(sdk = [35])
+    fun settings_phraseBreakDevices() = checkSettings()
+
+    @Test
+    @Config(sdk = [30], fontScale = 1.5f)
+    fun settings_charBreakDevices_largeText() = checkSettings()
+
+    @Test
+    @Config(sdk = [30])
+    fun onboardingLastPage_charBreakDevices() = checkOnboardingLastPage()
+
+    @Test
+    @Config(sdk = [35])
+    fun onboardingLastPage_phraseBreakDevices() = checkOnboardingLastPage()
+
+    private fun checkSettings() {
+        setScreen {
+            SettingsMobileScreen(
+                uiState = MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE),
+                onUpdatePreferences = {},
+                onRequestHealthData = {},
+                onRequestFeelingPeriod = {},
+                onOpenHealthConnectSettings = {},
+                onUpdateHealthConnect = {},
+                onPrepareGeminiNano = {},
+                onVerifyAiGeneration = {},
+                onOpenPrivacyRationale = {},
+                onReplayOnboarding = {},
+                onResetOnboardingAnswers = {},
+                onSelectDemoMode = {},
+                onClearDemoHistory = {}
+            )
+        }
+        click(R.string.settings_integrations_section)
+        click(R.string.settings_guide_demo_section)
+        assertBreaksAtWordEnds(
+            R.string.settings_alerts_section,
+            R.string.settings_alerts_toggle,
+            R.string.settings_breathing_section,
+            R.string.settings_haptics_toggle,
+            R.string.settings_integrations_section,
+            R.string.settings_health_data_title,
+            R.string.settings_health_data_none,
+            R.string.ai_nano_title,
+            R.string.settings_guide_demo_section,
+            R.string.settings_replay_onboarding,
+            R.string.settings_reset_onboarding,
+            R.string.settings_demo_state_label,
+            R.string.pet_expression_preview,
+            R.string.settings_about_section,
+            R.string.settings_privacy_item
+        )
+
+        click(R.string.settings_reset_onboarding)
+        assertBreaksAtWordEnds(R.string.settings_reset_confirm_title, R.string.settings_reset_confirm_btn)
+    }
+
+    private fun checkOnboardingLastPage() {
+        setScreen {
+            ConnectPage(
+                completePraise = "",
+                tryItCompleted = true,
+                isCurrentPage = true,
+                animationsEnabled = false,
+                onStartBreathing = {},
+                onGoHome = {}
+            )
+        }
+        assertBreaksAtWordEnds(R.string.ob_p15_title, R.string.ob_p15_cta)
+    }
+
+    private fun setScreen(content: @Composable () -> Unit) {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxSize(),
+                    content = content
+                )
+            }
+        }
+    }
+
+    private fun visible(@StringRes id: Int) = composeRule.activity.getString(id).withoutLineBreakControls()
+
+    private fun hasExactVisibleText(text: String) = SemanticsMatcher("見える文が「$text」") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+            .any { it.text.withoutLineBreakControls() == text }
+    }
+
+    private fun click(@StringRes id: Int) {
+        val target = SemanticsMatcher("押せる「${visible(id)}」") { node ->
+            node.config.getOrNull(SemanticsActions.OnClick) != null &&
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    .any { it.text.withoutLineBreakControls() == visible(id) }
+        }
+        composeRule.onNode(target).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+    }
+
+    private fun assertBreaksAtWordEnds(@StringRes vararg ids: Int) {
+        ids.forEach { id ->
+            val text = visible(id)
+            val nodes = composeRule.onAllNodes(hasExactVisibleText(text), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+            assertTrue("「$text」が画面にない", nodes.isNotEmpty())
+            nodes.forEach { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                composeRule.runOnUiThread {
+                    node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                }
+                assertBreaksAtWordEnds(results.first())
+            }
+        }
+    }
+
+    private fun assertBreaksAtWordEnds(layout: TextLayoutResult) {
+        val raw = layout.layoutInput.text.text
+        val lines = (0 until layout.lineCount).map { raw.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        val shown = lines.joinToString("｜") { it.withoutLineBreakControls() }
+        assertTrue(
+            "欠けている：$shown",
+            !layout.multiParagraph.didExceedMaxLines && !layout.didOverflowHeight
+        )
+        lines.dropLast(1).indices.forEach { line ->
+            val end = layout.getLineEnd(line)
+            assertTrue(
+                "文言で決めた切れ目でない所で折り返している：$shown",
+                raw[end - 1] in BREAK_AFTER || raw[end] in BREAK_BEFORE
+            )
+        }
+    }
+
+    private companion object {
+        const val BREAK_AFTER = " \u200B\n、。・）」？！"
+        const val BREAK_BEFORE = "（「 "
+    }
+}

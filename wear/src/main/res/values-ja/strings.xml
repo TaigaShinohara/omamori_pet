@@ -10,18 +10,18 @@
     <string name="comp_calm_bpm">おだやか %1$d (%2$s)</string>
 
 
-    <string name="action_breathe_1m">1分深呼吸</string>
-    <string name="action_snooze_1h">1時間休止</string>
+    <string name="action_breathe_1m">1\u2060分\u200B深\u2060呼\u2060吸</string>
+    <string name="action_snooze_1h">1\u2060時\u2060間\u200B休\u2060止</string>
     <string name="action_demo_settings">設定</string>
-    <string name="action_calibrate">目安を測る</string>
-    <string name="action_calibrate_desc">座って1分計測</string>
-    <string name="action_grant_permissions">センサーを許可する</string>
-    <string name="action_open_settings">設定から許可を開く</string>
-    <string name="action_exit_demo">デモ終了</string>
+    <string name="action_calibrate">目\u2060安\u2060を\u200B測\u2060る</string>
+    <string name="action_calibrate_desc">座\u2060っ\u2060て\u200B1\u2060分\u2060計\u2060測</string>
+    <string name="action_grant_permissions">セ\u2060ン\u2060サ\u2060ー\u2060を\u200B許\u2060可\u2060す\u2060る</string>
+    <string name="action_open_settings">設\u2060定\u2060か\u2060ら\u200B許\u2060可\u2060を\u200B開\u2060く</string>
+    <string name="action_exit_demo">デ\u2060モ\u200B終\u2060了</string>
 
-    <string name="breathing_inhale">ゆっくり吸う</string>
-    <string name="breathing_hold">そっと止める</string>
-    <string name="breathing_exhale">長く吐く</string>
+    <string name="breathing_inhale">ゆ\u2060っ\u2060く\u2060り\u200B吸\u2060う</string>
+    <string name="breathing_hold">そ\u2060っ\u2060と\u200B止\u2060め\u2060る</string>
+    <string name="breathing_exhale">長\u2060く\u200B吐\u2060く</string>
     <string name="breathing_seconds_left">あと %1$d秒</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
     <string name="breathing_announce">%1$s。%2$s</string>
@@ -30,7 +30,7 @@
     <string name="breathing_done_reduced">%1$d\u00A0→\u00A0%2$d\u00A0bpm (-%3$d)</string>
     <string name="heart_rate_label">心拍</string>
     <string name="breathing_done_steady">%1$d\u00A0bpm</string>
-    <string name="breathing_done_summary">1分間の深呼吸が完了しました</string>
+    <string name="breathing_done_summary">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸\u2060が\u200B完\u2060了\u2060し\u2060ま\u2060し\u2060た</string>
     <string name="breathing_stop">やめる</string>
     <string name="breathing_back">もどる</string>
 
@@ -42,52 +42,52 @@
     <string name="notif_alert_title">心拍が高めかも</string>
     <string name="notif_alert_body">静止中に %1$d bpm（いつもより +%2$d）です。1分だけ息を整えませんか？</string>
 
-    <string name="permission_title">センサーの許可</string>
-    <string name="permission_body">心拍と静止状態だけを端末内で確認します。</string>
-    <string name="permission_denied_recovery">センサー許可がオフです。設定から許可するか、設定内のデモで体験できます。</string>
+    <string name="permission_title">セ\u2060ン\u2060サ\u2060ー\u2060の\u200B許\u2060可</string>
+    <string name="permission_body">心\u2060拍\u2060と\u200B静\u2060止\u2060状\u2060態\u200Bだ\u2060け\u2060を\u200B端\u2060末\u2060内\u2060で\u200B確\u2060認\u200Bし\u2060ま\u2060す。</string>
+    <string name="permission_denied_recovery">セ\u2060ン\u2060サ\u2060ー\u200B許\u2060可\u2060が\u200Bオ\u2060フ\u2060で\u2060す。\u200B設\u2060定\u2060か\u2060ら\u200B許\u2060可\u200Bす\u2060る\u2060か、\u200B設\u2060定\u2060内\u2060の\u200Bデ\u2060モ\u2060で\n体\u2060験\u200Bで\u2060き\u2060ま\u2060す。</string>
 
-    <string name="notif_permission_off">通知の許可がオフです</string>
-    <string name="notif_permission_off_sub">タップして許可または設定を開く</string>
+    <string name="notif_permission_off">通\u2060知\u2060の\u200B許\u2060可\u2060が\u200Bオ\u2060フ\u2060で\u2060す</string>
+    <string name="notif_permission_off_sub">タ\u2060ッ\u2060プ\u2060し\u2060て\u200B許\u2060可\u2060ま\u2060た\u2060は\u200B設\u2060定\u2060を\u2060開\u2060く</string>
 
-    <string name="calibration_running">目安を計測中… あと %1$d秒</string>
-    <string name="calibration_running_sub">楽な姿勢でじっとお待ちください</string>
-    <string name="calibration_done">%1$d件を採用。いまの目安は %2$d bpm（%3$s）です。</string>
-    <string name="calibration_failed">静止時の心拍は%1$d件でした（必要数%2$d件）。手首を静かにしてもう一度お試しください。</string>
-    <string name="calibration_save_failed">計測結果を保存できませんでした。もう一度お試しください。</string>
+    <string name="calibration_running">目\u2060安\u2060を\u200B計\u2060測\u2060中… あ\u2060と %1$d\u2060秒</string>
+    <string name="calibration_running_sub">楽\u2060な\u200B姿\u2060勢\u2060で\nじ\u2060っ\u2060と\u200Bお\u2060待\u2060ち\u200Bく\u2060だ\u2060さ\u2060い</string>
+    <string name="calibration_done">%1$d\u2060件\u2060を\u200B採\u2060用。\u200Bい\u2060ま\u2060の\u200B目\u2060安\u2060は %2$d\u00A0bpm\n（%3$s）\u200Bで\u2060す。</string>
+    <string name="calibration_failed">静\u2060止\u2060時\u2060の\u200B心\u2060拍\u2060は\u200B%1$d\u2060件\u2060で\u2060し\u2060た\u200B（必\u2060要\u2060数\u200B%2$d\u2060件）。\u200B手\u2060首\u2060を\u200B静\u2060か\u2060に\u2060し\u2060て\u200Bも\u2060う\u2060一\u2060度\u200Bお\u2060試\u2060し\u200Bく\u2060だ\u2060さ\u2060い。</string>
+    <string name="calibration_save_failed">計\u2060測\u2060結\u2060果\u2060を\n保\u2060存\u2060で\u2060き\u200Bま\u2060せ\u2060ん\u200Bで\u2060し\u2060た。\u200Bも\u2060う\u2060一\u2060度\u200Bお\u2060試\u2060し\u200Bく\u2060だ\u2060さ\u2060い。</string>
     <string name="baseline_health_connect">Health Connect</string>
-    <string name="baseline_watch">ウォッチで学習</string>
+    <string name="baseline_watch">ウ\u2060ォ\u2060ッ\u2060チ\u200Bで\u200B学\u2060習</string>
     <string name="baseline_default">初期値</string>
 
     <string name="baseline_label">目\u2060安\u00A0%1$d\u00A0bpm</string>
     <string name="still_confirmed">静\u2060止\u00A03\u2060分+</string>
-    <string name="recent_movement">静止を確認中</string>
+    <string name="recent_movement">静\u2060止\u2060を\u200B確\u2060認\u2060中</string>
     <string name="off_body">未装着</string>
     <string name="demo_badge">デモ中</string>
     <string name="state_title_demo">%1$s（%2$s）</string>
-    <string name="non_medical_note">医療・診断用ではありません。</string>
+    <string name="non_medical_note">医\u2060療\u2060・\u200B診\u2060断\u2060用\u2060で\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん。</string>
 
     <string name="settings_section_alerts">通知</string>
     <string name="settings_alerts_label">やさしい通知</string>
-    <string name="settings_snoozed_confirm">1\u2060時\u2060間\u200B休止しました</string>
+    <string name="settings_snoozed_confirm">1\u2060時\u2060間\n休\u2060止\u200Bし\u2060ま\u2060し\u2060た</string>
     <string name="settings_section_demo">体験デモ</string>
     <string name="section_expanded">展開</string>
     <string name="section_collapsed">折りたたみ</string>
     <string name="demo_live">実測</string>
-    <string name="demo_calm">デモ：おだやか</string>
-    <string name="demo_elevated">デモ：静止中に高め</string>
-    <string name="demo_moving">デモ：歩いた直後</string>
-    <string name="calibration_requires_sensors">実測とセンサー許可で計測できます。</string>
+    <string name="demo_calm">デ\u2060モ：\u200Bお\u2060だ\u2060や\u2060か</string>
+    <string name="demo_elevated">デ\u2060モ：\u200B静\u2060止\u2060中\u2060に\u200B高\u2060め</string>
+    <string name="demo_moving">デ\u2060モ：\u200B歩\u2060い\u2060た\u200B直\u2060後</string>
+    <string name="calibration_requires_sensors">実\u2060測\u2060と\u200Bセ\u2060ン\u2060サ\u2060ー\u200B許\u2060可\u2060で\n計\u2060測\u200Bで\u2060き\u2060ま\u2060す。</string>
     <string name="avatar_tap_action">ペットとふれあう</string>
-    <string name="pet_expression_preview">ペットの表情プレビュー</string>
-    <string name="feeling_context_title">振り返り用の計測</string>
-    <string name="feeling_context_setting">ウォッチ内に一時保存</string>
-    <string name="feeling_context_instructions">記録の15分後にQRコード表示（24時間以内）</string>
-    <string name="feeling_context_empty">まだ記録はありません</string>
-    <string name="feeling_context_qr">QRコードを表示</string>
-    <string name="feeling_context_collecting">計測中（〜15分）</string>
+    <string name="pet_expression_preview">ペ\u2060ッ\u2060ト\u2060の\u200B表\u2060情\u200Bプ\u2060レ\u2060ビ\u2060ュ\u2060ー</string>
+    <string name="feeling_context_title">振\u2060り\u2060返\u2060り\u200B用\u2060の\u200B計\u2060測</string>
+    <string name="feeling_context_setting">ウ\u2060ォ\u2060ッ\u2060チ\u200B内\u2060に\u200B一\u2060時\u2060保\u2060存</string>
+    <string name="feeling_context_instructions">記\u2060録\u2060の\u200B15\u2060分\u2060後\u2060に\nQR\u2060コ\u2060ー\u2060ド\u200B表\u2060示\u200B（24\u2060時\u2060間\u2060以\u2060内）</string>
+    <string name="feeling_context_empty">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
+    <string name="feeling_context_qr">QR\u2060コ\u2060ー\u2060ド\u2060を\u200B表\u2060示</string>
+    <string name="feeling_context_collecting">計\u2060測\u2060中\u200B（〜\u206015\u2060分）</string>
     <string name="feeling_context_saving">保存中…</string>
     <string name="feeling_context_no_data">データなし</string>
-    <string name="feeling_context_save_failed">設定を保存できませんでした。</string>
+    <string name="feeling_context_save_failed">設\u2060定\u2060を\u200B保\u2060存\u2060で\u2060き\u200Bま\u2060せ\u2060ん\u200Bで\u2060し\u2060た。</string>
     <string name="complication_heart_detail_label">心拍と状況</string>
     <string name="comp_context_waiting">待機中</string>
     <string name="comp_context_moving">静止を確認中</string>
@@ -95,6 +95,6 @@
     <string name="comp_context_still">静止</string>
     <string name="comp_context_calm">おだやか</string>
     <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>
-    <string name="background_monitoring">アプリを閉じて見守る</string>
-    <string name="background_monitoring_permission">画面を閉じても定期的に計測するには、心拍のバックグラウンド利用を許可してください。</string>
+    <string name="background_monitoring">ア\u2060プ\u2060リ\u2060を\u200B閉\u2060じ\u2060て\u200B見\u2060守\u2060る</string>
+    <string name="background_monitoring_permission">画\u2060面\u2060を\u200B閉\u2060じ\u2060て\u2060も\u200B定\u2060期\u2060的\u2060に\n計\u2060測\u200Bす\u2060る\u2060に\u2060は、\u200B心\u2060拍\u2060の\nバ\u2060ッ\u2060ク\u200Bグ\u2060ラ\u2060ウ\u2060ン\u2060ド\u200B利\u2060用\u2060を\u200B許\u2060可\u2060し\u2060て\u200Bく\u2060だ\u2060さ\u2060い。</string>
 </resources>

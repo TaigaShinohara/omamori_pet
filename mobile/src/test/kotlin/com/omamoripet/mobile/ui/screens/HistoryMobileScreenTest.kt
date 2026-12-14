@@ -2,6 +2,8 @@ package com.omamoripet.mobile.ui.screens
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -69,6 +71,15 @@ class HistoryMobileScreenTest {
         }
     }
 
+    /** 改行を抑える文字は見えないので、外してから比べる。 */
+    private fun onVisibleText(text: String) = composeRule.onNode(
+        SemanticsMatcher("見える文が「$text」") { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                .any { it.text.withoutLineBreakControls() == text }
+        },
+        useUnmergedTree = true
+    )
+
     /** 顔（36dp）でもアイコン（24dp）でも、行の見出しは同じ位置から始まる。深呼吸の見出しは 1 つの型。 */
     @Test
     fun timelineHeadlinesStartAtTheSameX() {
@@ -80,8 +91,8 @@ class HistoryMobileScreenTest {
         assertEquals(3, breaths.fetchSemanticsNodes().size)
         val others = listOf(
             breaths[0],
-            composeRule.onNodeWithText("心拍が高めの通知", useUnmergedTree = true),
-            composeRule.onNodeWithText("通知を1時間休止", useUnmergedTree = true)
+            onVisibleText("心拍が高めの通知"),
+            onVisibleText("通知を1時間休止")
         )
         others.forEach { assertEquals(feelingLeft, it.getUnclippedBoundsInRoot().left) }
     }

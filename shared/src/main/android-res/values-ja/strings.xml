@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pet_state_calm">おだやか</string>
-    <string name="pet_state_slightly_high">心拍が少し高め</string>
-    <string name="pet_state_high">心拍が高め</string>
-    <string name="pet_state_very_high">心拍がかなり高め</string>
-    <string name="pet_state_extremely_high">心拍がとても高め</string>
-    <string name="pet_state_breathing">深呼吸中</string>
-    <string name="pet_state_resting">待機中</string>
+    <string name="pet_state_calm">お\u2060だ\u2060や\u2060か</string>
+    <string name="pet_state_slightly_high">心\u2060拍\u2060が\u200B少\u2060し\u2060高\u2060め</string>
+    <string name="pet_state_high">心\u2060拍\u2060が\u200B高\u2060め</string>
+    <string name="pet_state_very_high">心\u2060拍\u2060が\u200Bか\u2060な\u2060り\u2060高\u2060め</string>
+    <string name="pet_state_extremely_high">心\u2060拍\u2060が\u200Bと\u2060て\u2060も\u2060高\u2060め</string>
+    <string name="pet_state_breathing">深\u2060呼\u2060吸\u2060中</string>
+    <string name="pet_state_resting">待\u2060機\u2060中</string>
 </resources>

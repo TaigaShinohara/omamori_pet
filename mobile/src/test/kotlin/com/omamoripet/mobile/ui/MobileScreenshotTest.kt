@@ -55,6 +55,7 @@ import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.ChoiceQuestionPage
+import com.omamoripet.mobile.ui.screens.ConnectPage
 import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
 import com.omamoripet.mobile.ui.screens.HapticsResultPage
 import com.omamoripet.mobile.ui.screens.OnboardingMockFocus
@@ -442,8 +443,8 @@ class MobileScreenshotTest {
     /** 設定の折りたたみを開いて撮る。[scrollTo] は開いた中身のうち画面に入れたい文言。 */
     private fun captureSettingsOpened(uiState: MobileUiState, section: String, scrollTo: String? = null) {
         composeRule.setContent { AppSurface { Settings(uiState) } }
-        composeRule.onNodeWithText(section).performClick()
-        if (scrollTo != null) composeRule.onNodeWithText(scrollTo).performScrollTo()
+        composeRule.onNode(hasExactVisibleText(section)).performClick()
+        if (scrollTo != null) composeRule.onNode(hasExactVisibleText(scrollTo)).performScrollTo()
         composeRule.onRoot().captureRoboImage()
     }
 
@@ -803,7 +804,7 @@ class MobileScreenshotTest {
             )
         )
         assertShownOnce("深呼吸", "スマホで開く")
-        composeRule.onAllNodesWithText("ウォッチで開く").assertCountEquals(0)
+        composeRule.onAllNodes(hasExactVisibleText("ウォッチで開く")).assertCountEquals(0)
     }
 
     @Test
@@ -839,12 +840,12 @@ class MobileScreenshotTest {
             )
         )
         composeRule.setContent { AppSurface { Home(state) } }
-        composeRule.onAllNodesWithText("Pixel Watch とつなぐ").assertCountEquals(1)
-        composeRule.onAllNodesWithText("安静時心拍の連携").assertCountEquals(0)
+        composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
+        composeRule.onAllNodes(hasExactVisibleText("安静時心拍の連携")).assertCountEquals(0)
 
         state = state.copy(watchGuideDismissedOnHome = true)
-        composeRule.onAllNodesWithText("Pixel Watch とつなぐ").assertCountEquals(0)
-        composeRule.onAllNodesWithText("安静時心拍の連携").assertCountEquals(1)
+        composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(0)
+        composeRule.onAllNodes(hasExactVisibleText("安静時心拍の連携")).assertCountEquals(1)
     }
 
     // ---- ひとこと：中身があるときだけ出し、更新は言葉が変わり得るときだけ ----
@@ -997,6 +998,43 @@ class MobileScreenshotTest {
     @Test
     @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
     fun settings_ja_narrowLargeText() = captureSettings(MobileUiState())
+
+    // ---- 文字を大きくした狭い画面：項目名や題は語の切れ目で折り返す（折り返しの位置は MobileLineBreakTest） ----
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1900dp", fontScale = 1.5f)
+    fun settings_ja_smallLargerText() = captureSettingsGuideOpened()
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h2400dp-night", fontScale = 2.0f)
+    fun settings_ja_dark_smallDoubleText() = captureSettingsGuideOpened()
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun onboarding_ja_lastPage_smallDoubleText() {
+        composeRule.setContent {
+            AppSurface {
+                ConnectPage(
+                    completePraise = "",
+                    tryItCompleted = true,
+                    isCurrentPage = true,
+                    animationsEnabled = false,
+                    onStartBreathing = {},
+                    onGoHome = {}
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage()
+        assertNoTextCut()
+    }
+
+    private fun captureSettingsGuideOpened() {
+        composeRule.setContent { AppSurface { Settings(MobileUiState()) } }
+        composeRule.onNode(hasExactVisibleText("使い方・体験デモ")).performClick()
+        composeRule.onRoot().captureRoboImage()
+        assertNoTextCut()
+    }
 
     private fun hasExactVisibleText(text: String) = SemanticsMatcher("見える文が「$text」") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty()

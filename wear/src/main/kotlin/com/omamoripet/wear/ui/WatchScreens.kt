@@ -64,7 +64,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
@@ -440,10 +439,10 @@ private fun BiometricSummaryPanel(
     modifier: Modifier = Modifier
 ) {
     val hasLiveReading = bpm != null && motionState != MotionState.OFF_BODY
-    // 数値・単位・括弧は行をまたがせない（U+00A0）
+    // 数値と単位は行をまたがせない（U+00A0）。大きな文字で 1 行に入らないときは「(+15)」の前で折り返す
     val bpmLine = if (hasLiveReading && delta != null) {
         val sign = if (delta >= 0) "+" else ""
-        "$bpm\u00A0bpm\u00A0($sign$delta)"
+        "$bpm\u00A0bpm ($sign$delta)"
     } else if (hasLiveReading) {
         "$bpm\u00A0bpm"
     } else {
@@ -458,12 +457,7 @@ private fun BiometricSummaryPanel(
     WatchStatusSurface(transformation = transformation, modifier = modifier) {
         if (bpmLine != null) {
             HeartRateLine(bpmLine)
-            Text(
-                // 狭いときは「·」の後ろだけで折り返す
-                text = "$motionText\u00A0· ${stringResource(R.string.baseline_label, baselineBpm)}",
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            BaselineLine(motionText, stringResource(R.string.baseline_label, baselineBpm))
         } else {
             // この枠は、心拍を待つだけのときは出ない（ここに来るのは未装着だけ）
             Text(
@@ -589,6 +583,26 @@ private fun HeartRateLine(text: String) {
             }
             Text(text = text, style = style, color = MaterialTheme.colorScheme.onSurface)
         }
+    }
+}
+
+/**
+ * 静止と目安の行。狭いときは「·」の後ろで折り返す。「目安 65 bpm」はまたがせないが、
+ * それだけで 1 行に入らない大きな文字では、数値の前でも折り返せるようにする（単位は数値から離さない）。
+ */
+@Composable
+private fun BaselineLine(motionText: String, baseline: String) {
+    val style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val width = textMeasurer.measure(baseline, style, softWrap = false, maxLines = 1).size.width
+        // 日本語の文言は、最初の U+00A0 が「目安」と数値の間
+        val shown = if (width <= constraints.maxWidth) baseline else baseline.replaceFirst('\u00A0', ' ')
+        Text(
+            text = "$motionText\u00A0· $shown",
+            style = style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -986,7 +1000,8 @@ fun DemoSettingsWatchScreen(
                     OutlinedButton(
                         onClick = onRequestBackgroundPermission,
                         label = { Text(stringResource(R.string.background_monitoring)) },
-                        secondaryLabel = { Text(stringResource(R.string.background_monitoring_permission)) },
+                        // 大きな文字でも説明が切れないよう、行数を抑えない
+                        secondaryLabel = { Text(stringResource(R.string.background_monitoring_permission), maxLines = Int.MAX_VALUE) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -997,7 +1012,7 @@ fun DemoSettingsWatchScreen(
                     OutlinedButton(
                         onClick = onRequestOrOpenNotificationSettings,
                         label = { Text(stringResource(R.string.notif_permission_off)) },
-                        secondaryLabel = { Text(stringResource(R.string.notif_permission_off_sub)) },
+                        secondaryLabel = { Text(stringResource(R.string.notif_permission_off_sub), maxLines = Int.MAX_VALUE) },
                         transformation = transformation,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1093,7 +1108,7 @@ fun DemoSettingsWatchScreen(
                         RadioButton(
                             selected = selected,
                             onSelect = { onSelectScenario(scenario) },
-                            label = { Text(stringResource(labelRes)) },
+                            label = { Text(stringResource(labelRes), maxLines = Int.MAX_VALUE) },
                             transformation = transformation,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1117,9 +1132,10 @@ fun DemoSettingsWatchScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    // 小さい画面の文字 2 倍でも「ありません。」が 1 行に入る余白にする
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
                 )
             }
         }
@@ -1131,16 +1147,12 @@ private fun WatchPetExpressionPreviewGrid(
     transformation: SurfaceTransformation,
     modifier: Modifier = Modifier
 ) {
-    val rows = remember {
+    val expressions = remember {
         listOf(
-            listOf(
-                R.drawable.pet_calm to R.string.pet_state_calm,
-                R.drawable.pet_strain_yellow to R.string.pet_state_high
-            ),
-            listOf(
-                R.drawable.pet_strain_red to R.string.pet_state_very_high,
-                R.drawable.pet_strain_purple to R.string.pet_state_extremely_high
-            )
+            R.drawable.pet_calm to R.string.pet_state_calm,
+            R.drawable.pet_strain_yellow to R.string.pet_state_high,
+            R.drawable.pet_strain_red to R.string.pet_state_very_high,
+            R.drawable.pet_strain_purple to R.string.pet_state_extremely_high
         )
     }
     Column(
@@ -1156,39 +1168,46 @@ private fun WatchPetExpressionPreviewGrid(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        rows.forEach { rowItems ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                rowItems.forEach { (drawable, label) ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics(mergeDescendants = true) {}
+        // 文字が大きく状態名が語の途中で割れる幅では 1 列にする
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns = if ((maxWidth - 6.dp) / 2 >= PREVIEW_LABEL_WIDTH * LocalDensity.current.fontScale) 2 else 1
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                expressions.chunked(columns).forEach { rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Image(
-                            painter = painterResource(drawable),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Text(
-                            text = stringResource(label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        rowItems.forEach { (drawable, label) ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .semantics(mergeDescendants = true) {}
+                            ) {
+                                Image(
+                                    painter = painterResource(drawable),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Text(
+                                    text = stringResource(label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+// 表情プレビューの 1 列に要る幅（文字 1 倍で「かなり高め」の 5 文字）
+private val PREVIEW_LABEL_WIDTH = 66.dp
 
 @Composable
 private fun WatchCalibrationButton(
