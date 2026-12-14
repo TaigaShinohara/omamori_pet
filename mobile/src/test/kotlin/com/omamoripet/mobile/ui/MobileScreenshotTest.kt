@@ -959,12 +959,13 @@ class MobileScreenshotTest {
         composeRule.onNode(hasVisibleText("静止") and hasVisibleText("目安")).assertExists()
     }
 
-    /** 文字 2.0 倍の最も狭い幅。主ボタンは 2 行に折り返し、どの文字も欠けない。 */
+    /** 文字 2.0 倍の最も狭い幅。主ボタンは余白を詰めて 1 行に収め、どの文字も欠けない。 */
     @Test
     @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
     fun home_ja_smallDoubleText() {
         captureHome(calmOnWatch(japanese = true))
-        composeRule.onNode(hasVisibleText("1分間の深呼吸") and hasClickAction()).assertExists()
+        val label = composeRule.onNode(hasExactVisibleText("1分間の深呼吸"), useUnmergedTree = true)
+        assertEquals(1, textLayoutOf(label.fetchSemanticsNode()).lineCount)
         assertNoTextCut()
     }
 
