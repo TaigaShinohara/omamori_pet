@@ -368,7 +368,7 @@ class MobileScreenshotTest {
             feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, SYNC_TIME_MS - 3_600_000L))
         )
         composeRule.setContent { AppSurface { Home(state) } }
-        composeRule.onNodeWithText("Today may be a lighter-reserve day").performScrollTo().performClick()
+        composeRule.onNodeWithText("Today may be a lower-reserve day").performScrollTo().performClick()
         composeRule.onRoot().captureRoboImage()
     }
 
@@ -416,7 +416,7 @@ class MobileScreenshotTest {
 
     @Test
     fun settings_healthData() = captureSettingsOpened(
-        partlyAllowedHealthData(), "Health Data & AI", scrollTo = "Checked against your notes"
+        partlyAllowedHealthData(), "Health Data & AI", scrollTo = "Do the signs match your feelings?"
     )
 
     @Test
@@ -539,7 +539,7 @@ class MobileScreenshotTest {
     @Test
     fun history_weekGlance() = captureWeekGlance()
 
-    /** 心拍上昇と通知の休止の行。行頭のアイコンが心拍と休止を指すことを確かめる。 */
+    /** 心拍が高めの通知と、通知の休止の行。行頭のアイコンが心拍と休止を指すことを確かめる。 */
     @Test
     @Config(qualifiers = "+ja")
     fun history_ja_events() {
