@@ -91,12 +91,12 @@ object CalmAlertNotifier {
             .setContentIntent(breathePending)
             .setAutoCancel(true)
             .addAction(
-                R.drawable.pet_breathing_mono,
+                R.drawable.ic_spa_rounded,
                 context.getString(R.string.action_breathe_1m),
                 breathePending
             )
             .addAction(
-                R.drawable.pet_calm_mono,
+                R.drawable.ic_notifications_paused_rounded,
                 context.getString(R.string.action_snooze_1h),
                 snoozePending
             )

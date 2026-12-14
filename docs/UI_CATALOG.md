@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める）
-- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）。`master` は `63da64e` まで取り込み済み
+- 最終更新：2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した）
+- 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）。`master` は `d09474c` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.10` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.11` に準拠
 
 ---
 
@@ -186,7 +186,7 @@
 - 使わない場面：ふだんの日、呼吸画面、Wear。
 - 状態：見出しは「余裕が少ないかもしれない日」か「体に変化があるかもしれない日」。時計の通知が届くときだけ、通知の早まりを 1 行添える。閉じ（既定）／開く（当てはまった理由と、診断ではない旨の 1 文）。TalkBack には開閉の状態を伝える。
 - 狙い：体のサインを日常の邪魔にせず、知りたい人だけが理由を開ける。
-- アート方針との対応：シャドウなし Filled `Card`（`surfaceContainerLow` + `shapes.large`）、葉のアイコン（`ic_spa_rounded`）。行は 56dp 以上。開閉は動き軽減モードで即時。
+- アート方針との対応：シャドウなし Filled `Card`（`surfaceContainerLow` + `shapes.large`）、波のアイコン（`ic_waves_rounded`＝体調の波。葉は深呼吸だけに使う）。行は 56dp 以上。開閉は動き軽減モードで即時。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/DayReserveCard.kt` (`DayReserveCard`)。表示の判定は `:shared` の `DayReserve`。
 - 登録日と経緯：2026-12-13 監査でカタログ未登録と分かり登録（実装は PR #34〜#37）。
@@ -197,7 +197,7 @@
 - 使わない場面：ホーム画面（日常の画面に判定を出さない）。
 - 状態：サインごとに「重なっている／はっきりしない／重なっていない／まだ日数が足りない・差が少ない」。
 - 狙い：アプリが気づきに使うサインを、本人が確かめられる形で正直に示す。
-- アート方針との対応：標準の `ListItem`（アイコン `ic_self_improvement_rounded`＋説明）。数値を大きく見せず、言葉で示す。
+- アート方針との対応：標準の `ListItem`（アイコン `ic_fact_check_rounded`＋説明）。数値を大きく見せず、言葉で示す。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`SignalReviewItem`)
 - 登録日と経緯：2026-12-13 監査でカタログ未登録と分かり登録（実装は PR #34〜#37）。
@@ -208,7 +208,7 @@
 - 使わない場面：ホーム（未許可の復旧は `HealthConnectRecoveryCard`）。生理周期はとくに個人的な記録のため、この行にまとめず別の行で許可する。
 - 状態：未許可／一部だけ許可／許可済み（安静時の目安があれば添える）／拒否が続くと「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
 - 狙い：並んだ「許可」ボタンのどれを押すかで迷わせない。どのデータを読ませるかは、OS の許可画面で一つずつ選べる。
-- アート方針との対応：標準の `ListItem`（アイコン `ic_favorite_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
+- アート方針との対応：標準の `ListItem`（アイコン `ic_health_and_safety_rounded`。生理周期の行は `ic_water_drop_rounded`）＋ `TextButton`。数値を前に出さず、言葉で示す。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/SettingsMobileScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../health/HealthConnectManager.kt` (`healthDataPermissions`)
 - 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と生理周期の行に整理して登録。
@@ -218,7 +218,7 @@
 - 使う場面：`HistoryMobileScreen` の `LazyColumn` 内。
 - 使わない場面：他画面。
 - 状態：通常／デモ記録（`DemoTagBadge` 付き）／アニメーション挿入・削除。
-- 狙い：カードで囲みすぎず、アイコンの種類（`Spa` / `FavoriteBorder` / `NotificationsPaused`）と時系列で振り返りやすくする。行頭は顔（36dp）もアイコン（24dp）も同じ 36dp の枠に置き、見出しの開始位置をそろえる。数値は見出しに出さない。
+- 狙い：カードで囲みすぎず、アイコンの種類（`Spa`＝深呼吸／`Favorite`＝心拍上昇／`NotificationsPaused`＝通知の休止）と時系列で振り返りやすくする。行頭は顔（36dp）もアイコン（24dp）も同じ 36dp の枠に置き、見出しの開始位置をそろえる。数値は見出しに出さない。
 - アート方針との対応：M3 `ListItem` + `HorizontalDivider`（末尾を除く）、デモタグは控えめな `labelSmall` バッジ。
 - バリエーション：Breath / Event（Snoozed vs Elevated）/ 気持ち（「前後のようす」を開く）。
 - 実装の場所：`mobile/.../ui/screens/HistoryMobileScreen.kt` (`HistoryTimelineRow`, `DemoTagBadge`)
@@ -269,7 +269,7 @@
 - 役割：モバイルの現在地表示と 3 つのトップレベル画面（いま・きろく・設定）間の移動を担う。
 - 使う場面：`MainActivity` のトップレベルルート（呼吸画面では非表示）。
 - 使わない場面：`BreathingMobileScreen`（集中タスクのため隠す）、`PrivacyRationaleActivity`（標準戻る `TopAppBar`）。
-- 状態：Compact（`NavigationBar`）／Medium・Expanded（`NavigationRail`）、選択中（Filled）／非選択（Outlined）。
+- 状態：Compact（`NavigationBar`）／Medium・Expanded（`NavigationRail`）、選択中（Rounded）／非選択（Outlined）。アイコンは いま＝`home`、きろく＝`history`、設定＝`settings`。
 - 狙い：画面幅が変わってもナビゲーション順と選択状態を維持し、タブ名・タイトルを明確にする。
 - アート方針との対応：スクロール連動 `CenterAlignedTopAppBar`＋兄弟間クロスフェード遷移。
 - バリエーション：ウィンドウ幅 `< 600dp` vs `>= 600dp`。

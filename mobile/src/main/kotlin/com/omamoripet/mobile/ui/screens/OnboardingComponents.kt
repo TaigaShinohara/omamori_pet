@@ -183,7 +183,7 @@ fun OnboardingChoiceCard(
             )
             if (selected) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_check_circle_outline_rounded),
+                    painter = painterResource(R.drawable.ic_check_rounded),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
