@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.WindowManager
 import androidx.core.content.edit
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -240,7 +239,17 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("breathing") {
                             val breathingState by breathingController.state.collectAsStateWithLifecycle()
-                            val watchState by repository.uiState.collectAsStateWithLifecycle()
+                            val visualStateFlow = remember(repository) {
+                                repository.uiState
+                                    .map { it.petVisualState }
+                                    .distinctUntilChanged()
+                            }
+                            val initialVisualState = remember(repository) {
+                                repository.uiState.value.petVisualState
+                            }
+                            val visualState by visualStateFlow.collectAsStateWithLifecycle(
+                                initialValue = initialVisualState
+                            )
                             DisposableEffect(Unit) {
                                 onDispose {
                                     if (!isChangingConfigurations) {
@@ -250,7 +259,7 @@ class MainActivity : ComponentActivity() {
                             }
                             BreathingWatchScreen(
                                 breathingState = breathingState,
-                                visualState = watchState.petVisualState,
+                                visualState = visualState,
                                 onStop = {
                                     breathingController.stop()
                                     navController.popBackStack()
@@ -325,11 +334,9 @@ class MainActivity : ComponentActivity() {
                             val contextSettings by repository.feelingContext.state.collectAsStateWithLifecycle()
                             FeelingContextWatchScreen(
                                 settings = contextSettings,
-                                onSetEnabled = repository.feelingContext::setEnabled,
-                                onUpdateWindows = { repository.feelingContext.updateWindows() },
-                                onShowCode = { showing ->
-                                    if (showing) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                                onSetEnabled = { enabled ->
+                                    repository.feelingContext.setEnabled(enabled)
+                                    if (!enabled) syncClient.discardFeelingContexts()
                                 }
                             )
                         }

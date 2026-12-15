@@ -427,7 +427,8 @@ class MobileRepository(
         val latestWatchPayload = wearSyncClient.syncExistingData(
             onPreferences = ::receivePreferences,
             onSession = ::recordBreathingSession,
-            onEvent = ::recordCalmEvent
+            onEvent = ::recordCalmEvent,
+            onFeelingContext = ::receiveFeelingContext
         )
         val hasFreshData = isFreshWatchPayload(latestWatchPayload) || isFreshWatchPayload(lastRealWatchPayload)
         hasConnectedWearNode = wearSyncClient.hasConnectedWatch(hasFreshData)
@@ -893,10 +894,20 @@ class MobileRepository(
         scope.launch { syncDayReserve() }
     }
 
-    suspend fun updateFeelingContext(id: String, context: FeelingContext?) {
+    /** ウォッチから届いた前後の記録を保存する。保存に失敗したら例外を返し、受け取り側は次に読み直す。 */
+    suspend fun receiveFeelingContext(context: FeelingContext) {
+        awaitInitialized()
         feelingLoadJob.join()
         feelingHistoryMutex.withLock {
-            val records = feelingHistory.updateContext(id, context)
+            val records = feelingHistory.attachContext(context)
+            _uiState.update { it.copy(feelingRecords = records) }
+        }
+    }
+
+    suspend fun removeFeelingContext(id: String) {
+        feelingLoadJob.join()
+        feelingHistoryMutex.withLock {
+            val records = feelingHistory.removeContext(id)
             _uiState.update { it.copy(feelingRecords = records) }
         }
     }

@@ -1,6 +1,6 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-15（ウォッチがない人のホームは灰色の寝顔にせず、見出しと説明で使いどころを言うようにし、`OmamoriPetAvatar`・`HeroStatusCard` を更新）。2026-12-15（初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
+- 最終更新：2026-12-15（ウォッチがない人のホームは灰色の寝顔にせず、見出しと説明で使いどころを言うようにし、`OmamoriPetAvatar`・`HeroStatusCard` を更新）。きろくの「この 7 日」に顔と点の説明を足して `WeekGlanceCard` を更新。「前後のようす」はウォッチの記録を QR コードで取り込む方式をやめて自動で届くようにし、時間軸は記録があるときだけにした。`WatchStatusSurface` から QR の行を外した）。2026-12-15（初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）、`04041de`（静止の帯と静止の行）、`3436b3d`（Wear の完了の言葉とウォッチフェイスのハート）。`master` は `93be8e4` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
 - アート方針：`docs/ART_DIRECTION.md` の版 `1.18` に準拠
@@ -131,8 +131,8 @@
 - 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。2026-12-14 の監査対応で、心拍待ちの「計測を待っています」を外し、数値の色をミント（`primary`）から `onSurface` にした。
 
 ### WatchStatusSurface
-- 役割：Wear の一覧で、押すものではない状況や結果（目安の計測中、QR をまだ出せない記録など）を読ませる面。
-- 使う場面：`HomeWatchScreen` と `DemoSettingsWatchScreen` の目安の計測中（`CalibrationProgressPanel`）、`FeelingContextWatchScreen` の QR を出せない行、`BiometricSummaryPanel` の土台。
+- 役割：Wear の一覧で、押すものではない状況や結果（目安の計測中など）を読ませる面。
+- 使う場面：`HomeWatchScreen` と `DemoSettingsWatchScreen` の目安の計測中（`CalibrationProgressPanel`）、`BiometricSummaryPanel` の土台。
 - 使わない場面：押すと何かが起きるもの（`Button`・`Card` を使う）。1 行で足りる状況は面を持たない文にする（1 時間休止した後の「休止しました」、目安を測れない理由）。
 - 状態：一覧の端で縮む形（`SurfaceTransformation` を渡す）と、渡さない形。色は中立の `surfaceContainer`、計測中は `secondaryContainer`。
 - 狙い：読ませる文が無効の薄さ（約 2.9:1）にならず、読み上げでも「無効なボタン」にならないこと。
@@ -140,7 +140,7 @@
 - アート方針との対応：§3「読ませる情報は押せない部品に入れない」、§4 の「面で分ける」。
 - バリエーション：押せない部品を残すのは、いまは押せない操作そのものを示す所だけ（目安を測れないときの「目安を測る」、保存中の「振り返り用の計測」のスイッチ）。
 - 実装の場所：`wear/.../ui/WatchScreens.kt` (`WatchStatusSurface`)
-- 登録日と経緯：2026-12-14 監査の最終確認で、無効のボタンやカードに状況の文を出していたため、面を分けて登録した。
+- 登録日と経緯：2026-12-14 監査の最終確認で、無効のボタンやカードに状況の文を出していたため、面を分けて登録した。2026-12-15 に記録の前後の計測の一覧（QR コード）をなくし、使う場面から外した。
 
 ### AiReflectionCard
 - 役割：端末内AIの短い言葉か、今日の記録からの気づきを届ける。状態・心拍の数値・深呼吸への導入は `HeroStatusCard` の役割なので繰り返さない（深呼吸中だけは、いまの呼吸のこつを添える）。端末AIの文が数値・心拍・深呼吸の提案（おだやかのときは状態名も）を含むときは、定型文に差し替える（`repeatsHeroCard`）。
@@ -202,7 +202,7 @@
 - 登録日と経緯：2026-11-17 `SingleChoiceSegmentedButtonRow` の文字切れ懸念解消のため変更・登録。
 
 ### WeekGlanceCard
-- 役割：直近 7 日（今日を含む）の自分の状態を「流れ」として眺める。曜日ごとに記録した気持ちの顔（最新 1 つ。ほかの記録は下の一覧で見る）と深呼吸の葉、下に「🌱深呼吸N回（今日n回）」と「心拍が高めの通知K回」。回数の行の葉が、日の下の葉の凡例を兼ねる（文字は絵文字ではなく同じアイコン）。
+- 役割：直近 7 日（今日を含む）の自分の状態を「流れ」として眺める。曜日ごとに記録した気持ちの顔（最新 1 つ。ほかの記録は下の一覧で見る）と深呼吸の葉、下に顔と点の意味（「残した気持ち」「気持ちの記録なし」）、「🌱深呼吸N回（今日n回）」と「心拍が高めの通知K回」。回数の行の葉が、日の下の葉の凡例を兼ねる（文字は絵文字ではなく同じアイコン）。顔と点の説明は出ている印の分だけ出し、読み上げは日ごとの内容（気持ちの名前・記録なし）で伝わるので対象にしない。
 - 使う場面：`HistoryMobileScreen` の最上部（記録が 1 件でもあるとき）。
 - 使わない場面：「いま」（主役カードと競合させない）、記録詳細。
 - 状態：7 日に記録あり／7 日に記録なし（「この 7 日の記録はまだありません」）／デモ記録のみ（「デモ記録 · n 回」を小さく添える）。
@@ -210,7 +210,7 @@
 - アート方針との対応：「数値が詰め込まれたダッシュボードはやらない」に従い、数字は 2〜3 個まで。Filled Card（`surfaceContainerLow` + `shapes.large`、内側 16dp・間隔 12dp。ほかの補助カードと同じ形）。TalkBack には曜日ごとの内容を 1 つにまとめて読み上げる（曜日は省略せず、今日を示し、日の区切りで間を取る）。
 - バリエーション：曜日の短い表記（Mon）が欄に入らない大きな文字の狭い画面では、7 日とも 1 文字の表記（M）にする（`fittingWeekdayLabels`。読み上げは省略しない曜日のまま）。
 - 実装の場所：`mobile/.../ui/screens/HistoryMobileScreen.kt` (`WeekGlanceCard`, `buildWeekGlance`)
-- 登録日と経緯：2026-12-11 PR-C で「きょうの深呼吸 · N 回」カードを置き換えて新設。2026-12-14 に「+n」を外し（意味が読み取れない）、回数の行に葉を付けて凡例を兼ね、余白と形をほかの補助カードにそろえた。
+- 登録日と経緯：2026-12-11 PR-C で「きょうの深呼吸 · N 回」カードを置き換えて新設。2026-12-14 に「+n」を外し（意味が読み取れない）、回数の行に葉を付けて凡例を兼ね、余白と形をほかの補助カードにそろえた。2026-12-15 に灰色の点の意味が分からないという指摘を受けて、顔と点の説明を足した。
 
 ### DayReserveCard
 - 役割：今日の余裕が少ないかもしれない日や、体調の変化かもしれない日だけ、ホームに控えめに知らせる。不調とは言わない。
@@ -259,13 +259,14 @@
 ### 気持ちの記録の「前後のようす」
 
 - 気持ちと記録時刻を先に置き、心拍の1分中央値・静止の状況・深呼吸を、記録の前30分から後15分までの時間軸で見る。実測のない時間は空白にし、「1分ごとの値を見る」でも確認できる。
+- 時間軸と凡例は、ウォッチの記録があるときだけ出す。ないときは深呼吸の時刻と秒数の行だけにする（深呼吸だけの時間軸は線 1 本と短い棒になり、壊れて見えた）。
 - 時間軸の下の帯：静止は `outline` の低い帯（3dp）、動きは `tertiary` の高い帯（6dp）、未装着は `outlineVariant`。静止と動きは背景と 3:1 以上にし、色に加えて高さでも分けて、凡例も同じ形にする（凡例は入りきらなければ折り返す）。未装着は心拍の点と線がないことと 1 分ごとの値で伝わるため、3:1 の対象にしていない。
 - 目安の線：安静時の目安は、計測がある時間軸に `outline` の破線（6dp・間隔 4dp、背景と 4:1）で引き、凡例に破線の「目安」を足す。帯とは位置と形（破線）で見分ける。
 - 時間軸の時刻：開始と終了は両端、「記録」は記録の時刻の線の下。大きな文字で時刻が持ち場に入らないときは、「記録」の段と両端の段に分ける。時刻は `formatUnbroken` で結び、途中で割らない。
 - スマホの設定で許可したHealth Connectの観測を自動で添える。前夜の睡眠と、直前5分・30分の歩数と平均心拍。普段の値は過去14日の同時刻までの区間の中央値で、3日以上の観測がある場合に差を表示する。読み取った観測は端末内に保存する。2026-12-11（PR-C）から、観測は「そのときのデータ」1 枚の折りたたみカードにまとめ、既定では見出しだけを出す（気持ちと前後 45 分の流れを主役にするため）。
 - 対応端末では記録時の気圧を計測し、折りたたみ内に表示する。月経記録は個別に許可した場合に、Health Connectの最終開始日から数えた日数を表示する。月齢は根拠の薄い相関を誘うため 2026-12-11 に廃止。
-- 事前にウォッチの「設定」で「振り返り用の計測」を有効にする。記録後15分までの集計がウォッチに保存されたら、記録から24時間以内に同じ時刻を選び、スマホの記録詳細のカメラでQRコードを読む。ウォッチ内の一時データは設定をオフにすると削除され、取り込んだデータはスマホの各記録から削除できる。
-- 実装の場所：`mobile/.../ui/screens/FeelingDetailScreen.kt` と `wear/.../ui/FeelingContextWatchScreen.kt`。
+- 事前にウォッチの「設定」で「振り返り用の計測」を有効にする。記録の15分後に集計が締め切られ、Wear OS Data Layer でスマホへ自動で届いて同じ時刻の記録に添う（ウォッチが眠っていると遅れることがあるため、画面では「15分ほど」と書く）（2026-12-15 に QR コードの取り込みから変更）。まだ届いていない 24 時間以内の記録には、ウォッチがある人にだけ出し方を 1 行添える（スマホからはウォッチの入り切りが分からないため、オンの人にも届くまで出る）。ウォッチ内の一時データと送り待ちは設定をオフにすると削除され、届いたデータはスマホの各記録から削除できる。
+- 実装の場所：`mobile/.../ui/screens/FeelingDetailScreen.kt` と `wear/.../ui/FeelingContextWatchScreen.kt`（入り切りと説明の文だけ）。
 
 ### SettingsSwitchRow
 - 役割：即時反映される ON/OFF 設定を提供する。

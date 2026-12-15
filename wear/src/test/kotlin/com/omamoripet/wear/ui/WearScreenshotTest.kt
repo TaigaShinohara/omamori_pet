@@ -29,11 +29,8 @@ import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
-import com.omamoripet.shared.model.FEELING_MINUTE_COUNT
 import com.omamoripet.shared.model.Feeling
-import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FeelingFace
-import com.omamoripet.shared.model.FeelingMinute
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
@@ -157,20 +154,6 @@ class WearScreenshotTest {
             onOpenFeelingContext = {}
         )
     }
-
-    /** 記録の前後の計測。時刻は固定し、保存中・データなし・QR を出せるの 3 行にする。 */
-    private fun feelingWindow(hoursAgo: Int, completed: Boolean, observed: Boolean): WatchFeelingContext.Window =
-        WatchFeelingContext.Window(
-            FeelingContext(
-                recordedAtEpochMs = FIXED_NOW_MS - hoursAgo * 3_600_000L,
-                baselineBpm = 65,
-                baselineSource = BaselineSource.WATCH_LEARNED,
-                minutes = List(FEELING_MINUTE_COUNT) {
-                    if (observed) FeelingMinute(70, 3, MotionState.STILL_CONFIRMED) else FeelingMinute()
-                }
-            ),
-            completed
-        )
 
     /** 2回目の「吐く」の途中。動きを止めて、何度撮っても同じ画像にする。 */
     private fun captureBreathing() = capture {
@@ -484,29 +467,18 @@ class WearScreenshotTest {
         assertNotShown(R.string.action_calibrate)
     }
 
-    /** 記録の前後の計測。QR を出せる行だけがボタンで、ほかは読める面。 */
+    /** 記録の前後の計測。入り切りと、スマホへ届くことを読める文だけにする。 */
     @Test
     @Config(qualifiers = "+ja")
     fun feelingContext_ja() {
         capture {
             FeelingContextWatchScreen(
-                settings = WatchFeelingContext.Settings(
-                    enabledSince = FIXED_NOW_MS - 24 * 3_600_000L,
-                    windows = listOf(
-                        feelingWindow(hoursAgo = 1, completed = false, observed = false),
-                        feelingWindow(hoursAgo = 2, completed = true, observed = false),
-                        feelingWindow(hoursAgo = 3, completed = true, observed = true)
-                    )
-                ),
-                onSetEnabled = {},
-                onUpdateWindows = {},
-                onShowCode = {}
+                settings = WatchFeelingContext.Settings(enabledSince = FIXED_NOW_MS - 24 * 3_600_000L),
+                onSetEnabled = {}
             )
         }
-        composeRule.onNodeWithText(string(R.string.feeling_context_saving), substring = true)
-            .assertIsEnabled().assertHasNoClickAction()
-        composeRule.onNodeWithText(string(R.string.feeling_context_no_data), substring = true)
-            .assertIsEnabled().assertHasNoClickAction()
+        composeRule.onNodeWithText(string(R.string.feeling_context_instructions))
+            .assertHasNoClickAction()
     }
 
     private companion object {
