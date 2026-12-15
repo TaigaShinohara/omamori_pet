@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +37,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -74,20 +79,23 @@ internal fun activeFeelingFace(latest: FeelingRecord?): Feeling? {
 
 /**
  * 「いま」の主役カードのすぐ下に常設する、気持ちを 1 タップで記録する顔の列。
- * ダイアログを開かずにその場で選べる。直近 3 分以内に記録した気持ちは、淡い丸とチェックで示す。
- * その間の名前はペットの下に出るので、顔の下には繰り返さない（読み上げには残す）。
+ * ダイアログを開かずにその場で選べる。直近 3 分以内に記録した気持ちは、淡い丸とチェックで示し、
+ * 下に「「不安」を記録しました［取り消す］」を出す。名前はこの 1 行に出すので、顔の下には繰り返さない（読み上げには残す）。
+ * チェックのある顔を続けて押しても記録は増やさない（二度押しで 2 件になると、取り消しが効いていないように見える）。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FeelingQuickRecordRow(
     activeFeeling: Feeling?,
     contentColor: Color,
     onRecord: suspend (Feeling) -> Unit,
+    onUndo: suspend () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failedMessage by remember { mutableStateOf<Int?>(null) }
     val recordedLabel = stringResource(R.string.feeling_recorded_state)
     val clickLabel = stringResource(R.string.feeling_record_click_label)
     // 名前の代わりに出すチェックは名前の行と同じ高さにして、列の高さを変えない（文字拡大にも追従）
@@ -132,15 +140,16 @@ internal fun FeelingQuickRecordRow(
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.medium)
                                     .clickable(enabled = !saving, role = Role.Button, onClickLabel = clickLabel) {
+                                        if (isActive) return@clickable
                                         saving = true
-                                        failed = false
+                                        failedMessage = null
                                         scope.launch {
                                             try {
                                                 onRecord(feeling)
                                                 // 保存できてから「受け取った」手応えを返す（失敗時は鳴らさない）
                                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                             } catch (_: IOException) {
-                                                failed = true
+                                                failedMessage = R.string.feeling_save_failed
                                             } finally {
                                                 saving = false
                                             }
@@ -194,9 +203,43 @@ internal fun FeelingQuickRecordRow(
                 }
             }
         }
-        if (failed) {
+        if (activeFeeling != null) {
+            // 大きな文字では「取り消す」が次の行に回る
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.feeling_recorded_message, stringResource(activeFeeling.labelRes)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = contentColor,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                )
+                TextButton(
+                    enabled = !saving,
+                    onClick = {
+                        saving = true
+                        failedMessage = null
+                        scope.launch {
+                            try {
+                                onUndo()
+                            } catch (_: IOException) {
+                                failedMessage = R.string.feeling_undo_failed
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.feeling_undo))
+                }
+            }
+        }
+        failedMessage?.let { message ->
             Text(
-                text = stringResource(R.string.feeling_save_failed),
+                text = stringResource(message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )

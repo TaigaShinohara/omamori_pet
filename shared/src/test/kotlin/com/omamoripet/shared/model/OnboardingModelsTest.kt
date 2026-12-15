@@ -1,5 +1,6 @@
 package com.omamoripet.shared.model
 
+import com.omamoripet.shared.sync.OmamoriJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -8,11 +9,14 @@ import org.junit.Test
 
 class OnboardingModelsTest {
 
+    /** 窓が横へ流れる並びは、案内の実ページ数より多い数で確かめる。 */
+    private val manyPages = 15
+
     @Test
     fun `window dots stay capped at 5 and move active index by 1 each page`() {
         var prevGlobalPos = -1
-        for (page in 0 until ONBOARDING_TOTAL_PAGES) {
-            val state = computeWindowDotsState(currentPage = page, totalPages = ONBOARDING_TOTAL_PAGES, maxVisibleDots = 5)
+        for (page in 0 until manyPages) {
+            val state = computeWindowDotsState(currentPage = page, totalPages = manyPages, maxVisibleDots = 5)
             assertEquals(5, state.windowCount)
             assertTrue(state.activeOffsetInWindow in 0..4)
             val currentGlobalPos = state.windowStart + state.activeOffsetInWindow
@@ -26,22 +30,22 @@ class OnboardingModelsTest {
 
     @Test
     fun `window dots edge flags and completion flag match boundaries`() {
-        val first = computeWindowDotsState(0, ONBOARDING_TOTAL_PAGES, 5)
+        val first = computeWindowDotsState(0, manyPages, 5)
         assertEquals(0, first.windowStart)
         assertEquals(0, first.activeOffsetInWindow)
         assertFalse(first.hasMoreBefore)
         assertTrue(first.hasMoreAfter)
         assertFalse(first.isCompletedPage)
 
-        val middle = computeWindowDotsState(5, ONBOARDING_TOTAL_PAGES, 5)
+        val middle = computeWindowDotsState(5, manyPages, 5)
         assertEquals(3, middle.windowStart)
         assertEquals(2, middle.activeOffsetInWindow)
         assertTrue(middle.hasMoreBefore)
         assertTrue(middle.hasMoreAfter)
         assertFalse(middle.isCompletedPage)
 
-        val last = computeWindowDotsState(ONBOARDING_TOTAL_PAGES - 1, ONBOARDING_TOTAL_PAGES, 5)
-        assertEquals(ONBOARDING_TOTAL_PAGES - 5, last.windowStart)
+        val last = computeWindowDotsState(manyPages - 1, manyPages, 5)
+        assertEquals(manyPages - 5, last.windowStart)
         assertEquals(4, last.activeOffsetInWindow)
         assertTrue(last.hasMoreBefore)
         assertFalse(last.hasMoreAfter)
@@ -65,42 +69,19 @@ class OnboardingModelsTest {
     }
 
     @Test
-    fun `value priority puts phone breathing first for phone-only or calm-down without watch`() {
-        assertEquals(
-            OnboardingValuePriority.PHONE_BREATH_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.PHONE_ONLY))
+    fun `answers saved by the longer guide still load after the concern question was removed`() {
+        val saved = OmamoriJson.decodeOrNull<OnboardingAnswers>(
+            """{"concern":"LEARN_BASELINE","deviceStyle":"HAS_WATCH","hapticChoice":"VISUAL_ONLY"}"""
         )
         assertEquals(
-            OnboardingValuePriority.PHONE_BREATH_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.UNDECIDED))
+            OnboardingAnswers(OnboardingDeviceStyle.HAS_WATCH, OnboardingHapticChoice.VISUAL_ONLY),
+            saved
         )
-        assertEquals(
-            OnboardingValuePriority.WATCH_FILTER_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.CALM_DOWN, OnboardingDeviceStyle.HAS_WATCH))
-        )
-        assertEquals(
-            OnboardingValuePriority.WATCH_FILTER_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.UNDECIDED, OnboardingDeviceStyle.HAS_WATCH))
-        )
-        assertEquals(
-            OnboardingValuePriority.PHONE_BREATH_FIRST,
-            resolveValuePriority(OnboardingAnswers(OnboardingConcern.UNDECIDED, OnboardingDeviceStyle.UNDECIDED))
-        )
-    }
-
-    @Test
-    fun `value priority follows the concern before the device for people who want to know their usual self`() {
-        for (device in OnboardingDeviceStyle.entries) {
-            assertEquals(
-                OnboardingValuePriority.FEELING_WEEK_FIRST,
-                resolveValuePriority(OnboardingAnswers(OnboardingConcern.LEARN_BASELINE, device))
-            )
-        }
     }
 
     @Test
     fun `every page turn visibly moves the dots - the lit dot moves or the strip slides`() {
-        val total = ONBOARDING_TOTAL_PAGES
+        val total = manyPages
         for (page in 0 until total - 1) {
             val before = computeWindowDotLayout(page, total)
             val after = computeWindowDotLayout(page + 1, total)
@@ -118,8 +99,8 @@ class OnboardingModelsTest {
 
     @Test
     fun `window dot layout shows at most 5 dots and keeps them inside the track`() {
-        for (page in 0 until ONBOARDING_TOTAL_PAGES) {
-            val layout = computeWindowDotLayout(page)
+        for (page in 0 until manyPages) {
+            val layout = computeWindowDotLayout(page, manyPages)
             val visible = layout.filter { it.visible }
             assertEquals(5, visible.size)
             visible.forEach { dot ->
@@ -138,24 +119,27 @@ class OnboardingModelsTest {
     }
 
     @Test
-    fun `page roles match total onboarding pages count of 15`() {
-        assertEquals(15, ONBOARDING_TOTAL_PAGES)
+    fun `the guide has 4 pages and shows every dot`() {
+        assertEquals(4, ONBOARDING_TOTAL_PAGES)
         assertEquals(ONBOARDING_TOTAL_PAGES, OnboardingPageRole.entries.size)
         assertEquals(OnboardingPageRole.HOOK, OnboardingPageRole.entries.first())
-        assertEquals(OnboardingPageRole.CONNECT, OnboardingPageRole.entries.last())
+        assertEquals(OnboardingPageRole.TRY_IT, OnboardingPageRole.entries.last())
+        for (page in 0 until ONBOARDING_TOTAL_PAGES) {
+            assertEquals(ONBOARDING_TOTAL_PAGES, computeWindowDotLayout(page).count { it.visible })
+        }
     }
 
     @Test
     fun `analytics tracker records page events without PII`() {
         val tracker = OnboardingAnalyticsTracker()
         tracker.track(OnboardingAnalyticsEvent.PageViewed(0, OnboardingPageRole.HOOK))
-        tracker.track(OnboardingAnalyticsEvent.QuestionAnswered(1, OnboardingPageRole.CHOICE_CONCERN))
-        tracker.track(OnboardingAnalyticsEvent.Abandoned(5, OnboardingPageRole.VALUE))
-        tracker.track(OnboardingAnalyticsEvent.Completed(ONBOARDING_TOTAL_PAGES - 1, OnboardingPageRole.CONNECT, startedBreathingDirectly = true))
+        tracker.track(OnboardingAnalyticsEvent.QuestionAnswered(1, OnboardingPageRole.CHOICE_DEVICE))
+        tracker.track(OnboardingAnalyticsEvent.Abandoned(2, OnboardingPageRole.STEPS))
+        tracker.track(OnboardingAnalyticsEvent.Completed(ONBOARDING_TOTAL_PAGES - 1, OnboardingPageRole.TRY_IT, startedBreathingDirectly = true))
 
         assertEquals(4, tracker.events.size)
         assertEquals(OnboardingPageRole.HOOK, tracker.events[0].role)
-        assertEquals(OnboardingPageRole.VALUE, (tracker.events[2] as OnboardingAnalyticsEvent.Abandoned).role)
+        assertEquals(OnboardingPageRole.STEPS, (tracker.events[2] as OnboardingAnalyticsEvent.Abandoned).role)
         assertTrue((tracker.events[3] as OnboardingAnalyticsEvent.Completed).startedBreathingDirectly)
     }
 }

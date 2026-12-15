@@ -37,10 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +66,6 @@ import com.omamoripet.shared.model.PraiseTier
 import com.omamoripet.shared.model.WINDOW_DOTS_TRACK_WIDTH_DP
 import com.omamoripet.shared.model.WINDOW_DOT_SIZE_DP
 import com.omamoripet.shared.model.computeWindowDotLayout
-import kotlinx.coroutines.delay
 
 @Composable
 fun OnboardingWindowDots(
@@ -278,123 +275,6 @@ internal fun StandardInfoPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { traversalIndex = 1f }
-            )
-        }
-
-        SmallBounceButton(
-            text = stringResource(R.string.ob_next),
-            animationsEnabled = animationsEnabled,
-            onClick = onNext,
-            modifier = Modifier.semantics { traversalIndex = 3f }
-        )
-    }
-}
-
-@Composable
-internal fun SequentialResultPage(
-    paneLabel: String,
-    topLine: String?,
-    title: String,
-    body: String,
-    isCurrentPage: Boolean,
-    animationsEnabled: Boolean,
-    visualContent: @Composable () -> Unit,
-    onNext: () -> Unit
-) {
-    // 結果ページの順次入場：見出し/映し返し → 主役図形 → 補足・宣言（各160msずらし、Reduced Motion時も順序保持）
-    var stage by remember { mutableIntStateOf(0) }
-    LaunchedEffect(isCurrentPage, paneLabel) {
-        if (isCurrentPage) {
-            stage = 1
-            delay(160L)
-            stage = 2
-            delay(160L)
-            stage = 3
-        }
-    }
-
-    val stage1Alpha by animateFloatAsState(
-        targetValue = if (stage >= 1) 1f else 0f,
-        animationSpec = if (animationsEnabled) tween(220) else snap(),
-        label = "resStage1"
-    )
-    val stage2Alpha by animateFloatAsState(
-        targetValue = if (stage >= 2) 1f else 0f,
-        animationSpec = if (animationsEnabled) tween(220) else snap(),
-        label = "resStage2"
-    )
-    val stage3Alpha by animateFloatAsState(
-        targetValue = if (stage >= 3) 1f else 0f,
-        animationSpec = if (animationsEnabled) tween(220) else snap(),
-        label = "resStage3"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onNext
-            )
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp)
-            .semantics {
-                isTraversalGroup = true
-                paneTitle = paneLabel
-            }
-    ) {
-        if (topLine != null) {
-            Text(
-                text = topLine,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .alpha(stage1Alpha)
-                    .semantics { traversalIndex = 0f }
-            )
-        } else {
-            Spacer(Modifier.height(8.dp))
-        }
-
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .defaultMinSize(minHeight = 190.dp)
-                .alpha(stage2Alpha)
-                .semantics { traversalIndex = 2f }
-        ) {
-            visualContent()
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .alpha(if (topLine != null) stage3Alpha else stage1Alpha)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics {
-                    heading()
-                    traversalIndex = if (topLine != null) 0.5f else 0f
-                }
-            )
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = CenteredBodyLineBreak),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .alpha(stage3Alpha)
-                    .semantics { traversalIndex = 1f }
             )
         }
 

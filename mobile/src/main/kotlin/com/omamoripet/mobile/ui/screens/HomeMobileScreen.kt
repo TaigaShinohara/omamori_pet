@@ -94,9 +94,11 @@ fun HomeMobileScreen(
     onDismissHealthConnect: () -> Unit,
     onDismissWatchGuide: () -> Unit,
     onExitDemo: () -> Unit,
-    onRecordFeeling: suspend (Feeling) -> Unit
+    onRecordFeeling: suspend (Feeling) -> Unit,
+    onUndoFeeling: suspend (String) -> Unit
 ) {
-    val feeling = activeFeelingFace(uiState.feelingRecords.firstOrNull())
+    val latestRecord = uiState.feelingRecords.firstOrNull()
+    val feeling = activeFeelingFace(latestRecord)
 
     val hasWatchData = uiState.lastWatchSyncMs != null
     val needsHealthConnectAction =
@@ -128,7 +130,11 @@ fun HomeMobileScreen(
             onTriggerWatchBreathing = onTriggerWatchBreathing,
             onExitDemo = onExitDemo
         )
-        FeelingRecordCard(activeFeeling = feeling, onRecord = onRecordFeeling)
+        FeelingRecordCard(
+            activeFeeling = feeling,
+            onRecord = onRecordFeeling,
+            onUndo = { latestRecord?.let { onUndoFeeling(it.id) } }
+        )
     }
     val support: @Composable () -> Unit = {
         when (notice) {
@@ -338,25 +344,13 @@ private fun HeroStatusCard(
                 }
             }
 
-            // 主役はペット。気持ちを記録した直後は、その名前をペットの下に添える
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                OmamoriPetMobileAvatar(
-                    visualState = visualState,
-                    feeling = feeling,
-                    description = stringResource(R.string.app_name),
-                    size = HERO_PET_SIZE
-                )
-                if (feeling != null) {
-                    Text(
-                        text = stringResource(feeling.labelRes),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-            }
+            // 主役はペット。気持ちを記録した直後は表情だけを変え、名前は体の状態と並ばないよう下の記録カードに出す
+            OmamoriPetMobileAvatar(
+                visualState = visualState,
+                feeling = feeling,
+                description = stringResource(R.string.app_name),
+                size = HERO_PET_SIZE
+            )
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -516,7 +510,8 @@ private fun HeroStatusCard(
 @Composable
 private fun FeelingRecordCard(
     activeFeeling: Feeling?,
-    onRecord: suspend (Feeling) -> Unit
+    onRecord: suspend (Feeling) -> Unit,
+    onUndo: suspend () -> Unit
 ) {
     Card(
         colors = CardDefaults.cardColors(
@@ -529,6 +524,7 @@ private fun FeelingRecordCard(
             activeFeeling = activeFeeling,
             contentColor = MaterialTheme.colorScheme.onSurface,
             onRecord = onRecord,
+            onUndo = onUndo,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
         )
     }

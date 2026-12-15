@@ -3,14 +3,7 @@ package com.omamoripet.shared.model
 import kotlinx.serialization.Serializable
 
 const val CURRENT_ONBOARDING_VERSION = 1
-const val ONBOARDING_TOTAL_PAGES = 15
-
-@Serializable
-enum class OnboardingConcern {
-    CALM_DOWN,
-    LEARN_BASELINE,
-    UNDECIDED
-}
+const val ONBOARDING_TOTAL_PAGES = 4
 
 @Serializable
 enum class OnboardingDeviceStyle {
@@ -28,27 +21,9 @@ enum class OnboardingHapticChoice {
 
 @Serializable
 data class OnboardingAnswers(
-    val concern: OnboardingConcern = OnboardingConcern.UNDECIDED,
     val deviceStyle: OnboardingDeviceStyle = OnboardingDeviceStyle.UNDECIDED,
     val hapticChoice: OnboardingHapticChoice = OnboardingHapticChoice.UNDECIDED
 )
-
-enum class OnboardingValuePriority {
-    WATCH_FILTER_FIRST,
-    PHONE_BREATH_FIRST,
-    FEELING_WEEK_FIRST
-}
-
-/**
- * 価値のページに出す 1 枚を、まず悩み（1 問目）で選び、悩みが端末に左右される場合だけ端末（2 問目）で分ける。
- * 「いつもの落ち着きを知りたい」人には、気持ちを残して 7 日分を見渡せる価値を見せる。
- */
-fun resolveValuePriority(answers: OnboardingAnswers): OnboardingValuePriority =
-    when {
-        answers.concern == OnboardingConcern.LEARN_BASELINE -> OnboardingValuePriority.FEELING_WEEK_FIRST
-        answers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH -> OnboardingValuePriority.WATCH_FILTER_FIRST
-        else -> OnboardingValuePriority.PHONE_BREATH_FIRST
-    }
 
 data class WindowDotsState(
     val windowStart: Int,
@@ -190,20 +165,9 @@ class PraiseSelector {
 
 enum class OnboardingPageRole {
     HOOK,
-    CHOICE_CONCERN,
     CHOICE_DEVICE,
-    MATCH_DECLARATION,
-    IDENTITY,
-    VALUE,
-    CHOICE_HAPTICS,
-    HAPTICS_RESULT,
-    STEP_1,
-    STEP_2,
-    STEP_3,
-    TRY_IT,
-    TRY_RESULT,
-    EXPECTATION,
-    CONNECT
+    STEPS,
+    TRY_IT
 }
 
 sealed interface OnboardingAnalyticsEvent {

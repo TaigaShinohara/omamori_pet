@@ -163,128 +163,137 @@ fun SettingsMobileScreen(
         ) {
             SectionHeader(text = stringResource(R.string.settings_alerts_section))
 
-            ListItem(
-                leadingContent = { Icon(painterResource(R.drawable.ic_notifications_active_rounded), contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.settings_alerts_toggle)) },
-                trailingContent = {
-                    Switch(
-                        checked = prefs.alertsEnabled,
-                        onCheckedChange = null
+            if (uiState.hasWatchForAlerts) {
+                ListItem(
+                    leadingContent = { Icon(painterResource(R.drawable.ic_notifications_active_rounded), contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.settings_alerts_toggle)) },
+                    supportingContent = { Text(stringResource(R.string.settings_alerts_on_watch)) },
+                    trailingContent = {
+                        Switch(
+                            checked = prefs.alertsEnabled,
+                            onCheckedChange = null
+                        )
+                    },
+                    modifier = Modifier.toggleable(
+                        value = prefs.alertsEnabled,
+                        role = Role.Switch,
+                        onValueChange = { onUpdatePreferences(prefs.copy(alertsEnabled = it)) }
                     )
-                },
-                modifier = Modifier.toggleable(
-                    value = prefs.alertsEnabled,
-                    role = Role.Switch,
-                    onValueChange = { onUpdatePreferences(prefs.copy(alertsEnabled = it)) }
                 )
-            )
 
-            // 通知 OFF 時は関連する感度・おやすみ時間を折りたたみ、無効状態のノイズをなくす
-            AnimatedVisibility(
-                visible = prefs.alertsEnabled,
-                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
-            ) {
-                Column {
-                    val thresholdStateDesc = stringResource(R.string.settings_threshold_label, roundedSliderBpm)
-                    Column(
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
-                    ) {
-                        Text(
-                            text = thresholdStateDesc,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
-                        )
-                        Slider(
-                            value = sliderBpm,
-                            onValueChange = { next ->
-                                val nextInt = next.roundToInt()
-                                if (nextInt != roundedSliderBpm) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                }
-                                sliderBpm = next
-                            },
-                            onValueChangeFinished = {
-                                onUpdatePreferences(prefs.copy(elevationThresholdBpm = sliderBpm.roundToInt()))
-                            },
-                            valueRange = 10f..25f,
-                            steps = 2,
-                            modifier = Modifier.semantics {
-                                stateDescription = thresholdStateDesc
-                            }
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
+                // 通知 OFF 時は関連する感度・おやすみ時間を折りたたみ、無効状態のノイズをなくす
+                AnimatedVisibility(
+                    visible = prefs.alertsEnabled,
+                    enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                    exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+                ) {
+                    Column {
+                        val thresholdStateDesc = stringResource(R.string.settings_threshold_label, roundedSliderBpm)
+                        Column(
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.settings_threshold_sensitive),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = thresholdStateDesc,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
                             )
-                            Text(
-                                text = stringResource(R.string.settings_threshold_relaxed),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.settings_threshold_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        // 左寄せだと見出し（同じ色・大きさ）に見え、下のおやすみ時間の見出しのように読めるため右寄せにする
-                        TextButton(
-                            onClick = { thresholdDetailExpanded = !thresholdDetailExpanded },
-                            contentPadding = PaddingValues(start = 12.dp),
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .semantics {
-                                    stateDescription = if (thresholdDetailExpanded) expandedLabel else collapsedLabel
-                                }
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (thresholdDetailExpanded) {
-                                        R.string.settings_threshold_detail_hide
-                                    } else {
-                                        R.string.settings_threshold_detail_show
+                            Slider(
+                                value = sliderBpm,
+                                onValueChange = { next ->
+                                    val nextInt = next.roundToInt()
+                                    if (nextInt != roundedSliderBpm) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     }
-                                )
+                                    sliderBpm = next
+                                },
+                                onValueChangeFinished = {
+                                    onUpdatePreferences(prefs.copy(elevationThresholdBpm = sliderBpm.roundToInt()))
+                                },
+                                valueRange = 10f..25f,
+                                steps = 2,
+                                modifier = Modifier.semantics {
+                                    stateDescription = thresholdStateDesc
+                                }
                             )
-                        }
-                        AnimatedVisibility(
-                            visible = thresholdDetailExpanded,
-                            enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-                            exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
-                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_threshold_sensitive),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_threshold_relaxed),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
-                                text = stringResource(R.string.settings_threshold_reserve_note),
+                                text = stringResource(R.string.settings_threshold_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                                modifier = Modifier.padding(top = 4.dp)
                             )
+                            // 左寄せだと見出し（同じ色・大きさ）に見え、下のおやすみ時間の見出しのように読めるため右寄せにする
+                            TextButton(
+                                onClick = { thresholdDetailExpanded = !thresholdDetailExpanded },
+                                contentPadding = PaddingValues(start = 12.dp),
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .semantics {
+                                        stateDescription = if (thresholdDetailExpanded) expandedLabel else collapsedLabel
+                                    }
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (thresholdDetailExpanded) {
+                                            R.string.settings_threshold_detail_hide
+                                        } else {
+                                            R.string.settings_threshold_detail_show
+                                        }
+                                    )
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = thresholdDetailExpanded,
+                                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+                                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_threshold_reserve_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
                         }
-                    }
 
-                    ListItem(
-                        leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
-                        headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
-                        // 時刻は見出しに括弧で入れると、大きな文字で切れ目がなく数字の途中で割れる
-                        supportingContent = { Text(stringResource(R.string.settings_quiet_hours_range)) },
-                        trailingContent = {
-                            Switch(
-                                checked = prefs.quietHoursEnabled,
-                                onCheckedChange = null
+                        ListItem(
+                            leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
+                            headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
+                            // 時刻は見出しに括弧で入れると、大きな文字で切れ目がなく数字の途中で割れる
+                            supportingContent = { Text(stringResource(R.string.settings_quiet_hours_range)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = prefs.quietHoursEnabled,
+                                    onCheckedChange = null
+                                )
+                            },
+                            modifier = Modifier.toggleable(
+                                value = prefs.quietHoursEnabled,
+                                role = Role.Switch,
+                                onValueChange = { onUpdatePreferences(prefs.copy(quietHoursEnabled = it)) }
                             )
-                        },
-                        modifier = Modifier.toggleable(
-                            value = prefs.quietHoursEnabled,
-                            role = Role.Switch,
-                            onValueChange = { onUpdatePreferences(prefs.copy(quietHoursEnabled = it)) }
                         )
-                    )
+                    }
                 }
+            } else {
+                ListItem(
+                    leadingContent = { Icon(painterResource(R.drawable.ic_watch_rounded), contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.settings_alerts_needs_watch)) },
+                    supportingContent = { Text(stringResource(R.string.settings_alerts_needs_watch_detail)) }
+                )
             }
 
             SectionHeader(text = stringResource(R.string.settings_breathing_section))

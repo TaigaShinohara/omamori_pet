@@ -55,13 +55,10 @@ import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.ChoiceQuestionPage
-import com.omamoripet.mobile.ui.screens.ConnectPage
 import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
-import com.omamoripet.mobile.ui.screens.HapticsResultPage
-import com.omamoripet.mobile.ui.screens.OnboardingMockFocus
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
-import com.omamoripet.mobile.ui.screens.StepPage
-import com.omamoripet.mobile.ui.screens.ValuePage
+import com.omamoripet.mobile.ui.screens.StepsPage
+import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
@@ -75,8 +72,6 @@ import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
-import com.omamoripet.shared.model.OnboardingHapticChoice
-import com.omamoripet.shared.model.OnboardingValuePriority
 import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -210,7 +205,8 @@ class MobileScreenshotTest {
             onDismissHealthConnect = {},
             onDismissWatchGuide = {},
             onExitDemo = {},
-            onRecordFeeling = {}
+            onRecordFeeling = {},
+            onUndoFeeling = {}
         )
     }
 
@@ -483,11 +479,11 @@ class MobileScreenshotTest {
         composeRule.setContent {
             AppSurface {
                 ChoiceQuestionPage(
-                    title = stringResource(R.string.ob_p2_title),
+                    title = stringResource(R.string.ob_p3_title),
                     options = listOf(
-                        stringResource(R.string.ob_p2_opt1),
-                        stringResource(R.string.ob_p2_opt2),
-                        stringResource(R.string.ob_p2_opt3)
+                        stringResource(R.string.ob_p3_opt1),
+                        stringResource(R.string.ob_p3_opt2),
+                        stringResource(R.string.ob_p3_opt3)
                     ),
                     selectedIndex = null,
                     praisePool = listOf("a", "b", "c"),
@@ -502,59 +498,51 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    /** 「いつもの落ち着きを知りたい」を選んだ人の価値ページ：1週間の気持ちと深呼吸の並び。 */
-    @Test
-    fun onboarding_valueWeek() {
-        composeRule.setContent {
-            AppSurface {
-                ValuePage(
-                    priority = OnboardingValuePriority.FEELING_WEEK_FIRST,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
+    private fun captureSteps() {
+        composeRule.setContent { AppSurface { StepsPage(animationsEnabled = false, onNext = {}) } }
         composeRule.onRoot().captureRoboImage()
+        assertNoTextCut()
     }
 
-    /** ステップ1：ホームの見本で、ペットの周りに輪が付く。 */
+    /** 使い方の3つは1ページ。行の絵は本体で目にするもの（ペット・深呼吸の葉・気持ちの顔）。 */
     @Test
-    fun onboarding_stepPet() {
+    @Config(qualifiers = "+ja")
+    fun onboarding_ja_steps() = captureSteps()
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun onboarding_ja_steps_smallDoubleText() = captureSteps()
+
+    private fun captureTry(completed: Boolean) {
         composeRule.setContent {
             AppSurface {
-                StepPage(
-                    stepNumber = 1,
-                    title = stringResource(R.string.ob_p9_title),
-                    body = stringResource(R.string.ob_p9_body),
-                    focus = OnboardingMockFocus.PET,
-                    isCurrentPage = true,
+                TryItBreathingPage(
+                    completed = completed,
+                    hapticsEnabled = false,
+                    praisePool = listOf("a", "b", "c"),
+                    praiseSelector = PraiseSelector(),
                     animationsEnabled = false,
-                    onNext = {}
+                    onLockChange = {},
+                    onCompletedTry = {},
+                    onStartBreathing = {},
+                    onGoHome = {},
+                    onTryLater = {}
                 )
             }
         }
         composeRule.onRoot().captureRoboImage()
+        assertNoTextCut()
     }
 
-    /** ステップ3：同じ見本で、気持ちの顔の行が主役になり「いい感じ」が残った状態。 */
+    /** 最後のページ：試す前は「ひと息ためす」の大きなボタンと「あとで試す」。 */
     @Test
-    fun onboarding_stepFeelings() {
-        composeRule.setContent {
-            AppSurface {
-                StepPage(
-                    stepNumber = 3,
-                    title = stringResource(R.string.ob_p11_title),
-                    body = stringResource(R.string.ob_p11_body),
-                    focus = OnboardingMockFocus.FEELINGS,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
-        composeRule.onRoot().captureRoboImage()
-    }
+    @Config(qualifiers = "+ja")
+    fun onboarding_ja_try() = captureTry(completed = false)
+
+    /** 試し終えたら、同じ場所が「1分間の深呼吸をはじめる」に変わる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun onboarding_ja_tryDone() = captureTry(completed = true)
 
     @Test
     fun history_empty() {
@@ -709,33 +697,15 @@ class MobileScreenshotTest {
         }
     }
 
-    private fun captureHapticsResult(choice: OnboardingHapticChoice) {
-        composeRule.setContent {
-            AppSurface {
-                HapticsResultPage(
-                    hapticChoice = choice,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onNext = {}
-                )
-            }
-        }
-        // 図形と本文は 160ms ずつ遅れて現れるので、出そろってから撮る
-        composeRule.mainClock.advanceTimeBy(1_000)
-        composeRule.onRoot().captureRoboImage()
-    }
-
-    /** 振動つき・画面だけのどちらを選んだかを、バッジのアイコンで示す。 */
-    @Test
-    @Config(qualifiers = "+ja")
-    fun onboarding_ja_hapticsVibration() = captureHapticsResult(OnboardingHapticChoice.WITH_HAPTICS)
-
-    @Test
-    @Config(qualifiers = "+ja")
-    fun onboarding_ja_hapticsVisual() = captureHapticsResult(OnboardingHapticChoice.VISUAL_ONLY)
-
     @Test
     fun settings_default() = captureSettings(MobileUiState())
+
+    /** ウォッチがある人には通知のスイッチと感度を出す。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_watch() = captureSettings(
+        MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH))
+    )
 
     // ---- ホームの状態ごとの文言：同じ語・数値・提案は画面に 1 回だけ ----
 
@@ -780,13 +750,13 @@ class MobileScreenshotTest {
     @Test
     @Config(qualifiers = "+ja")
     fun home_ja_recording() {
-        // 記録して 3 分以内。名前はペットの下にだけ出し、顔の下はチェックにする
+        // 記録して 3 分以内。名前は記録カードの 1 行にだけ出し（取り消せる）、顔の下はチェックにする
         captureHome(
             calmOnWatch(japanese = true).copy(
                 feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, System.currentTimeMillis()))
             )
         )
-        assertShownOnce("不安")
+        assertShownOnce("不安", "を記録しました", "取り消す")
         composeRule.onNodeWithContentDescription("不安")
             .assertHasClickAction()
             .assertWidthIsAtLeast(64.dp)
@@ -1011,23 +981,7 @@ class MobileScreenshotTest {
 
     @Test
     @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
-    fun onboarding_ja_lastPage_smallDoubleText() {
-        composeRule.setContent {
-            AppSurface {
-                ConnectPage(
-                    completePraise = "",
-                    tryItCompleted = true,
-                    isCurrentPage = true,
-                    animationsEnabled = false,
-                    onStartBreathing = {},
-                    onGoHome = {}
-                )
-            }
-        }
-        composeRule.mainClock.advanceTimeBy(1_000)
-        composeRule.onRoot().captureRoboImage()
-        assertNoTextCut()
-    }
+    fun onboarding_ja_lastPage_smallDoubleText() = captureTry(completed = true)
 
     private fun captureSettingsGuideOpened() {
         composeRule.setContent { AppSurface { Settings(MobileUiState()) } }

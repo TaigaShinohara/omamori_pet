@@ -12,7 +12,7 @@ import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
-import com.omamoripet.shared.model.OnboardingConcern
+import com.omamoripet.shared.model.OnboardingDeviceStyle
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,12 +36,12 @@ class OnboardingRestoreTest {
             }
         }
         compose.onNodeWithText(context.getString(R.string.ob_next)).performClick()
-        compose.onNodeWithText(context.getString(R.string.ob_p2_opt2)).performClick()
+        compose.onNodeWithText(context.getString(R.string.ob_p3_opt2)).performClick()
         compose.mainClock.advanceTimeBy(1_500)
-        compose.onNodeWithText(context.getString(R.string.ob_p3_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.ob_steps_title)).assertExists()
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(context.getString(R.string.ob_p3_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.ob_steps_title)).assertExists()
         compose.onNodeWithText(context.getString(R.string.ob_skip)).performClick()
-        compose.runOnIdle { assertEquals(OnboardingConcern.LEARN_BASELINE, saved?.concern) }
+        compose.runOnIdle { assertEquals(OnboardingDeviceStyle.PHONE_ONLY, saved?.deviceStyle) }
     }
 }

@@ -444,7 +444,8 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             onDismissHealthConnect = { repository.dismissHealthConnectOnHome() },
                             onDismissWatchGuide = { repository.dismissWatchGuideOnHome() },
                             onExitDemo = { repository.setDemoMode(MobileDemoMode.LIVE_WATCH) },
-                            onRecordFeeling = repository::recordFeeling
+                            onRecordFeeling = repository::recordFeeling,
+                            onUndoFeeling = repository::deleteFeeling
                         )
                     }
                     composable(TopDestination.HISTORY.route) {
@@ -518,6 +519,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                     old.aiPrepareFailed == new.aiPrepareFailed &&
                                     old.demoMode == new.demoMode &&
                                     old.isSimulated == new.isSimulated &&
+                                    old.hasWatchForAlerts == new.hasWatchForAlerts &&
                                     old.breathingSessions == new.breathingSessions &&
                                     old.calmEvents == new.calmEvents
                             }
