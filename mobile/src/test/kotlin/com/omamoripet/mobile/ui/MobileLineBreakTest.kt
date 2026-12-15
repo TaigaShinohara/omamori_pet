@@ -19,6 +19,7 @@ import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.data.WatchSetupStep
 import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
@@ -26,6 +27,7 @@ import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.PraiseSelector
@@ -94,6 +96,47 @@ class MobileLineBreakTest {
     @Test
     @Config(sdk = [35])
     fun onboardingLastPage_phraseBreakDevices() = checkOnboardingLastPage()
+
+    @Test
+    @Config(sdk = [30])
+    fun homeReserve_charBreakDevices() = checkHome(dayReserve(), R.string.reserve_title)
+
+    @Test
+    @Config(sdk = [35])
+    fun homeReserve_phraseBreakDevices() = checkHome(dayReserve(), R.string.reserve_title)
+
+    @Test
+    @Config(sdk = [30])
+    fun homeHealthConnect_charBreakDevices() = checkHome(healthConnectGuide(), R.string.hc_title)
+
+    @Test
+    @Config(sdk = [35])
+    fun homeHealthConnect_phraseBreakDevices() = checkHome(healthConnectGuide(), R.string.hc_title)
+
+    private fun dayReserve() = MobileUiState(dayReserve = DayReserve(sleepShortMinutes = 110))
+
+    private fun healthConnectGuide() =
+        MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE)
+
+    private fun checkHome(uiState: MobileUiState, @StringRes heading: Int) {
+        setScreen {
+            HomeMobileScreen(
+                uiState = uiState,
+                onOpenBreathing = {},
+                onTriggerWatchBreathing = {},
+                onRefreshAi = {},
+                onRequestHealthConnect = {},
+                onOpenHealthConnectSettings = {},
+                onUpdateHealthConnect = {},
+                onDismissHealthConnect = {},
+                onDismissWatchGuide = {},
+                onExitDemo = {},
+                onRecordFeeling = {},
+                onUndoFeeling = {}
+            )
+        }
+        assertBreaksAtWordEnds(heading)
+    }
 
     private fun checkSettings(deviceStyle: OnboardingDeviceStyle = OnboardingDeviceStyle.HAS_WATCH) {
         setScreen {

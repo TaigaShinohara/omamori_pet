@@ -159,13 +159,13 @@ class MobileNavigationTest {
         var state by mutableStateOf(MobileUiState())
         var openedWatchSetup = 0
         setSettings(state = { state }, onOpenWatchSetup = { openedWatchSetup++ })
-        composeRule.onNodeWithText("Elevated heart rate alerts").assertDoesNotExist()
+        composeRule.onNodeWithText("Heart rate alerts while still").assertDoesNotExist()
         composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed().performClick()
         assertEquals(1, openedWatchSetup)
 
         // つながっていても心拍が届くまでは、つなぎ方の入口を残す
         state = MobileUiState(isWatchConnected = true)
-        composeRule.onNodeWithText("Elevated heart rate alerts").assertIsDisplayed()
+        composeRule.onNodeWithText("Heart rate alerts while still").assertIsDisplayed()
         composeRule.onNodeWithText("No heart rate from your watch yet").assertIsDisplayed().performClick()
         assertEquals(2, openedWatchSetup)
 
@@ -212,14 +212,14 @@ class MobileNavigationTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Smarter on-device notes").assertDoesNotExist()
+        composeRule.onNodeWithText("Smarter notes").assertDoesNotExist()
 
         state = MobileUiState(aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE)
         composeRule.onNodeWithText("Prepare").performScrollTo().performClick()
         assertEquals(1, prepared)
 
         state = MobileUiState(aiBackendStatus = AiBackendStatus.GEMINI_NANO_AVAILABLE)
-        composeRule.onNodeWithText("Smarter on-device notes").assertExists()
+        composeRule.onNodeWithText("Smarter notes").assertExists()
         composeRule.onNodeWithText("Prepare").assertDoesNotExist()
 
         state = MobileUiState(aiPrepareFailed = true)
@@ -242,12 +242,12 @@ class MobileNavigationTest {
                 )
             }
         }
-        composeRule.onNodeWithText("See it on Now").assertDoesNotExist()
+        composeRule.onNodeWithText("See it on Home").assertDoesNotExist()
         composeRule.onNodeWithText("Elevated at rest").performClick()
         assertEquals(MobileDemoMode.DEMO_ELEVATED_AT_REST, chosen)
 
         state = MobileUiState(demoMode = MobileDemoMode.DEMO_ELEVATED_AT_REST)
-        composeRule.onNodeWithText("See it on Now").performScrollTo().performClick()
+        composeRule.onNodeWithText("See it on Home").performScrollTo().performClick()
         assertEquals(1, shown)
     }
 

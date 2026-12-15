@@ -424,7 +424,7 @@ class MobileScreenshotTest {
             feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, SYNC_TIME_MS - 3_600_000L))
         )
         composeRule.setContent { AppSurface { Home(state) } }
-        composeRule.onNodeWithText("Today may be a lower-reserve day").performScrollTo().performClick()
+        composeRule.onNodeWithText("Maybe take it easier today").performScrollTo().performClick()
         composeRule.onRoot().captureRoboImage()
     }
 
@@ -830,6 +830,11 @@ class MobileScreenshotTest {
         words.forEach { composeRule.onAllNodes(hasVisibleText(it)).assertCountEquals(1) }
     }
 
+    /** いつもの心拍との差（+18 など）は、状態の語が言うので数字では出さない。 */
+    private fun assertNoDifferenceNumber(difference: String) {
+        composeRule.onAllNodes(hasVisibleText(difference)).assertCountEquals(0)
+    }
+
     /** 改行を抑える文字は見えないので、外してから「その語を含むか」を比べる。 */
     private fun hasVisibleText(word: String) = SemanticsMatcher("見える文に「$word」を含む") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty()
@@ -895,14 +900,16 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja")
     fun home_ja_elevated() {
         captureHome(elevatedOnWatch(80, PetHeartRateColor.YELLOW))
-        assertShownOnce("80", "+18", "心拍", "高め", "静止", "深呼吸", "ゆっくり")
+        assertShownOnce("80", "高め", "じっと", "いつもは", "深呼吸", "ゆっくり")
+        assertNoDifferenceNumber("+18")
     }
 
     @Test
     @Config(qualifiers = "+ja-night")
     fun home_ja_dark_veryHigh() {
         captureHome(elevatedOnWatch(94, PetHeartRateColor.RED))
-        assertShownOnce("94", "+32", "心拍", "高め", "静止", "深呼吸", "ゆっくり")
+        assertShownOnce("94", "高め", "じっと", "いつもは", "深呼吸", "ゆっくり")
+        assertNoDifferenceNumber("+32")
     }
 
     @Test
@@ -938,7 +945,7 @@ class MobileScreenshotTest {
     @Test
     @Config(qualifiers = "+ja")
     fun home_ja_offWrist() {
-        // 手首から外れている間は数値がないので、目安と静止の行も出さない
+        // 手首から外れている間は数値がないので、心拍と「じっと · いつもは」の行も出さない
         composeRule.setContent {
             AppSurface {
                 Home(
@@ -952,8 +959,8 @@ class MobileScreenshotTest {
                 )
             }
         }
-        composeRule.onAllNodes(hasVisibleText("目安")).assertCountEquals(0)
-        composeRule.onAllNodes(hasVisibleText("静止")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("いつもは")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("じっと")).assertCountEquals(0)
         assertShownOnce("手首")
     }
 
@@ -969,11 +976,11 @@ class MobileScreenshotTest {
         )
         composeRule.setContent { AppSurface { Home(state) } }
         composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
-        composeRule.onAllNodes(hasExactVisibleText("安静時心拍の連携")).assertCountEquals(0)
+        composeRule.onAllNodes(hasExactVisibleText("いつもの心拍の読み取り")).assertCountEquals(0)
 
         state = state.copy(watchGuideDismissedOnHome = true)
         composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(0)
-        composeRule.onAllNodes(hasExactVisibleText("安静時心拍の連携")).assertCountEquals(1)
+        composeRule.onAllNodes(hasExactVisibleText("いつもの心拍の読み取り")).assertCountEquals(1)
     }
 
     // ---- ひとこと：中身があるときだけ出し、更新は言葉が変わり得るときだけ ----
@@ -1079,13 +1086,13 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja-w360dp-h800dp", fontScale = 1.3f)
     fun home_ja_narrowLargeText() = captureHome(calmOnWatch(japanese = true))
 
-    /** 狭い画面の大きな文字では、主役カードの静止の行が 2 行になる。アイコンは 1 行目の文と離さない。 */
+    /** 狭い画面の大きな文字では、主役カードの「じっと · いつもは」の行が 2 行になる。アイコンは 1 行目の文と離さない。 */
     @Test
     @Config(qualifiers = "+ja-w320dp-h800dp", fontScale = 1.5f)
     fun home_ja_smallLargerText() {
         captureHome(calmOnWatch(japanese = true))
-        // 2 行に分けても、静止と目安は 1 つのまとまりとして読み上げる
-        composeRule.onNode(hasVisibleText("静止") and hasVisibleText("目安")).assertExists()
+        // 2 行に分けても、静止の状況といつもの心拍は 1 つのまとまりとして読み上げる
+        composeRule.onNode(hasVisibleText("じっと") and hasVisibleText("いつもは")).assertExists()
     }
 
     /** 文字 2.0 倍の最も狭い幅。主ボタンは余白を詰めて 1 行に収め、どの文字も欠けない。 */

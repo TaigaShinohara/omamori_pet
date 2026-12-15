@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">お守りペット</string>
 
-    <string name="nav_now">いま</string>
+    <string name="nav_now">ホーム</string>
     <string name="nav_history">きろく</string>
     <string name="nav_settings">設定</string>
 
@@ -13,16 +13,17 @@
     <string name="state_phone_ready_desc">ペットと一緒に、呼吸を整\u2060え\u2060ま\u2060す\u2060。</string>
     <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
 
-    <string name="watch_badge_demo">デモ中</string>
+    <string name="watch_badge_demo">見⁠本⁠を​表⁠示⁠中</string>
     <string name="watch_badge_demo_exit">終了</string>
     <string name="watch_badge_connected">ウォッチ · %1$s</string>
 
+    <string name="heart_rate_label">心⁠拍</string>
     <string name="heart_rate_unit">bpm</string>
-    <string name="baseline_format">目\u2060安\u00A0%1$d\u00A0bpm</string>
-    <string name="baseline_hc_only">安静時目安\u00A0%1$d\u00A0bpm</string>
+    <string name="baseline_format">い⁠つ⁠も⁠は %1$d bpm</string>
+    <string name="baseline_hc_only">い⁠つ⁠も⁠の​心⁠拍 %1$d bpm</string>
 
-    <string name="motion_still">静\u2060止\u00A03\u2060分+</string>
-    <string name="motion_moving">静止を確認中</string>
+    <string name="motion_still">3⁠分⁠以⁠上​じ⁠っ⁠と</string>
+    <string name="motion_moving">じ⁠っ⁠と​し⁠て⁠い⁠る⁠か​確⁠認⁠中</string>
 
     <string name="cta_breathe_phone">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="cta_breathe_watch">ウ\u2060ォ\u2060ッ\u2060チ\u2060で\u200B開\u2060く</string>
@@ -62,24 +63,24 @@
     <string name="ai_read_more">もっと読む</string>
     <string name="ai_read_less">閉じる</string>
     <string name="ai_nano_title">ひ\u2060と\u2060こ\u2060と\u2060の\u200B言\u2060葉\u2060づ\u2060く\u2060り</string>
-    <string name="ai_nano_ready">準\u2060備\u2060済\u2060み\u00A0· 外\u2060部\u2060送\u2060信\u2060な\u2060し</string>
+    <string name="ai_nano_ready">使⁠え⁠ま⁠す（内⁠容⁠は​ス⁠マ⁠ホ⁠の​外⁠に​送⁠り⁠ま⁠せ⁠ん）</string>
     <string name="ai_nano_downloadable">よ\u2060り\u2060自\u2060然\u2060な\u200B言\u2060葉\u2060に\u200Bで\u2060き\u2060ま\u2060す</string>
     <string name="ai_download_btn">準備する</string>
     <string name="ai_preparing">準備中…</string>
     <string name="ai_prepare_failed">準備できませんでした。標準の言葉をお届けします。</string>
 
-    <string name="hc_title">安\u2060静\u2060時\u200B心\u2060拍\u2060の\u200B連\u2060携</string>
-    <string name="hc_missing_perm">いつもの目安を合わせるため読み取ります。</string>
+    <string name="hc_title">い⁠つ⁠も⁠の​心⁠拍⁠の​読⁠み⁠取⁠り</string>
+    <string name="hc_missing_perm">あなたのいつもの心拍に合わせます。Health Connect（健康データをまとめるAndroidの機能）から読みます。</string>
     <string name="hc_denied_recovery">許可オフです。このまま深呼吸は使えます。</string>
     <string name="hc_update_required">Health Connect の更新が必要です。</string>
     <string name="hc_grant_btn">許可する</string>
     <string name="hc_open_settings_btn">設\u2060定\u2060を\u200B開\u2060く</string>
     <string name="hc_update_btn">更新する</string>
     <string name="hc_later_btn">あとで</string>
-    <string name="hc_unavailable">未導入でも、ウォッチの学習とスマホの深呼吸は使えます。</string>
+    <string name="hc_unavailable">Health Connect が使えなくても、ウォッチの心拍と深呼吸はそのまま使えます。</string>
 
     <string name="history_title">きろく</string>
-    <string name="history_demo_summary">デモ記録 · %1$d回</string>
+    <string name="history_demo_summary">見本の記録 · %1$d回</string>
     <string name="history_week_title">この7日</string>
     <string name="history_week_breaths">深呼吸%1$d\u2060回</string>
     <string name="history_week_breaths_today">深呼吸%1$d\u2060回（今\u2060日\u2060%2$d\u2060回）</string>
@@ -95,19 +96,19 @@
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
-    <string name="history_empty_body">深呼吸と、心拍が高めのときの通知がここに残ります。</string>
+    <string name="history_empty_body">深呼吸、心拍が高めの通知、残した気持ちが、ここに並びます。</string>
     <string name="history_try_breathing">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="history_breath_item">深呼吸</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
     <string name="history_breath_duration">%1$d\u2060秒</string>
     <string name="history_event_item">心\u2060拍\u2060が\u200B高\u2060め\u2060の\u2060通\u2060知</string>
-    <string name="history_event_detail">%1$d\u00A0bpm（目\u2060安\u00A0%2$d）</string>
+    <string name="history_event_detail">%1$d bpm（い⁠つ⁠も⁠は %2$d）</string>
     <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">通\u2060知\u2060を\u200B1\u2060時\u2060間\u2060休\u2060止</string>
-    <string name="history_demo_tag">デモ</string>
+    <string name="history_demo_tag">見本</string>
 
     <string name="settings_alerts_section">通知</string>
-    <string name="settings_alerts_toggle">静\u2060止\u2060中\u2060の\u200B心\u2060拍\u2060通\u2060知</string>
+    <string name="settings_alerts_toggle">じ⁠っ⁠と​し⁠て⁠い⁠る​と⁠き⁠の​心⁠拍⁠通⁠知</string>
     <string name="settings_alerts_on_watch">通知はウ\u2060ォ\u2060ッ\u2060チに届きます</string>
     <string name="settings_alerts_needs_watch">心\u2060拍\u2060の\u200B通\u2060知\u2060に\u2060は\u200BPixel\u00A0Watch\u2060が\u200B必\u2060要\u2060で\u2060す</string>
     <string name="settings_alerts_needs_watch_detail">ウ\u2060ォ\u2060ッ\u2060チにお\u2060守\u2060り\u2060ペ\u2060ッ\u2060トを入れてつなぐと、ここで通知を設定できます。</string>
@@ -117,31 +118,31 @@
     <string name="settings_threshold_normal">ふ\u2060つ\u2060う</string>
     <string name="settings_threshold_less">少\u2060な\u2060め</string>
     <string name="settings_threshold_least">か\u2060な\u2060り\u200B少\u2060な\u2060め</string>
-    <string name="settings_threshold_from">目安\u00A0+\u2060%1$d\u00A0bpm\u00A0か\u2060ら</string>
+    <string name="settings_threshold_from">い⁠つ⁠も⁠よ⁠り​%1$d bpm⁠高⁠い⁠と​通⁠知</string>
     <string name="settings_quiet_hours">お\u2060や\u2060す\u2060み\u200B時\u2060間</string>
     <string name="settings_quiet_hours_range">23:00\u2060〜\u206007:00</string>
     <string name="settings_haptics_toggle">深\u2060呼\u2060吸\u2060の\u200B振\u2060動\u2060ガ\u2060イ\u2060ド</string>
     <string name="settings_breathing_section">深呼吸</string>
-    <string name="settings_threshold_note">余裕が少なめの日は少し早め、通知は1\u2060日\u20603\u2060回までです。</string>
+    <string name="settings_threshold_note">ゆっくりめがよさそうな日は少し早め、通知は1日3回までです。</string>
     <string name="settings_threshold_detail_show">早\u2060め\u2060る\u2060条\u2060件\u2060を\u200B見\u2060る</string>
     <string name="settings_threshold_detail_hide">閉じる</string>
-    <string name="settings_health_data_title">Health\u00A0Connect の\u200B読\u2060み\u2060取\u2060り</string>
-    <string name="settings_health_data_purpose">睡眠や心拍を通知と記録に使います。</string>
+    <string name="settings_health_data_title">睡⁠眠⁠や​心⁠拍⁠の​読⁠み⁠取⁠り</string>
+    <string name="settings_health_data_purpose">Health Connect（健康データをまとめるAndroidの機能）から読み、通知と記録に使います。</string>
     <string name="settings_health_data_none">ま\u2060だ\u2060許\u2060可\u200Bし\u2060て\u2060い\u2060ま\u2060せ\u2060ん</string>
     <string name="settings_health_data_partial">一\u2060部\u2060だ\u2060け\u200B許\u2060可\u2060し\u2060て\u2060い\u2060ま\u2060す</string>
     <string name="settings_health_data_all">許可済み</string>
-    <string name="settings_health_data_all_with_baseline">許可済み\u200B（安\u2060静\u2060時\u200B目\u2060安\u00A0%1$d\u00A0bpm）</string>
-    <string name="settings_demo_state_label">「い\u2060ま」\u2060に\u200B表\u2060示\u2060す\u2060る\u2060状\u2060態</string>
+    <string name="settings_health_data_all_with_baseline">許可済み​（い⁠つ⁠も⁠の​心⁠拍 %1$d bpm）</string>
+    <string name="settings_demo_state_label">「ホ⁠ー⁠ム」⁠に​表⁠示⁠す⁠る⁠状⁠態</string>
     <string name="settings_integrations_section">健\u2060康\u200Bデ\u2060ー\u2060タ</string>
-    <string name="settings_integrations_connected">連携中</string>
+    <string name="settings_integrations_connected">使用中</string>
     <string name="settings_integrations_not_set">未設定</string>
     <string name="settings_data_section">データ</string>
     <string name="settings_usage_section">使い方</string>
     <string name="settings_samples_row">見\u2060本\u2060の\u200B画\u2060面\u2060を\u200B試\u2060す</string>
     <string name="settings_samples_showing">表示中：%1$s</string>
     <string name="settings_samples_title">見\u2060本\u2060の\u200B画\u2060面</string>
-    <string name="settings_samples_notice">ここで選ぶと「いま」の画面に見本を出します。本当の心拍ではありません。</string>
-    <string name="settings_samples_show_now">「\u2060い\u2060ま\u2060」\u2060で\u200B見\u2060る</string>
+    <string name="settings_samples_notice">ここで選ぶと「ホーム」の画面に見本を出します。本当の心拍ではありません。</string>
+    <string name="settings_samples_show_now">「ホーム」で見る</string>
     <string name="settings_back">もどる</string>
     <string name="settings_privacy_item">デ\u2060ー\u2060タ\u2060と\u200Bプ\u2060ラ\u2060イ\u2060バ\u2060シ\u2060ー</string>
     <string name="settings_replay_onboarding">は\u2060じ\u2060め\u2060の\u200B案\u2060内\u2060を\u2060見\u2060る</string>
@@ -149,16 +150,16 @@
     <string name="demo_calm">おだやか</string>
     <string name="demo_elevated">静\u2060止\u2060中\u2060に\u200B高\u2060め</string>
     <string name="demo_moving">歩\u2060い\u2060た\u200B直\u2060後</string>
-    <string name="settings_clear_demo">デ\u2060モ\u2060記\u2060録\u2060を\u200B消\u2060去</string>
+    <string name="settings_clear_demo">見⁠本⁠の⁠記⁠録⁠を​消⁠去</string>
     <string name="settings_disclaimer_title">ご\u2060利\u2060用\u2060上\u2060の\u200B注\u2060意</string>
     <string name="settings_disclaimer_body">医療機器ではなく、自己観察とリラックスのためのアプリです。</string>
     <string name="settings_disclaimer_short">医療機器ではありません。自己観察とリラックスのためのア\u2060プ\u2060リ\u2060で\u2060す。</string>
 
     <string name="privacy_title">デ\u2060ー\u2060タ\u2060と\u200Bプ\u2060ラ\u2060イ\u2060バ\u2060シ\u2060ー</string>
     <string name="privacy_point_read_title">読\u2060み\u2060取\u2060る\u200Bデ\u2060ー\u2060タ</string>
-    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍の揺らぎ（HRV）・呼吸数・皮膚温をいつもの目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経の記録は個別に許可できます。</string>
-    <string name="privacy_point_local_title">端\u2060末\u2060内\u2060で\u2060の\u200B完\u2060結</string>
-    <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。ウォッチには安静時の目安と今日の余裕の段階だけを送ります。</string>
+    <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍の揺らぎ（HRV）・呼吸数・皮膚温を、いつもの心拍を知り、ゆっくりめがよい日を見つけるのに使います。睡眠・歩数・心拍は気持ちの記録に添えます。月経の記録は個別に許可できます。</string>
+    <string name="privacy_point_local_title">ス⁠マ⁠ホ⁠の⁠中⁠で​完⁠結</string>
+    <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。ウォッチへは、いつもの心拍と、通知をどれだけ早めるかの段階だけを送ります。</string>
     <string name="privacy_point_watch_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060か\u2060ら\u200B届\u2060く\u200Bデ\u2060ー\u2060タ</string>
     <string name="privacy_point_watch_body">ウォッチで「振り返り用の計測」をオンにすると、気持ちの記録の前後の心拍と動きがこのスマホへ届きます。ウォッチと直接つながらないときは、暗号化してGoogleのサーバーを通ることがあります。</string>
 
@@ -182,8 +183,8 @@
     <string name="ob_skip">スキップ</string>
     <string name="ob_next">つぎへ</string>
     <string name="ob_try_later">あ\u2060と\u2060で\u200B試\u2060す</string>
-    <string name="ob_try_later_snackbar">あとで「いま」からいつでも試せます</string>
-    <string name="ob_home_secondary">「い\u2060ま」\u2060を\u200B見\u2060る</string>
+    <string name="ob_try_later_snackbar">あとで「ホーム」からいつでも試せます</string>
+    <string name="ob_home_secondary">「ホ⁠ー⁠ム」を​見⁠る</string>
     <string name="ob_select_hint">選ぶと自動で進みます</string>
 
     <string name="ob_p1_title">な\u2060ん\u2060で\u2060も\u200Bな\u2060い\u2060の\u2060に、\u200B落\u2060ち\u2060着\u2060か\u2060な\u2060い\u200B日\u2060へ。</string>
@@ -235,14 +236,14 @@
     <string name="feeling_detail_legend_heart">心拍</string>
     <string name="feeling_detail_legend_movement">動き</string>
     <string name="feeling_detail_legend_breathing">深呼吸</string>
-    <string name="feeling_detail_legend_baseline">目安</string>
+    <string name="feeling_detail_legend_baseline">い⁠つ⁠も⁠の⁠心⁠拍</string>
     <string name="feeling_detail_timeline_a11y_with_watch">%1$sから%2$sのタイムライン。心拍は%4$d分中%3$d分計測、深呼吸%5$d回</string>
     <string name="feeling_detail_coverage">計測 %1$d/%2$d分</string>
-    <string name="feeling_detail_summary_with_baseline">計\u2060測\u00A0%1$d/%2$d\u2060分\u00A0· 目\u2060安\u00A0%3$d\u00A0bpm</string>
+    <string name="feeling_detail_summary_with_baseline">計⁠測 %1$d/%2$d⁠分 · い⁠つ⁠も⁠は %3$d bpm</string>
     <string name="feeling_detail_minutes_toggle">1分ごとの値</string>
     <string name="feeling_detail_bpm">%1$d bpm</string>
     <string name="feeling_detail_missing">—</string>
-    <string name="feeling_detail_still">静止</string>
+    <string name="feeling_detail_still">じ\u2060っ\u2060と</string>
     <string name="feeling_detail_moving">動きあり</string>
     <string name="feeling_detail_off_body">未装着</string>
     <string name="feeling_detail_minute">%1$s · %2$s · %3$s</string>
@@ -254,8 +255,8 @@
     <string name="feeling_period_settings_title">月\u2060経\u2060の\u200B記\u2060録</string>
     <string name="feeling_period_settings_summary">最\u2060終\u2060月\u2060経\u2060か\u2060ら\u2060の\u200B日\u2060数</string>
     <string name="feeling_health_detail_title">そ\u2060の\u2060と\u2060き\u2060の\u200Bデ\u2060ー\u2060タ</string>
-    <string name="feeling_health_detail_empty">この記録の睡眠・歩数・心拍は未取得です。</string>
-    <string name="feeling_health_sync_pending">Health Connect\u2060の\u200B同\u2060期\u2060待\u2060ち</string>
+    <string name="feeling_health_detail_empty">この記録には、睡眠・歩数・心拍のデータがありません。</string>
+    <string name="feeling_health_sync_pending">まだ読み取れていません</string>
     <string name="feeling_health_sleep">前\u2060夜\u2060の\u200B睡\u2060眠</string>
     <string name="feeling_health_wake">起床 %1$s</string>
     <string name="feeling_health_minutes">%1$d\u2060分</string>
@@ -275,23 +276,23 @@
     <string name="feeling_health_pressure">気圧 · %1$.1f hPa（%2$s）</string>
     <string name="feeling_delete_record">こ\u2060の\u2060気\u2060持\u2060ち\u2060の\u200B記\u2060録\u2060を\u2060削\u2060除</string>
     <string name="feeling_delete_record_detail">このスマホに保存した気持ちと、その記録に添えた健康データを削除します。</string>
-    <string name="reserve_title">今\u2060日\u2060は\u200B余\u2060裕\u2060が\u200B少\u2060な\u2060め\u2060か\u2060も</string>
+    <string name="reserve_title">今⁠日⁠は​ゆ⁠っ⁠く⁠り⁠め⁠が​よ⁠さ⁠そ⁠う</string>
     <string name="reserve_alerts_earlier">ウォッチでは、いつもより少し早めにお知らせします。</string>
     <string name="reserve_reason_sleep">前夜の睡眠が、いつもより%1$s\u2060短\u2060め</string>
-    <string name="reserve_reason_resting">安静時心拍が、いつもより%1$d\u00A0bpm\u2060高\u2060め</string>
+    <string name="reserve_reason_resting">休んでいるときの心拍が、いつもより%1$d bpm⁠高⁠め</string>
     <string name="reserve_reason_feeling">今日、しんどめの気持ちを記録</string>
     <string name="reserve_note">体調や過ごし方でも変わります。診断ではありません。</string>
-    <string name="settings_threshold_reserve_note">睡眠・安静時心拍・心拍の揺らぎ（HRV）・気持ちの記録から余裕が少なめの日は、3〜5 bpm低い心拍から通知します。体調の変化かもしれない日は、体の数値では下げません。</string>
+    <string name="settings_threshold_reserve_note">寝不足の日、休んでいるときの心拍が高い日、心拍の揺らぎが小さい日、しんどい気持ちを残した日は、通知する心拍を3〜5 bpm下げます。体調の変化かもしれない日は、体の数値では下げません。</string>
     <string name="reserve_body_title">体\u2060調\u2060の\u200B変\u2060化\u2060か\u2060も</string>
     <string name="reserve_alerts_unchanged">ウォッチの通知は、いつものままです。</string>
     <string name="reserve_reason_skin">夜の皮膚温が、いつもより%1$.1f℃\u2060高\u2060め</string>
     <string name="reserve_reason_breathing">夜の呼吸数が、いつもより1\u2060分あたり%1$.1f\u2060回多め</string>
-    <string name="reserve_reason_hrv">心拍の揺らぎ（HRV）が、いつもより%1$d%%\u2060低\u2060め</string>
+    <string name="reserve_reason_hrv">心拍の揺らぎが、いつもより%1$d%%⁠小⁠さ⁠め</string>
     <string name="review_title">サ\u2060イ\u2060ン\u2060と\u200B気\u2060持\u2060ち\u2060の\u200B答\u2060え\u2060合\u2060わ\u2060せ</string>
     <string name="review_summary">睡眠や心拍のサインが気持ちと合うかを、記録した日で比べます。</string>
     <string name="review_line">%1$s：%2$s</string>
     <string name="review_signal_sleep">睡\u2060眠\u2060の\u200B短\u2060さ</string>
-    <string name="review_signal_resting">安\u2060静\u2060時\u200B心\u2060拍</string>
+    <string name="review_signal_resting">休⁠ん⁠で⁠い⁠る​と⁠き⁠の​心⁠拍</string>
     <string name="review_signal_hrv">心\u2060拍\u2060の\u200B揺\u2060ら\u2060ぎ</string>
     <string name="review_waiting">比\u2060べ\u2060ら\u2060れ\u2060た\u2060日 %1$d\u00A0/\u00A0%2$d\u2060日</string>
     <string name="review_few_contrast">サ\u2060イ\u2060ン\u2060の\u200Bあ\u2060る\u2060日\u2060・\u200Bな\u2060い\u2060日\u2060が\u200Bま\u2060だ\u200B偏\u2060っ\u2060て\u2060い\u2060ま\u2060す</string>
