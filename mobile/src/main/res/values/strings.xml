@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Omamori Pet</string>
 
-    <string name="nav_now">Now</string>
+    <string name="nav_now">Home</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
@@ -17,12 +17,13 @@
     <string name="watch_badge_demo_exit">Exit</string>
     <string name="watch_badge_connected">Watch · %1$s</string>
 
+    <string name="heart_rate_label">Heart rate</string>
     <string name="heart_rate_unit">bpm</string>
-    <string name="baseline_format">Base %1$d bpm</string>
-    <string name="baseline_hc_only">Resting base %1$d bpm</string>
+    <string name="baseline_format">Usually %1$d bpm</string>
+    <string name="baseline_hc_only">Your usual heart rate %1$d bpm</string>
 
-    <string name="motion_still">Still 3m+</string>
-    <string name="motion_moving">Rest not confirmed</string>
+    <string name="motion_still">Still for 3+ min</string>
+    <string name="motion_moving">Checking if you\'re still</string>
 
     <string name="cta_breathe_phone">1-min Breath</string>
     <string name="cta_breathe_watch">Open on Watch</string>
@@ -41,18 +42,18 @@
     <string name="ai_refreshing">Updating</string>
     <string name="ai_read_more">More</string>
     <string name="ai_read_less">Less</string>
-    <string name="ai_nano_title">Smarter on-device notes</string>
-    <string name="ai_nano_ready">Ready · Private</string>
+    <string name="ai_nano_title">Smarter notes</string>
+    <string name="ai_nano_ready">Ready · Nothing leaves your phone</string>
     <string name="ai_nano_downloadable">Smarter notes available</string>
     <string name="ai_download_btn">Prepare</string>
     <string name="ai_preparing">Preparing…</string>
     <string name="ai_prepare_failed">Couldn\'t prepare. Using standard calm notes.</string>
-    <string name="ai_nano_fallback">Standard calm notes · On-device AI unavailable</string>
+    <string name="ai_nano_fallback">Standard calm notes · AI isn\'t available on this phone</string>
     <string name="ai_verify_btn">Try</string>
     <string name="ai_verifying">Trying…</string>
 
-    <string name="hc_title">Resting HR Sync</string>
-    <string name="hc_missing_perm">Reads resting HR to tailor your baseline.</string>
+    <string name="hc_title">Read your usual heart rate</string>
+    <string name="hc_missing_perm">Matches your usual heart rate, read from Health Connect (Android\'s hub for health data).</string>
     <string name="hc_denied_recovery">Permission off. Breathing still works.</string>
     <string name="hc_update_required">Health Connect update needed.</string>
     <string name="hc_grant_btn">Allow</string>
@@ -82,36 +83,36 @@
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
     <string name="history_breath_duration">%1$ds</string>
     <string name="history_event_item">Elevated heart rate alert</string>
-    <string name="history_event_detail">%1$d\u00A0bpm (base\u00A0%2$d)</string>
+    <string name="history_event_detail">%1$d bpm (usually %2$d)</string>
     <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">Paused alerts (1h)</string>
     <string name="history_demo_tag">Demo</string>
 
     <string name="settings_alerts_section">Alerts</string>
-    <string name="settings_alerts_toggle">Elevated heart rate alerts</string>
+    <string name="settings_alerts_toggle">Heart rate alerts while still</string>
     <string name="settings_alerts_on_watch">Alerts appear on your watch</string>
     <string name="settings_alerts_needs_watch">Heart rate alerts need a Pixel Watch</string>
     <string name="settings_alerts_needs_watch_detail">Install this app on your watch and connect it to set up alerts here.</string>
-    <string name="settings_threshold_label">Sensitivity (+%1$d bpm)</string>
-    <string name="settings_threshold_sensitive">Sensitive</string>
-    <string name="settings_threshold_relaxed">Relaxed</string>
+    <string name="settings_threshold_label">Alert at %1$d bpm above usual</string>
+    <string name="settings_threshold_sensitive">More alerts</string>
+    <string name="settings_threshold_relaxed">Fewer alerts</string>
     <string name="settings_quiet_hours">Quiet hours</string>
     <string name="settings_quiet_hours_range">23:00–07:00</string>
     <string name="settings_haptics_toggle">Breathing vibration</string>
     <string name="settings_breathing_section">Breathing</string>
     <string name="settings_about_section">About</string>
-    <string name="settings_threshold_note">A little earlier on lower-reserve days, with at most 3 alerts a day.</string>
+    <string name="settings_threshold_note">On days to take it easier, alerts come a little earlier. At most 3 a day.</string>
     <string name="settings_threshold_detail_show">When it alerts earlier</string>
     <string name="settings_threshold_detail_hide">Close</string>
-    <string name="settings_health_data_title">Read from Health Connect</string>
-    <string name="settings_health_data_purpose">Sleep, heart rate and more, for alerts and your notes.</string>
+    <string name="settings_health_data_title">Read sleep and heart rate</string>
+    <string name="settings_health_data_purpose">From Health Connect, Android\'s hub for health data. Used for alerts and your notes.</string>
     <string name="settings_health_data_none">Not allowed yet</string>
     <string name="settings_health_data_partial">Partly allowed</string>
     <string name="settings_health_data_all">Allowed</string>
-    <string name="settings_health_data_all_with_baseline">Allowed (resting base %1$d bpm)</string>
-    <string name="settings_demo_state_label">State shown on Now</string>
+    <string name="settings_health_data_all_with_baseline">Allowed (usual heart rate %1$d bpm)</string>
+    <string name="settings_demo_state_label">State shown on Home</string>
     <string name="settings_integrations_section">Health Data &amp; AI</string>
-    <string name="settings_integrations_connected">Connected</string>
+    <string name="settings_integrations_connected">In use</string>
     <string name="settings_integrations_not_set">Not set</string>
     <string name="settings_guide_demo_section">Guide &amp; Demo</string>
     <string name="settings_privacy_item">Data &amp; Privacy</string>
@@ -132,9 +133,9 @@
 
     <string name="privacy_title">Data &amp; Privacy</string>
     <string name="privacy_point_read_title">What we read</string>
-    <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability (HRV), breathing rate and skin temperature set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
+    <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability (HRV), breathing rate and skin temperature are used to learn your usual heart rate and to spot days to take it easier; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
     <string name="privacy_point_local_title">Processed on-device</string>
-    <string name="privacy_point_local_body">Health Connect data is processed on this phone, and daily signs are kept for up to 90 days to check them against your records. The watch only receives your resting level and today\'s reserve level.</string>
+    <string name="privacy_point_local_body">Health Connect data is processed on this phone, and daily signs are kept for up to 90 days to check them against your records. The watch only receives your usual heart rate and how much earlier to alert.</string>
 
     <string name="avatar_tap_action">React gently</string>
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
@@ -156,8 +157,8 @@
     <string name="ob_skip">Skip</string>
     <string name="ob_next">Next</string>
     <string name="ob_try_later">Try later</string>
-    <string name="ob_try_later_snackbar">You can try a calm breath from the Now tab anytime.</string>
-    <string name="ob_home_secondary">Open Now tab</string>
+    <string name="ob_try_later_snackbar">You can try a calm breath from Home anytime.</string>
+    <string name="ob_home_secondary">Go to Home</string>
     <string name="ob_select_hint">Tap one to continue</string>
 
     <string name="ob_p1_title">For days you feel restless for no clear reason.</string>
@@ -214,11 +215,11 @@
     <string name="feeling_detail_legend_heart">Heart rate</string>
     <string name="feeling_detail_legend_movement">Movement</string>
     <string name="feeling_detail_legend_breathing">Breathing</string>
-    <string name="feeling_detail_legend_baseline">Base</string>
+    <string name="feeling_detail_legend_baseline">Usual</string>
     <string name="feeling_detail_timeline_a11y_with_watch">Timeline from %1$s to %2$s. Heart rate measured (minutes): %3$d of %4$d. Breathing sessions: %5$d</string>
     <string name="feeling_detail_timeline_a11y_breaths_only">Timeline from %1$s to %2$s. Breathing sessions: %3$d</string>
     <string name="feeling_detail_coverage">Measured %1$d/%2$d min</string>
-    <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d\u00A0min\u00A0· Base\u00A0%3$d\u00A0bpm</string>
+    <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d min · Usually %3$d bpm</string>
     <string name="feeling_detail_minutes_toggle">Minute-by-minute</string>
     <string name="feeling_detail_bpm">%1$d bpm</string>
     <string name="feeling_detail_missing">—</string>
@@ -234,7 +235,7 @@
     <string name="feeling_period_settings_title">Period records</string>
     <string name="feeling_period_settings_summary">Days since last period</string>
     <string name="feeling_health_detail_title">Data around this record</string>
-    <string name="feeling_health_detail_empty">Sleep, steps, and heart rate are unavailable for this record.</string>
+    <string name="feeling_health_detail_empty">There is no sleep, step or heart rate data for this record.</string>
     <string name="feeling_health_sync_pending">Waiting for Health Connect to sync</string>
     <string name="feeling_health_sleep">Previous night’s sleep</string>
     <string name="feeling_health_wake">Woke at %1$s</string>
@@ -255,24 +256,24 @@
     <string name="feeling_health_pressure">Air pressure · %1$.1f hPa at %2$s</string>
     <string name="feeling_delete_record">Delete this feeling record</string>
     <string name="feeling_delete_record_detail">This removes the feeling and its saved health observations from this phone.</string>
-    <string name="reserve_title">Today may be a lower-reserve day</string>
+    <string name="reserve_title">Maybe take it easier today</string>
     <string name="reserve_alerts_earlier">Your watch will check in a little earlier than usual.</string>
     <string name="reserve_reason_sleep">Last night\'s sleep was %1$s shorter than usual</string>
     <string name="reserve_reason_resting">Resting heart rate is %1$d bpm above usual</string>
     <string name="reserve_reason_feeling">You noted a harder feeling today</string>
     <string name="reserve_note">Health and daily life change this too. It is not a diagnosis.</string>
-    <string name="settings_threshold_reserve_note">On days when sleep, resting heart rate, heart rate variability (HRV) or your feelings suggest lower reserve, alerts start 3–5 bpm lower. Body readings don\'t lower it on days your body may be changing.</string>
+    <string name="settings_threshold_reserve_note">On days with short sleep, a higher resting heart rate, lower heart rate variability or a harder feeling, the alert level drops by 3–5 bpm. Body readings don\'t lower it on days your body may be changing.</string>
     <string name="reserve_body_title">Your body may be changing today</string>
     <string name="reserve_alerts_unchanged">Watch alerts stay at your usual level.</string>
     <string name="reserve_reason_skin">Night skin temperature is %1$.1f°C above usual</string>
     <string name="reserve_reason_breathing">Night breathing rate is %1$.1f per minute above usual</string>
-    <string name="reserve_reason_hrv">Heart rate variability (HRV) is %1$d%% below usual</string>
+    <string name="reserve_reason_hrv">Heart rate variability is %1$d%% below usual</string>
     <string name="review_title">Do the signs match your feelings?</string>
     <string name="review_summary">Checks sleep and heart signs against the days you noted a feeling.</string>
     <string name="review_line">%1$s: %2$s</string>
     <string name="review_signal_sleep">Short sleep</string>
     <string name="review_signal_resting">Resting heart rate</string>
-    <string name="review_signal_hrv">HRV</string>
+    <string name="review_signal_hrv">Heart rate variability</string>
     <string name="review_waiting">Days compared: %1$d/%2$d</string>
     <string name="review_few_contrast">Days with and without it are still uneven</string>
     <string name="review_one_sided">Needs notes on both good and other days</string>

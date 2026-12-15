@@ -255,7 +255,6 @@ private fun HeroStatusCard(
     val contentColor by animateColorAsState(targetContentColor, animationSpec = colorSpec, label = "heroFg")
 
     val heartRate = uiState.currentHeartRateBpm.takeUnless { isPhoneOnlyIdle }
-    val delta = heartRate?.minus(uiState.restingBaselineBpm)
     // Watch とつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
     val stateTitle = if (isPhoneOnlyIdle && !uiState.isWatchConnected) {
         stringResource(R.string.state_phone_ready_title)
@@ -377,27 +376,29 @@ private fun HeroStatusCard(
                     )
                 }
                 if (heartRate != null) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
+                    // 何の数字かを前に書く。大きな文字で入りきらなければ語と数値の 2 行にし、数値と単位は離さない
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        itemVerticalAlignment = Alignment.Bottom,
                         modifier = Modifier.semantics(mergeDescendants = true) {}
                     ) {
                         Text(
-                            text = heartRate.toString(),
-                            style = MaterialTheme.typography.displaySmall
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = buildString {
-                                append(stringResource(R.string.heart_rate_unit))
-                                if (delta != null) {
-                                    val sign = if (delta >= 0) "+" else ""
-                                    // 「bpm (+15)」は行をまたがせない
-                                    append("\u00A0($sign$delta)")
-                                }
-                            },
-                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            text = stringResource(R.string.heart_rate_label),
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = heartRate.toString(),
+                                style = MaterialTheme.typography.displaySmall
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.heart_rate_unit),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
                     }
                 }
                 if (showMotionLine) {

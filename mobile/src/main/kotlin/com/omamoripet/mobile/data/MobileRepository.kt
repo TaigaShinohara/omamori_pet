@@ -1,6 +1,7 @@
 package com.omamoripet.mobile.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -719,13 +720,12 @@ class MobileRepository(
         val isJapanese = java.util.Locale.getDefault().language == "ja"
         _uiState.update { it.copy(isAiVerifying = true, aiVerifyMessage = null) }
         val result = advisorEngine.verifyGeneration()
-        val message = when {
-            result.success ->
-                if (isJapanese) "生成できました。端末AIが使えます。" else "Generation works. On-device AI is available."
-            result.detail != null ->
-                if (isJapanese) "生成できませんでした（${result.detail}）" else "Generation failed (${result.detail})"
-            else ->
-                if (isJapanese) "生成できませんでした。標準の言葉をお届けします。" else "Generation failed. Standard calm notes will be used."
+        // 失敗の理由は例外名などの開発向けの文なので、画面には出さずログに残す
+        result.detail?.let { Log.w("MobileRepository", "verifyAiGeneration: $it") }
+        val message = if (result.success) {
+            if (isJapanese) "作れました。このスマホでAIが使えます。" else "It worked. AI is available on this phone."
+        } else {
+            if (isJapanese) "作れませんでした。標準の言葉をお届けします。" else "It didn't work. Standard calm notes will be used."
         }
         _uiState.update {
             it.copy(
