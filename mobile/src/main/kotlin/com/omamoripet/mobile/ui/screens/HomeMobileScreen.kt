@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,12 +51,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +90,7 @@ fun HomeMobileScreen(
     onUpdateHealthConnect: () -> Unit,
     onDismissHealthConnect: () -> Unit,
     onDismissWatchGuide: () -> Unit,
+    onOpenWatchSetup: () -> Unit = {},
     onExitDemo: () -> Unit,
     onRecordFeeling: suspend (Feeling) -> Unit,
     onUndoFeeling: suspend (String) -> Unit
@@ -100,7 +98,6 @@ fun HomeMobileScreen(
     val latestRecord = uiState.feelingRecords.firstOrNull()
     val feeling = activeFeelingFace(latestRecord)
 
-    val hasWatchData = uiState.lastWatchSyncMs != null
     val needsHealthConnectAction =
         uiState.healthConnectAvailability != HealthConnectAvailability.UNAVAILABLE &&
             !uiState.hasHealthConnectPermission &&
@@ -108,7 +105,7 @@ fun HomeMobileScreen(
             uiState.onboardingAnswers.deviceStyle != OnboardingDeviceStyle.PHONE_ONLY
     val showWatchGuide =
         uiState.onboardingAnswers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH &&
-            !hasWatchData &&
+            uiState.needsWatchSetup &&
             !uiState.isSimulated &&
             !uiState.watchGuideDismissedOnHome
     // 状況で出る案内は一度に 1 枚だけ。今日の体の状況 → Watch の接続 → Health Connect の順に譲る
@@ -142,7 +139,10 @@ fun HomeMobileScreen(
                 reserve = uiState.dayReserve,
                 watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
             )
-            HomeNotice.WATCH_GUIDE -> WatchSetupGuideCard(onDismiss = onDismissWatchGuide)
+            HomeNotice.WATCH_GUIDE -> WatchSetupGuideCard(
+                onOpen = onOpenWatchSetup,
+                onDismiss = onDismissWatchGuide
+            )
             else -> Unit
         }
         AiReflectionCard(
@@ -543,36 +543,24 @@ private fun FeelingRecordCard(
     }
 }
 
+/** ウォッチの持ち主で、まだ心拍が届いていないときの入口。手順は「ウォッチをつなぐ」画面が案内する。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WatchSetupGuideCard(
+    onOpen: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val animationsEnabled = LocalAnimationsEnabled.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-
-    val expandedLabel = stringResource(R.string.section_expanded)
-    val collapsedLabel = stringResource(R.string.section_collapsed)
-
     OutlinedCard(
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(
-                animationSpec = if (animationsEnabled) OmamoriMotion.spatialDefault() else snap()
-            )
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 56.dp)
-                    .semantics {
-                        stateDescription = if (expanded) expandedLabel else collapsedLabel
-                    }
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_watch_rounded),
@@ -581,34 +569,25 @@ private fun WatchSetupGuideCard(
                 )
                 Text(
                     text = stringResource(R.string.watch_guide_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(if (expanded) 90f else 0f)
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-                exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                // 主役カードの主ボタンと競合させないため、塗りボタンは使わない
+                TextButton(
+                    onClick = onOpen,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text(stringResource(R.string.watch_guide_step1), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.watch_guide_step2), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.watch_guide_step3), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.watch_guide_dismiss))
-                    }
+                    Text(stringResource(R.string.watch_guide_open), textAlign = TextAlign.Center)
+                }
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.watch_guide_dismiss), textAlign = TextAlign.Center)
                 }
             }
         }

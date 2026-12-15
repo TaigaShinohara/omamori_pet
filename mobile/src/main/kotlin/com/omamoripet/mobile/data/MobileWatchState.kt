@@ -24,12 +24,19 @@ internal fun shownBaseline(watch: WatchLivePayload?, healthConnectRestingBpm: In
     else -> null
 }
 
+/** 送信時点で古くなっていた心拍を持つか。古い心拍と、それに基づく状態は現在値として扱わない。 */
+private val WatchLivePayload.hasStaleReading: Boolean
+    get() = !isSimulated && currentHeartRateBpm != null &&
+        liveAtEpochMs - updatedAtEpochMs > 2 * MeasurementFreshness.HEART_RATE_MAX_AGE_MS
+
+/** 現在値として扱える心拍を持つか。 */
+internal val WatchLivePayload.hasCurrentHeartRate: Boolean
+    get() = currentHeartRateBpm != null && !hasStaleReading
+
 internal fun MobileUiState.withWatchMeasurements(payload: WatchLivePayload): MobileUiState {
     val (baselineBpm, baselineSource) = shownBaseline(payload, healthConnectRestingBpm)
         ?: (payload.restingBaselineBpm to payload.baselineSource)
-    // 送信時点で古くなっていた心拍と、それに基づく状態は現在値として扱わない
-    val staleReading = !payload.isSimulated && payload.currentHeartRateBpm != null &&
-        payload.liveAtEpochMs - payload.updatedAtEpochMs > 2 * MeasurementFreshness.HEART_RATE_MAX_AGE_MS
+    val staleReading = payload.hasStaleReading
     val bpm = payload.currentHeartRateBpm.takeUnless { staleReading }
     return copy(
         omamoriState = if (staleReading) OmamoriState.RESTING else payload.omamoriState,

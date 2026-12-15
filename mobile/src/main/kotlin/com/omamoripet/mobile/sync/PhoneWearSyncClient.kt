@@ -186,6 +186,16 @@ class PhoneWearSyncClient(private val context: Context) {
         false
     }
 
+    /** スマホにつながっているウォッチがあるか。ウォッチ版が入っていなくても分かる。 */
+    suspend fun hasPairedWatch(): Boolean = try {
+        nodeClient.connectedNodes.await().isNotEmpty()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // Wear OS のアプリがないスマホでは API そのものが使えない。つながるウォッチはない。
+        false
+    }
+
     suspend fun sendStartBreathingToWatch(): Boolean = try {
         withTimeoutOrNull(10_000L) {
             val node = breathingNode() ?: return@withTimeoutOrNull false

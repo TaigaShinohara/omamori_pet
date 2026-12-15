@@ -69,7 +69,8 @@ fun SettingsMobileScreen(
     onOpenSamples: () -> Unit,
     onOpenPrivacyRationale: () -> Unit,
     onReplayOnboarding: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenWatchSetup: () -> Unit = {}
 ) {
     val prefs = uiState.preferences
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -79,6 +80,15 @@ fun SettingsMobileScreen(
         SectionHeader(text = stringResource(R.string.settings_alerts_section))
 
         if (uiState.hasWatchForAlerts) {
+            // 通知の設定は先に済ませられるが、心拍が届くまでは通知も届かない。つなぎ方の入口を添える
+            if (uiState.needsWatchSetup) {
+                SettingsNavigationRow(
+                    icon = R.drawable.ic_watch_rounded,
+                    headline = stringResource(R.string.settings_watch_not_connected),
+                    supporting = stringResource(R.string.watch_guide_open),
+                    onClick = onOpenWatchSetup
+                )
+            }
             ListItem(
                 leadingContent = { Icon(painterResource(R.drawable.ic_notifications_active_rounded), contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_alerts_toggle)) },
@@ -128,10 +138,11 @@ fun SettingsMobileScreen(
                 }
             }
         } else {
-            ListItem(
-                leadingContent = { Icon(painterResource(R.drawable.ic_watch_rounded), contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.settings_alerts_needs_watch)) },
-                supportingContent = { Text(stringResource(R.string.settings_alerts_needs_watch_detail)) }
+            SettingsNavigationRow(
+                icon = R.drawable.ic_watch_rounded,
+                headline = stringResource(R.string.settings_alerts_needs_watch),
+                supporting = stringResource(R.string.settings_alerts_needs_watch_detail),
+                onClick = onOpenWatchSetup
             )
         }
 
