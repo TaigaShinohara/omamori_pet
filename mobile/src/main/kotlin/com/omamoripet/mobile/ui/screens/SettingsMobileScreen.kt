@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -326,7 +327,10 @@ private fun SettingsColumn(modifier: Modifier = Modifier, content: @Composable C
     }
 }
 
-/** 設定から開く画面の共通の形。題と「もどる」を上に置く。 */
+/**
+ * 設定から開く画面の共通の形。題と「もどる」を上に置く。
+ * 状態バーなどの余白は MainActivity の Scaffold が空けるので、ここでは足さない（足すと上が二重に空く）。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsSubScreen(
@@ -335,8 +339,10 @@ internal fun SettingsSubScreen(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
