@@ -4,7 +4,15 @@ import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.wear.R
 
-internal data class WatchFaceHeartRateDisplay(val bpmText: String, val contextLabelRes: Int)
+/** [beatBpm] は文字盤のハートが打つ間隔。測れていないときは 0 で、ハートは止まる。 */
+internal data class WatchFaceHeartRateDisplay(
+    val bpmText: String,
+    val contextLabelRes: Int,
+    val beatBpm: Int = 0
+)
+
+private const val BEAT_BPM_MIN = 30
+private const val BEAT_BPM_MAX = 200
 
 internal fun resolveWatchFaceHeartRateDisplay(
     bpm: Int?,
@@ -21,5 +29,5 @@ internal fun resolveWatchFaceHeartRateDisplay(
         state == OmamoriState.ELEVATED_AT_REST -> R.string.comp_context_still
         else -> R.string.comp_context_calm
     }
-    return WatchFaceHeartRateDisplay(bpm.toString(), label)
+    return WatchFaceHeartRateDisplay(bpm.toString(), label, bpm.coerceIn(BEAT_BPM_MIN, BEAT_BPM_MAX))
 }
