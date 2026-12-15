@@ -25,6 +25,7 @@ import java.util.TreeMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -64,6 +65,26 @@ internal class WatchFeelingContext(
         val ready: Boolean get() = completed && context.hasObservations()
     }
 
+    /**
+     * 締め切って中身のある計測を、古い順に [send] へ渡す。渡せたものには印を付けて、二度は渡さない。
+     * 読み書きや [send] に失敗したものは印が付かないので、次の呼び出しでもう一度渡る。
+     */
+    suspend fun deliver(send: suspend (FeelingContext) -> Unit) {
+        try {
+            val preferences = store.data.first()
+            val completed = preferences[COMPLETED].orEmpty()
+            val sent = preferences[SENT].orEmpty()
+            for (context in readWindows(preferences[WINDOWS]).asReversed()) {
+                val windowId = context.recordedAtEpochMs.toString()
+                if (windowId !in completed || windowId in sent || !context.hasObservations()) continue
+                send(context)
+                store.edit { it[SENT] = it[SENT].orEmpty() + windowId }
+            }
+        } catch (_: IOException) {
+            // The next state change or process start retries the unsent windows.
+        }
+    }
+
     suspend fun setEnabled(enabled: Boolean) {
         val now = clock()
         store.edit { preferences ->
@@ -73,6 +94,7 @@ internal class WatchFeelingContext(
                 preferences.remove(ENABLED_SINCE)
                 preferences.remove(WINDOWS)
                 preferences.remove(COMPLETED)
+                preferences.remove(SENT)
             }
         }
         if (!enabled) synchronized(lock) {
@@ -152,7 +174,7 @@ internal class WatchFeelingContext(
                     if (due) completed.add(windowId)
                     merged
                 }
-                // The data and the QR eligibility marker become visible in the same transaction.
+                // The data and the completion marker become visible in the same transaction.
                 writeWindows(preferences, windows, completed, now)
             }
         } catch (_: IOException) {
@@ -189,7 +211,10 @@ internal class WatchFeelingContext(
             .sortedByDescending { it.recordedAtEpochMs }
             .take(MAX_WINDOWS)
         preferences[WINDOWS] = OmamoriJson.encode(retained)
-        preferences[COMPLETED] = retained.map { it.recordedAtEpochMs.toString() }.filter { it in completed }.toSet()
+        val retainedIds = retained.map { it.recordedAtEpochMs.toString() }
+        preferences[COMPLETED] = retainedIds.filter { it in completed }.toSet()
+        val sent = preferences[SENT].orEmpty()
+        preferences[SENT] = retainedIds.filter { it in sent }.toSet()
     }
 
     private companion object {
@@ -200,6 +225,7 @@ internal class WatchFeelingContext(
         val ENABLED_SINCE = longPreferencesKey("enabled_since")
         val WINDOWS = stringPreferencesKey("windows")
         val COMPLETED = stringSetPreferencesKey("completed_windows")
+        val SENT = stringSetPreferencesKey("sent_windows")
 
         fun readWindows(json: String?): List<FeelingContext> =
             decodeStoredList<FeelingContext>(json).items

@@ -12,7 +12,6 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_MENSTRUATION" />
     <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
@@ -38,14 +37,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- ZXing 既定の固定向き（sensorLandscape）を unspecified に戻して固定向きを避けている。
-             lint は属性の存在だけで DiscouragedApi を出すため、意図を明記して抑制する。 -->
-        <activity
-            android:name="com.journeyapps.barcodescanner.CaptureActivity"
-            android:screenOrientation="unspecified"
-            tools:ignore="DiscouragedApi"
-            tools:replace="android:screenOrientation" />
 
         <!-- Health Connect 権限説明・プライバシー画面 (Android 13 / 14+ 両対応) -->
         <activity

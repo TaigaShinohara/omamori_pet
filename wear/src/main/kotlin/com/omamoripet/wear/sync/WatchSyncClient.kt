@@ -12,6 +12,7 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.CalmEventRecord
+import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FeelingFace
 import com.omamoripet.shared.sync.DataLayerPaths
 import com.omamoripet.shared.sync.HistoryOutbox
@@ -80,6 +81,28 @@ class WatchSyncClient(private val context: Context) {
     suspend fun sendCalmEvent(record: CalmEventRecord) {
         historyOutbox.send(PendingHistoryItem("${DataLayerPaths.CALM_EVENT}/${record.id}", OmamoriJson.encode(record)))
         if (hasPendingHistory()) _outboxWakeup.tryEmit(Unit)
+    }
+
+    /** 気持ちの記録の前後をスマホへ。記録と同じ送り待ちに入れ、離れていればつながった後に届く。 */
+    suspend fun sendFeelingContext(context: FeelingContext) {
+        historyOutbox.send(
+            PendingHistoryItem(
+                "${DataLayerPaths.FEELING_CONTEXT}/${context.recordedAtEpochMs}",
+                OmamoriJson.encode(context)
+            )
+        )
+        if (hasPendingHistory()) _outboxWakeup.tryEmit(Unit)
+    }
+
+    /** 計測をオフにしたら、まだスマホが受け取っていない分も消す。 */
+    suspend fun discardFeelingContexts() {
+        runCatching {
+            historyOutbox.discard("${DataLayerPaths.FEELING_CONTEXT}/")
+            dataClient.deleteDataItems(
+                "wear://*${DataLayerPaths.FEELING_CONTEXT}".toUri(),
+                DataClient.FILTER_PREFIX
+            ).await()
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     suspend fun flushPendingHistory() = historyOutbox.flush()
