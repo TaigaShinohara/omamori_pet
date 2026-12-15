@@ -6,11 +6,11 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="state_phone_ready_title">Ready anytime</string>
+    <string name="state_phone_ready_title">When you feel restless</string>
 
     <string name="state_elevated_desc">No need to rush right now.</string>
     <string name="state_off_wrist_desc">Sensing resumes once you\'re wearing it.</string>
-    <string name="state_phone_ready_desc">No watch needed.</string>
+    <string name="state_phone_ready_desc">Breathe along with your pet.</string>
     <string name="state_watch_paired_waiting_desc">Sensing starts when your heart rate arrives.</string>
 
     <string name="watch_badge_demo">Demo</string>
