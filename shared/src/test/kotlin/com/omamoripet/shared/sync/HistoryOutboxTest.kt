@@ -43,6 +43,16 @@ class HistoryOutboxTest {
     }
 
     @Test
+    fun `discard drops only the unsent items under the given path`() = runBlocking {
+        val store = Store()
+        val sender = HistoryOutbox(store, Mutex()) { throw IOException("offline") }
+        sender.send(PendingHistoryItem("/omamori/feeling_context/1", "context"))
+        sender.send(PendingHistoryItem("/omamori/calm_event/1", "event"))
+        sender.discard("/omamori/feeling_context/")
+        assertEquals(listOf("/omamori/calm_event/1"), store.pending().map { it.path })
+    }
+
+    @Test
     fun `cancellation keeps a record until durable publication succeeds`() = runBlocking {
         val store = Store()
         val item = PendingHistoryItem("/breathing/one", "record")
