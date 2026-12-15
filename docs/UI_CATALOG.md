@@ -425,3 +425,8 @@
 - 実装の場所：`watchface/src/main/res/raw/watchface.xml`、`wear/.../complication/OmamoriComplications.kt`、`WatchFaceHeartRateDisplay.kt`。
 - 色の出どころ：Wear の画面とタイルは `wear/.../ui/OmamoriWearTheme.kt` を読む。ウォッチフェイス（Watch Face Format）はテーマを参照できないため、同じ値を `watchface.xml` とプレビュー（`watchface_preview.xml`）に手で写している。テーマにない値はペットの固有色と目の白、常時表示の黒だけで、`WatchFaceColorTest` が照合する。テーマの色を変えるときは写しも直す。
 - 決定日：2026-11-22。本人が比較案2（下部の弧ゲージ）と電池表示の下寄せを採用した最終モックアップに基づく。
+
+### ウォッチフェイスのペットの動き
+
+- ペットの体と目は、状態の値（`RANGED_VALUE`）に応じた強さで動く。おだやか：浮き沈み1.9px・傾き2.5°・視線±2.2px・まばたき。心拍が少し高め：1.4px・1.5°。赤・紫：0.8px・傾きなし。待機中：0.9pxだけ。深呼吸：2.4px・傾き1°。
+- 常時表示（Ambient）では止める。式は `watchface.xml` の `pet` グループ。`max()` は使えない（描かれなくなる）。

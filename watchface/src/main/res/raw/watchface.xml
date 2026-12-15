@@ -92,7 +92,10 @@
                         色は式で切り替えられないため、体（色と大きさ）と目（形）を別々に分岐する。
                     -->
                     <Default>
-                        <Group name="pet" height="96" width="140" x="0" y="0">
+                        <Group name="pet" height="96" width="140" x="0" y="0" pivotX="0.5" pivotY="0.5">
+                            <!-- 動き：浮き沈み（2%以内）と傾き（3度以内）。強さは状態の値で変える。Ambientでは止める。 -->
+                            <Transform target="y" value="([COMPLICATION.RANGED_VALUE_VALUE] &lt; 0.5 ? 1.9 : (([COMPLICATION.RANGED_VALUE_VALUE] == 1.25 || [COMPLICATION.RANGED_VALUE_VALUE] == 1.375) ? 0.8 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5 ? 1.4 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5 ? 0.9 : 2.4)))) * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4000) * 6.28318 + 0)" />
+                            <Transform target="angle" value="([COMPLICATION.RANGED_VALUE_VALUE] &lt; 0.5 ? 2.5 : (([COMPLICATION.RANGED_VALUE_VALUE] == 1.25 || [COMPLICATION.RANGED_VALUE_VALUE] == 1.375) ? 0 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5 ? 1.5 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5 ? 0 : 1)))) * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 6000) * 6.28318 + 1)" />
                             <!-- 体：光輪・本体（通常）と輪郭（Ambient）。DefaultはCALM。呼吸中は心拍の色に関わらず青磁。 -->
                             <Condition>
                                 <Expressions>
@@ -269,33 +272,51 @@
                                 </Expressions>
                                 <Compare expression="state_calm">
                                     <PartDraw alpha="255" angle="10" height="24" pivotX="0.5" pivotY="0.5" width="32" x="64" y="29">
+                                        <Transform target="x" value="64 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="64" />
                                         <RoundRectangle cornerRadiusX="2.5" cornerRadiusY="2.5" height="16" width="8" x="4" y="3">
+                                            <Transform target="height" value="16.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="3.0 + 7.04 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                         <RoundRectangle cornerRadiusX="2.2" cornerRadiusY="2.2" height="13" width="6" x="19" y="4">
+                                            <Transform target="height" value="13.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="4.0 + 5.72 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                     </PartDraw>
                                 </Compare>
                                 <Compare expression="state_yellow">
                                     <PartDraw angle="-12" height="96" pivotX="0.395833" pivotY="0.479167" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="3" cornerRadiusY="3" height="9" width="17" x="29.5" y="41.5">
+                                            <Transform target="height" value="9.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="41.5 + 3.96 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                     </PartDraw>
                                     <PartDraw angle="12" height="96" pivotX="0.604167" pivotY="0.479167" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="3" cornerRadiusY="3" height="9" width="17" x="49.5" y="41.5">
+                                            <Transform target="height" value="9.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="41.5 + 3.96 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                     </PartDraw>
                                 </Compare>
                                 <Compare expression="state_red">
                                     <PartDraw angle="-28" height="96" pivotX="0.395833" pivotY="0.500000" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="2.2" cornerRadiusY="2.2" height="5" width="18.4" x="28.8" y="45.5">
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                     </PartDraw>
                                     <PartDraw angle="28" height="96" pivotX="0.604167" pivotY="0.500000" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="2.2" cornerRadiusY="2.2" height="5" width="18.4" x="48.8" y="45.5">
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
@@ -303,6 +324,8 @@
                                 </Compare>
                                 <Compare expression="state_purple">
                                     <PartDraw alpha="255" height="96" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="2.2" cornerRadiusY="2.2" height="4.4" width="16.4" x="29.8" y="53">
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
@@ -313,16 +336,24 @@
                                 </Compare>
                                 <Compare expression="state_elevated">
                                     <PartDraw alpha="255" height="96" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="3" cornerRadiusY="3" height="15" width="11" x="34" y="39">
+                                            <Transform target="height" value="15.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="39.0 + 6.6 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                         <RoundRectangle cornerRadiusX="3" cornerRadiusY="3" height="15" width="11" x="51" y="39">
+                                            <Transform target="height" value="15.0 * (1 - 0.88 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0)))" />
+                                            <Transform target="y" value="39.0 + 6.6 * (((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4500))) / 0.045 * 3.14159) : 0) + ((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) &lt; 0.045 ? sin((((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200) - floor(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 2300) / 7200))) / 0.045 * 3.14159) : 0))" />
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
                                     </PartDraw>
                                 </Compare>
                                 <Compare expression="state_resting">
                                     <PartDraw alpha="255" height="96" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="2" cornerRadiusY="2" height="4" width="14" x="30" y="51">
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
@@ -333,6 +364,8 @@
                                 </Compare>
                                 <Default>
                                     <PartDraw alpha="255" height="96" width="96" x="22" y="0">
+                                        <Transform target="x" value="22 + 2.2 * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 7200) * 6.28318 + 0) * ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2 ? 1 : 0)" />
+                                        <Variant mode="AMBIENT" target="x" value="22" />
                                         <RoundRectangle cornerRadiusX="2.5" cornerRadiusY="2.5" height="5.5" width="16" x="29" y="45">
                                             <Fill color="#FFFFFFFF" />
                                         </RoundRectangle>
@@ -342,6 +375,8 @@
                                     </PartDraw>
                                 </Default>
                             </Condition>
+                            <Variant mode="AMBIENT" target="y" value="0" />
+                            <Variant mode="AMBIENT" target="angle" value="0" />
                             <Variant mode="AMBIENT" target="alpha" value="150" />
                         </Group>
                     </Default>
