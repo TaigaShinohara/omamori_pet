@@ -13,7 +13,7 @@
     <string name="state_phone_ready_desc">Breathe along with your pet.</string>
     <string name="state_watch_paired_waiting_desc">Sensing starts when your heart rate arrives.</string>
 
-    <string name="watch_badge_demo">Demo</string>
+    <string name="watch_badge_demo">Sample</string>
     <string name="watch_badge_demo_exit">Exit</string>
     <string name="watch_badge_connected">Watch · %1$s</string>
 
@@ -48,9 +48,6 @@
     <string name="ai_download_btn">Prepare</string>
     <string name="ai_preparing">Preparing…</string>
     <string name="ai_prepare_failed">Couldn\'t prepare. Using standard calm notes.</string>
-    <string name="ai_nano_fallback">Standard calm notes · AI isn\'t available on this phone</string>
-    <string name="ai_verify_btn">Try</string>
-    <string name="ai_verifying">Trying…</string>
 
     <string name="hc_title">Read your usual heart rate</string>
     <string name="hc_missing_perm">Matches your usual heart rate, read from Health Connect (Android\'s hub for health data).</string>
@@ -63,7 +60,7 @@
     <string name="hc_unavailable">Unavailable here. Watch learning and phone breathing still work.</string>
 
     <string name="history_title">History</string>
-    <string name="history_demo_summary">Demo · Breaths: %1$d</string>
+    <string name="history_demo_summary">Sample · Breaths: %1$d</string>
     <string name="history_week_title">Last 7 days</string>
     <string name="history_week_breaths">Breaths: %1$d</string>
     <string name="history_week_breaths_today">Breaths: %1$d (today: %2$d)</string>
@@ -88,22 +85,24 @@
     <string name="history_event_detail">%1$d bpm (usually %2$d)</string>
     <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">Paused alerts (1h)</string>
-    <string name="history_demo_tag">Demo</string>
+    <string name="history_demo_tag">Sample</string>
 
     <string name="settings_alerts_section">Alerts</string>
     <string name="settings_alerts_toggle">Heart rate alerts while still</string>
     <string name="settings_alerts_on_watch">Alerts appear on your watch</string>
     <string name="settings_alerts_needs_watch">Heart rate alerts need a Pixel Watch</string>
     <string name="settings_alerts_needs_watch_detail">Install this app on your watch and connect it to set up alerts here.</string>
-    <string name="settings_threshold_label">Alert at %1$d bpm above usual</string>
-    <string name="settings_threshold_sensitive">More alerts</string>
-    <string name="settings_threshold_relaxed">Fewer alerts</string>
+    <string name="settings_threshold_title">How often to alert</string>
+    <string name="settings_threshold_more">More alerts</string>
+    <string name="settings_threshold_normal">Standard</string>
+    <string name="settings_threshold_less">Fewer alerts</string>
+    <string name="settings_threshold_least">Fewest alerts</string>
+    <string name="settings_threshold_from">Alert at %1$d bpm above usual</string>
     <string name="settings_quiet_hours">Quiet hours</string>
     <string name="settings_quiet_hours_range">23:00–07:00</string>
     <string name="settings_haptics_toggle">Breathing vibration</string>
     <string name="settings_breathing_section">Breathing</string>
-    <string name="settings_about_section">About</string>
-    <string name="settings_threshold_note">On days to take it easier, alerts come a little earlier. At most 3 a day.</string>
+    <string name="settings_threshold_note">A little earlier on days to take it easier, with at most 3 alerts a day.</string>
     <string name="settings_threshold_detail_show">When it alerts earlier</string>
     <string name="settings_threshold_detail_hide">Close</string>
     <string name="settings_health_data_title">Read sleep and heart rate</string>
@@ -113,22 +112,24 @@
     <string name="settings_health_data_all">Allowed</string>
     <string name="settings_health_data_all_with_baseline">Allowed (usual heart rate %1$d bpm)</string>
     <string name="settings_demo_state_label">State shown on Home</string>
-    <string name="settings_integrations_section">Health Data &amp; AI</string>
+    <string name="settings_integrations_section">Health data</string>
     <string name="settings_integrations_connected">In use</string>
     <string name="settings_integrations_not_set">Not set</string>
-    <string name="settings_guide_demo_section">Guide &amp; Demo</string>
+    <string name="settings_data_section">Data</string>
+    <string name="settings_usage_section">Guide</string>
+    <string name="settings_samples_row">Try sample screens</string>
+    <string name="settings_samples_showing">Showing: %1$s</string>
+    <string name="settings_samples_title">Sample screens</string>
+    <string name="settings_samples_notice">Pick one to show a sample on the Home screen. It is not your real heart rate.</string>
+    <string name="settings_samples_show_now">See it on Home</string>
+    <string name="settings_back">Back</string>
     <string name="settings_privacy_item">Data &amp; Privacy</string>
     <string name="settings_replay_onboarding">View beginner guide</string>
-    <string name="settings_reset_onboarding">Reset guide choices</string>
-    <string name="settings_reset_onboarding_sub">History is kept</string>
-    <string name="settings_reset_onboarding_done">Reset complete</string>
-    <string name="settings_reset_confirm_title">Reset guide choices?</string>
-    <string name="settings_reset_confirm_btn">Reset</string>
     <string name="demo_live">Live</string>
     <string name="demo_calm">Calm</string>
     <string name="demo_elevated">Elevated at rest</string>
     <string name="demo_moving">After a walk</string>
-    <string name="settings_clear_demo">Clear demo records</string>
+    <string name="settings_clear_demo">Clear sample records</string>
     <string name="settings_disclaimer_title">Wellness Notice</string>
     <string name="settings_disclaimer_body">A relaxation companion, not a medical device.</string>
     <string name="settings_disclaimer_short">Not a medical device. For relaxation and self-awareness.</string>

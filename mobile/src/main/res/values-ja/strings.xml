@@ -13,7 +13,7 @@
     <string name="state_phone_ready_desc">ペットと一緒に、呼吸を整\u2060え\u2060ま\u2060す\u2060。</string>
     <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
 
-    <string name="watch_badge_demo">デモ中</string>
+    <string name="watch_badge_demo">見⁠本⁠を​表⁠示⁠中</string>
     <string name="watch_badge_demo_exit">終了</string>
     <string name="watch_badge_connected">ウォッチ · %1$s</string>
 
@@ -48,9 +48,6 @@
     <string name="ai_download_btn">準備する</string>
     <string name="ai_preparing">準備中…</string>
     <string name="ai_prepare_failed">準備できませんでした。標準の言葉をお届けします。</string>
-    <string name="ai_nano_fallback">標⁠準⁠の⁠言⁠葉⁠で​お⁠届⁠け⁠中 · こ⁠の​ス⁠マ⁠ホ⁠で⁠は​AI⁠は​使⁠え⁠ま⁠せ⁠ん</string>
-    <string name="ai_verify_btn">試⁠し⁠に​作⁠る</string>
-    <string name="ai_verifying">試\u2060し\u2060て\u200Bい\u2060ま\u2060す…</string>
 
     <string name="hc_title">い⁠つ⁠も⁠の​心⁠拍⁠の​読⁠み⁠取⁠り</string>
     <string name="hc_missing_perm">あなたのいつもの心拍に合わせます。Health Connect（健康データをまとめるAndroidの機能）から読みます。</string>
@@ -63,7 +60,7 @@
     <string name="hc_unavailable">未導入でも、ウォッチの学習とスマホの深呼吸は使えます。</string>
 
     <string name="history_title">きろく</string>
-    <string name="history_demo_summary">デモ記録 · %1$d回</string>
+    <string name="history_demo_summary">見本の記録 · %1$d回</string>
     <string name="history_week_title">この7日</string>
     <string name="history_week_breaths">深呼吸%1$d\u2060回</string>
     <string name="history_week_breaths_today">深呼吸%1$d\u2060回（今\u2060日\u2060%2$d\u2060回）</string>
@@ -88,22 +85,24 @@
     <string name="history_event_detail">%1$d bpm（い⁠つ⁠も⁠は %2$d）</string>
     <string name="history_row_supporting">%1$s · %2$s</string>
     <string name="history_event_snoozed">通\u2060知\u2060を\u200B1\u2060時\u2060間\u2060休\u2060止</string>
-    <string name="history_demo_tag">デモ</string>
+    <string name="history_demo_tag">見本</string>
 
     <string name="settings_alerts_section">通知</string>
     <string name="settings_alerts_toggle">じ⁠っ⁠と​し⁠て⁠い⁠る​と⁠き⁠の​心⁠拍⁠通⁠知</string>
     <string name="settings_alerts_on_watch">通知はウ\u2060ォ\u2060ッ\u2060チに届きます</string>
     <string name="settings_alerts_needs_watch">心\u2060拍\u2060の\u200B通\u2060知\u2060に\u2060は\u200BPixel\u00A0Watch\u2060が\u200B必\u2060要\u2060で\u2060す</string>
     <string name="settings_alerts_needs_watch_detail">ウ\u2060ォ\u2060ッ\u2060チにお\u2060守\u2060り\u2060ペ\u2060ッ\u2060トを入れてつなぐと、ここで通知を設定できます。</string>
-    <string name="settings_threshold_label">い⁠つ⁠も⁠よ⁠り​%1$d bpm⁠高⁠い⁠と​通⁠知</string>
-    <string name="settings_threshold_sensitive">通⁠知⁠が​多⁠め</string>
-    <string name="settings_threshold_relaxed">通⁠知⁠が​少⁠な⁠め</string>
+    <string name="settings_threshold_title">通\u2060知\u2060の\u200B回\u2060数</string>
+    <string name="settings_threshold_more">多\u2060め</string>
+    <string name="settings_threshold_normal">ふ\u2060つ\u2060う</string>
+    <string name="settings_threshold_less">少\u2060な\u2060め</string>
+    <string name="settings_threshold_least">か\u2060な\u2060り\u200B少\u2060な\u2060め</string>
+    <string name="settings_threshold_from">い⁠つ⁠も⁠よ⁠り​%1$d bpm⁠高⁠い⁠と​通⁠知</string>
     <string name="settings_quiet_hours">お\u2060や\u2060す\u2060み\u200B時\u2060間</string>
     <string name="settings_quiet_hours_range">23:00\u2060〜\u206007:00</string>
     <string name="settings_haptics_toggle">深\u2060呼\u2060吸\u2060の\u200B振\u2060動\u2060ガ\u2060イ\u2060ド</string>
     <string name="settings_breathing_section">深呼吸</string>
-    <string name="settings_about_section">こ\u2060の\u2060ア\u2060プ\u2060リ\u2060に\u200Bつ\u2060い\u2060て</string>
-    <string name="settings_threshold_note">ゆっくりめがよさそうな日は、少し早めに通知します。1⁠日⁠3⁠回までです。</string>
+    <string name="settings_threshold_note">ゆっくりめがよさそうな日は少し早め、通知は1日3回までです。</string>
     <string name="settings_threshold_detail_show">早\u2060め\u2060る\u2060条\u2060件\u2060を\u200B見\u2060る</string>
     <string name="settings_threshold_detail_hide">閉じる</string>
     <string name="settings_health_data_title">睡⁠眠⁠や​心⁠拍⁠の​読⁠み⁠取⁠り</string>
@@ -113,22 +112,24 @@
     <string name="settings_health_data_all">許可済み</string>
     <string name="settings_health_data_all_with_baseline">許可済み​（い⁠つ⁠も⁠の​心⁠拍 %1$d bpm）</string>
     <string name="settings_demo_state_label">「ホ⁠ー⁠ム」⁠に​表⁠示⁠す⁠る⁠状⁠態</string>
-    <string name="settings_integrations_section">健\u2060康\u200Bデ\u2060ー\u2060タ\u2060・\u200BAI\u2060連\u2060携</string>
+    <string name="settings_integrations_section">健\u2060康\u200Bデ\u2060ー\u2060タ</string>
     <string name="settings_integrations_connected">使用中</string>
     <string name="settings_integrations_not_set">未設定</string>
-    <string name="settings_guide_demo_section">使\u2060い\u2060方\u2060・\u200B体\u2060験\u2060デ\u2060モ</string>
+    <string name="settings_data_section">データ</string>
+    <string name="settings_usage_section">使い方</string>
+    <string name="settings_samples_row">見\u2060本\u2060の\u200B画\u2060面\u2060を\u200B試\u2060す</string>
+    <string name="settings_samples_showing">表示中：%1$s</string>
+    <string name="settings_samples_title">見\u2060本\u2060の\u200B画\u2060面</string>
+    <string name="settings_samples_notice">ここで選ぶと「ホーム」の画面に見本を出します。本当の心拍ではありません。</string>
+    <string name="settings_samples_show_now">「ホーム」で見る</string>
+    <string name="settings_back">もどる</string>
     <string name="settings_privacy_item">デ\u2060ー\u2060タ\u2060と\u200Bプ\u2060ラ\u2060イ\u2060バ\u2060シ\u2060ー</string>
     <string name="settings_replay_onboarding">は\u2060じ\u2060め\u2060の\u200B案\u2060内\u2060を\u2060見\u2060る</string>
-    <string name="settings_reset_onboarding">案\u2060内\u2060設\u2060定\u2060を\u200Bリ\u2060セ\u2060ッ\u2060ト</string>
-    <string name="settings_reset_onboarding_sub">記\u2060録\u2060は\u200B残\u2060り\u2060ま\u2060す</string>
-    <string name="settings_reset_onboarding_done">リ\u2060セ\u2060ッ\u2060ト\u200Bし\u2060ま\u2060し\u2060た</string>
-    <string name="settings_reset_confirm_title">案\u2060内\u2060設\u2060定\u2060を\u200Bリ\u2060セ\u2060ッ\u2060ト\u200Bし\u2060ま\u2060す\u2060か？</string>
-    <string name="settings_reset_confirm_btn">リセット</string>
     <string name="demo_live">実測</string>
     <string name="demo_calm">おだやか</string>
     <string name="demo_elevated">静\u2060止\u2060中\u2060に\u200B高\u2060め</string>
     <string name="demo_moving">歩\u2060い\u2060た\u200B直\u2060後</string>
-    <string name="settings_clear_demo">デ\u2060モ\u2060記\u2060録\u2060を\u200B消\u2060去</string>
+    <string name="settings_clear_demo">見⁠本⁠の⁠記⁠録⁠を​消⁠去</string>
     <string name="settings_disclaimer_title">ご\u2060利\u2060用\u2060上\u2060の\u200B注\u2060意</string>
     <string name="settings_disclaimer_body">医療機器ではなく、自己観察とリラックスのためのアプリです。</string>
     <string name="settings_disclaimer_short">医療機器ではありません。自己観察とリラックスのためのア\u2060プ\u2060リ\u2060で\u2060す。</string>

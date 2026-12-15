@@ -1,7 +1,6 @@
 package com.omamoripet.mobile.data
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -119,8 +118,6 @@ data class MobileUiState(
     val isAiRefreshing: Boolean = false,
     val isAiPreparing: Boolean = false,
     val aiPrepareFailed: Boolean = false,
-    val isAiVerifying: Boolean = false,
-    val aiVerifyMessage: String? = null,
     val preferences: AlertPreferences = AlertPreferences(),
     val calmEvents: List<CalmEventRecord> = emptyList(),
     val breathingSessions: List<BreathingSessionRecord> = emptyList(),
@@ -726,28 +723,6 @@ class MobileRepository(
         refreshAiAdvice()
     }
 
-    /** 設定画面の診断：実際に1回生成を試し、結果（成功可否＋理由）を状態に残す。 */
-    suspend fun verifyAiGeneration() {
-        val isJapanese = java.util.Locale.getDefault().language == "ja"
-        _uiState.update { it.copy(isAiVerifying = true, aiVerifyMessage = null) }
-        val result = advisorEngine.verifyGeneration()
-        // 失敗の理由は例外名などの開発向けの文なので、画面には出さずログに残す
-        result.detail?.let { Log.w("MobileRepository", "verifyAiGeneration: $it") }
-        val message = if (result.success) {
-            if (isJapanese) "作れました。このスマホでAIが使えます。" else "It worked. AI is available on this phone."
-        } else {
-            if (isJapanese) "作れませんでした。標準の言葉をお届けします。" else "It didn't work. Standard calm notes will be used."
-        }
-        _uiState.update {
-            it.copy(
-                isAiVerifying = false,
-                aiVerifyMessage = message,
-                aiBackendStatus = result.backendStatus
-            )
-        }
-        if (result.success) refreshAiAdvice()
-    }
-
     fun completeOnboarding(answers: OnboardingAnswers, version: Int = CURRENT_ONBOARDING_VERSION) {
         val hapticsEnabled = when (answers.hapticChoice) {
             OnboardingHapticChoice.VISUAL_ONLY -> false
@@ -768,28 +743,6 @@ class MobileRepository(
                     prefs[Keys.ONBOARDING_VERSION] = version
                     prefs[Keys.ONBOARDING_ANSWERS] = OmamoriJson.encode(answers)
                     prefs[Keys.WATCH_GUIDE_DISMISSED] = false
-                }
-            }
-        }
-    }
-
-    fun resetOnboardingAndAnswers() {
-        val defaultAnswers = OnboardingAnswers()
-        val before = _uiState.value.preferences
-        val updatedPrefs = before.copy(breathingHapticsEnabled = true)
-        _uiState.update { state ->
-            state.copy(
-                onboardingAnswers = defaultAnswers,
-                hcDismissedOnHome = false,
-                watchGuideDismissedOnHome = false,
-            )
-        }
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            preferenceSync.edit(before, updatedPrefs) { snapshot ->
-                savePreferences(snapshot) { prefs ->
-                    prefs.remove(Keys.ONBOARDING_ANSWERS)
-                    prefs.remove(Keys.HC_DISMISSED_HOME)
-                    prefs.remove(Keys.WATCH_GUIDE_DISMISSED)
                 }
             }
         }
