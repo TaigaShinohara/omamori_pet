@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,9 +96,12 @@ internal fun WatchSetupScreen(
     onOpenPixelWatchApp: () -> Unit,
     onCheckAgain: suspend () -> Unit
 ) {
+    // 状態バーなどの分は MainActivity の Scaffold が空けているので、ここでは足さない
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = { Text(stringResource(R.string.watch_setup_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
