@@ -6,11 +6,11 @@
     <string name="nav_history">きろく</string>
     <string name="nav_settings">設定</string>
 
-    <string name="state_phone_ready_title">い\u2060つ\u2060で\u2060も\u200Bど\u2060う\u2060ぞ</string>
+    <string name="state_phone_ready_title">落\u2060ち\u2060着\u2060か\u2060な\u2060い\u200Bと\u2060き\u2060に</string>
 
     <string name="state_elevated_desc">いまは、ゆっくりで大\u2060丈\u2060夫\u2060で\u2060す。</string>
     <string name="state_off_wrist_desc">手首につけると見守ります。</string>
-    <string name="state_phone_ready_desc">ウォッチがなくても大\u2060丈\u2060夫\u2060で\u2060す。</string>
+    <string name="state_phone_ready_desc">ペットと一緒に、呼吸を整\u2060え\u2060ま\u2060す\u2060。</string>
     <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
 
     <string name="watch_badge_demo">デモ中</string>
