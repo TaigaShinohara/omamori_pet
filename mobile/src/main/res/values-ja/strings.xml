@@ -32,10 +32,30 @@
     <string name="snackbar_watch_open_phone">ス\u2060マ\u2060ホ\u2060で\u200B開\u2060く</string>
 
     <string name="watch_guide_title">Pixel Watch \u200Bと\u2060つ\u2060な\u2060ぐ</string>
-    <string name="watch_guide_step1">1. ウォッチにアプリを導入</string>
-    <string name="watch_guide_step2">2. ウォッチでセンサーを許可</string>
-    <string name="watch_guide_step3">3. 手首につけて待機</string>
-    <string name="watch_guide_dismiss">非表示</string>
+    <string name="watch_guide_open">つ\u2060な\u2060ぎ\u2060方\u2060を\u200B見\u2060る</string>
+    <string name="watch_guide_dismiss">閉\u2060じ\u2060る</string>
+    <string name="watch_setup_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060を\u200Bつ\u2060な\u2060ぐ</string>
+    <string name="watch_setup_back">戻る</string>
+    <string name="watch_setup_checking">ウ\u2060ォ\u2060ッ\u2060チを確かめています…</string>
+    <string name="watch_setup_pair_title">ス\u2060マ\u2060ホ\u2060と\u200Bウ\u2060ォ\u2060ッ\u2060チ\u2060を\u200Bつ\u2060な\u2060ぐ</string>
+    <string name="watch_setup_pair_body">ウ\u2060ォ\u2060ッ\u2060チを近くに置き、Bluetooth をオンにしてください。はじめてなら「Google Pixel\u00A0Watch」アプリでつなぎます。</string>
+    <string name="watch_setup_pair_open">Pixel\u00A0Watch \u200Bア\u2060プ\u2060リ\u2060を\u200B開\u2060く</string>
+    <string name="watch_setup_pair_not_yet">まだウ\u2060ォ\u2060ッ\u2060チが見つかりません。</string>
+    <string name="watch_setup_install_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060に\u200Bア\u2060プ\u2060リ\u2060を\u200B入\u2060れ\u2060る</string>
+    <string name="watch_setup_install_body">ウ\u2060ォ\u2060ッ\u2060チは見つかりましたが、お\u2060守\u2060り\u2060ペ\u2060ッ\u2060トがまだ入っていません。ウ\u2060ォ\u2060ッ\u2060チ版は Google\u00A0Play で公開する準備をしています。</string>
+    <string name="watch_setup_install_not_yet">まだアプリが見つかりません。</string>
+    <string name="watch_setup_allow_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060で\u200B許\u2060可\u2060し\u2060て\u200B手\u2060首\u2060に\u200Bつ\u2060け\u2060る</string>
+    <string name="watch_setup_allow_body">ウ\u2060ォ\u2060ッ\u2060チで「お\u2060守\u2060り\u2060ペ\u2060ッ\u2060ト」を開き、セ\u2060ン\u2060サ\u2060ーの許可を求められたら許可してください。手首につけて、心拍の数字が出るまでウ\u2060ォ\u2060ッ\u2060チの画面を見ていてください。</string>
+    <string name="watch_setup_allow_not_yet">まだ心拍が届きません。ウ\u2060ォ\u2060ッ\u2060チの画面を点けたままにしてください。</string>
+    <string name="watch_setup_check_again">も\u2060う\u2060一\u2060度\u200B確\u2060か\u2060め\u2060る</string>
+    <string name="watch_setup_checking_short">確\u2060か\u2060め\u2060て\u2060い\u2060ま\u2060す\u2060…</string>
+    <string name="watch_setup_auto">つながると、この画面はひとりでに進みます。</string>
+    <string name="watch_setup_state_done">済み</string>
+    <string name="watch_setup_state_current">いま</string>
+    <string name="watch_setup_state_upcoming">これから</string>
+    <string name="watch_setup_done_title">つ\u2060な\u2060が\u2060り\u2060ま\u2060し\u2060た</string>
+    <string name="watch_setup_done_body">ウ\u2060ォ\u2060ッ\u2060チから心拍が届きました。</string>
+    <string name="watch_setup_done">もどる</string>
 
     <string name="ai_card_title">ひとこと</string>
     <string name="ai_refresh">言葉を新しくする</string>
@@ -57,7 +77,7 @@
     <string name="hc_open_settings_btn">設\u2060定\u2060を\u200B開\u2060く</string>
     <string name="hc_update_btn">更新する</string>
     <string name="hc_later_btn">あとで</string>
-    <string name="hc_unavailable">未導入でも、ウォッチの学習とスマホの深呼吸は使えます。</string>
+    <string name="hc_unavailable">Health Connect が使えなくても、ウォッチの心拍と深呼吸はそのまま使えます。</string>
 
     <string name="history_title">きろく</string>
     <string name="history_demo_summary">見本の記録 · %1$d回</string>
@@ -92,6 +112,7 @@
     <string name="settings_alerts_on_watch">通知はウ\u2060ォ\u2060ッ\u2060チに届きます</string>
     <string name="settings_alerts_needs_watch">心\u2060拍\u2060の\u200B通\u2060知\u2060に\u2060は\u200BPixel\u00A0Watch\u2060が\u200B必\u2060要\u2060で\u2060す</string>
     <string name="settings_alerts_needs_watch_detail">ウ\u2060ォ\u2060ッ\u2060チにお\u2060守\u2060り\u2060ペ\u2060ッ\u2060トを入れてつなぐと、ここで通知を設定できます。</string>
+    <string name="settings_watch_not_connected">ウ\u2060ォ\u2060ッ\u2060チ\u2060の\u200B心\u2060拍\u2060が\u200Bま\u2060だ\u200B届\u2060い\u2060て\u200Bい\u2060ま\u2060せ\u2060ん</string>
     <string name="settings_threshold_title">通\u2060知\u2060の\u200B回\u2060数</string>
     <string name="settings_threshold_more">多\u2060め</string>
     <string name="settings_threshold_normal">ふ\u2060つ\u2060う</string>
@@ -235,7 +256,7 @@
     <string name="feeling_period_settings_summary">最\u2060終\u2060月\u2060経\u2060か\u2060ら\u2060の\u200B日\u2060数</string>
     <string name="feeling_health_detail_title">そ\u2060の\u2060と\u2060き\u2060の\u200Bデ\u2060ー\u2060タ</string>
     <string name="feeling_health_detail_empty">この記録には、睡眠・歩数・心拍のデータがありません。</string>
-    <string name="feeling_health_sync_pending">Health Connect\u2060の\u200B同\u2060期\u2060待\u2060ち</string>
+    <string name="feeling_health_sync_pending">まだ読み取れていません</string>
     <string name="feeling_health_sleep">前\u2060夜\u2060の\u200B睡\u2060眠</string>
     <string name="feeling_health_wake">起床 %1$s</string>
     <string name="feeling_health_minutes">%1$d\u2060分</string>

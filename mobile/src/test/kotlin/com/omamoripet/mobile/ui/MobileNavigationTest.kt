@@ -157,12 +157,20 @@ class MobileNavigationTest {
     @Test
     fun settings_alertControlsAppearOnlyWithAWatch() {
         var state by mutableStateOf(MobileUiState())
-        setSettings(state = { state })
+        var openedWatchSetup = 0
+        setSettings(state = { state }, onOpenWatchSetup = { openedWatchSetup++ })
         composeRule.onNodeWithText("Heart rate alerts while still").assertDoesNotExist()
-        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed()
+        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed().performClick()
+        assertEquals(1, openedWatchSetup)
 
+        // つながっていても心拍が届くまでは、つなぎ方の入口を残す
         state = MobileUiState(isWatchConnected = true)
         composeRule.onNodeWithText("Heart rate alerts while still").assertIsDisplayed()
+        composeRule.onNodeWithText("No heart rate from your watch yet").assertIsDisplayed().performClick()
+        assertEquals(2, openedWatchSetup)
+
+        state = MobileUiState(isWatchConnected = true, watchSetupCompleted = true)
+        composeRule.onNodeWithText("No heart rate from your watch yet").assertDoesNotExist()
     }
 
     @Test
@@ -247,7 +255,8 @@ class MobileNavigationTest {
         state: () -> MobileUiState,
         onUpdate: (AlertPreferences) -> Unit = {},
         onOpenHealthData: () -> Unit = {},
-        onOpenSamples: () -> Unit = {}
+        onOpenSamples: () -> Unit = {},
+        onOpenWatchSetup: () -> Unit = {}
     ) {
         composeRule.setContent {
             OmamoriM3Theme {
@@ -257,7 +266,8 @@ class MobileNavigationTest {
                     onOpenHealthData = onOpenHealthData,
                     onOpenSamples = onOpenSamples,
                     onOpenPrivacyRationale = {},
-                    onReplayOnboarding = {}
+                    onReplayOnboarding = {},
+                    onOpenWatchSetup = onOpenWatchSetup
                 )
             }
         }
