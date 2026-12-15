@@ -83,19 +83,25 @@ internal class WatchFeelingContext(
 
     fun heartRate(measuredAt: Long, bpm: Int, now: Long) {
         val enabledSince = state.value.enabledSince ?: return
-        if (measuredAt < enabledSince || measuredAt !in (now - BUFFER_MS)..now) return
+        val cutoff = now - BUFFER_MS
+        if (measuredAt < enabledSince || measuredAt !in cutoff..now) return
         synchronized(lock) {
             heart[measuredAt] = bpm
-            heart.headMap(now - BUFFER_MS).clear()
+            if (heart.firstKey() < cutoff) {
+                heart.headMap(cutoff).clear()
+            }
         }
     }
 
     fun movement(now: Long, observed: MotionState) {
         val enabledSince = state.value.enabledSince ?: return
         if (now < enabledSince) return
+        val cutoff = now - BUFFER_MS
         synchronized(lock) {
             motion[now] = observed
-            motion.headMap(now - BUFFER_MS).clear()
+            if (motion.firstKey() < cutoff) {
+                motion.headMap(cutoff).clear()
+            }
         }
     }
 

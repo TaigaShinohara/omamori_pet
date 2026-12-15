@@ -86,7 +86,9 @@ internal fun FeelingContextWatchScreen(
             }
         }
     }
-    val selected = settings.windows.firstOrNull { it.recordedAt == selectedTime && it.ready }?.context
+    val selected = remember(settings.windows, selectedTime) {
+        settings.windows.firstOrNull { it.recordedAt == selectedTime && it.ready }?.context
+    }
     val showQr = selected != null
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     val qrBitmap by produceState<ImageBitmap?>(initialValue = null, selected) {
@@ -202,7 +204,7 @@ internal fun FeelingContextWatchScreen(
                             else -> R.string.feeling_context_collecting
                         }
                         item(key = recordedAt) {
-                            val date = formatter.format(Date(recordedAt))
+                            val date = remember(recordedAt, formatter) { formatter.format(Date(recordedAt)) }
                             if (window.ready) {
                                 OutlinedButton(
                                     modifier = Modifier.fillMaxWidth(),
