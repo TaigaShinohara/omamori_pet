@@ -69,6 +69,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.PendingFeelingActivity
+import com.omamoripet.mobile.data.WatchSetupStep
 import com.omamoripet.mobile.data.pendingFeelingActivity
 import com.omamoripet.mobile.sync.runWatchConnectionRefresh
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
@@ -77,16 +78,23 @@ import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.model.CURRENT_ONBOARDING_VERSION
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.PetVisualState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val TOP_LEVEL_HIDDEN_ROUTES = setOf("breathing", "feeling/{id}")
+private const val WATCH_SETUP_ROUTE = "watch_setup"
+private val TOP_LEVEL_HIDDEN_ROUTES = setOf("breathing", "feeling/{id}", WATCH_SETUP_ROUTE)
+
+/** 「ウォッチをつなぐ」画面を開いている間の確かめ直し。ウォッチ側の操作が済めば画面が進む。 */
+private const val WATCH_SETUP_CHECK_INTERVAL_MS = 5_000L
+private const val PIXEL_WATCH_APP = "com.google.android.apps.wear.companion"
 
 private data class OnboardingGateState(
     val isOnboardingLoaded: Boolean,
@@ -443,6 +451,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             onUpdateHealthConnect = { openHealthConnectUpdate(context) },
                             onDismissHealthConnect = { repository.dismissHealthConnectOnHome() },
                             onDismissWatchGuide = { repository.dismissWatchGuideOnHome() },
+                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) },
                             onExitDemo = { repository.setDemoMode(MobileDemoMode.LIVE_WATCH) },
                             onRecordFeeling = repository::recordFeeling,
                             onUndoFeeling = repository::deleteFeeling
@@ -520,6 +529,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                     old.demoMode == new.demoMode &&
                                     old.isSimulated == new.isSimulated &&
                                     old.hasWatchForAlerts == new.hasWatchForAlerts &&
+                                    old.needsWatchSetup == new.needsWatchSetup &&
                                     old.breathingSessions == new.breathingSessions &&
                                     old.calmEvents == new.calmEvents
                             }
@@ -546,7 +556,36 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             onReplayOnboarding = { forceShowOnboarding = true },
                             onResetOnboardingAnswers = { repository.resetOnboardingAndAnswers() },
                             onSelectDemoMode = { repository.setDemoMode(it) },
-                            onClearDemoHistory = { repository.clearSimulatedHistory() }
+                            onClearDemoHistory = { repository.clearSimulatedHistory() },
+                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) }
+                        )
+                    }
+                    composable(WATCH_SETUP_ROUTE) { entry ->
+                        val setupFlow = remember(repository) {
+                            repository.uiState
+                                // 一度心拍が届けば、手首から外してもこの画面は「つながりました」のままにする
+                                .map { if (it.watchSetupCompleted) WatchSetupStep.CONNECTED else it.watchSetupStep }
+                                .distinctUntilChanged()
+                        }
+                        val step by setupFlow.collectAsStateWithLifecycle(
+                            initialValue = remember(repository) {
+                                val s = repository.uiState.value
+                                if (s.watchSetupCompleted) WatchSetupStep.CONNECTED else s.watchSetupStep
+                            }
+                        )
+                        LaunchedEffect(entry) {
+                            entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                                while (true) {
+                                    repository.refreshWatchConnection()
+                                    delay(WATCH_SETUP_CHECK_INTERVAL_MS)
+                                }
+                            }
+                        }
+                        WatchSetupScreen(
+                            step = step,
+                            onBack = { navController.popBackStack() },
+                            onOpenPixelWatchApp = { openPixelWatchApp(context) },
+                            onCheckAgain = { repository.refreshWatchConnection() }
                         )
                     }
                     composable(
@@ -611,6 +650,15 @@ private fun openHealthConnectSettings(context: Context) {
             )
         }
     }
+}
+
+/** ウォッチとのペア設定をする公式アプリを開く。入っていなければ Play の掲載ページを開く。 */
+private fun openPixelWatchApp(context: Context) {
+    listOfNotNull(
+        context.packageManager.getLaunchIntentForPackage(PIXEL_WATCH_APP),
+        Intent(Intent.ACTION_VIEW, "market://details?id=$PIXEL_WATCH_APP".toUri()),
+        Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$PIXEL_WATCH_APP".toUri())
+    ).firstOrNull { runCatching { context.startActivity(it) }.isSuccess }
 }
 
 private fun openHealthConnectUpdate(context: Context) {

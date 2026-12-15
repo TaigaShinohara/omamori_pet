@@ -1,9 +1,9 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-15（初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
+- 最終更新：2026-12-15（「ウォッチをつなぐ」画面 `WatchSetupScreen` を足し、`WatchSetupGuideCard` を入口だけの形にした。初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）、`04041de`（静止の帯と静止の行）、`3436b3d`（Wear の完了の言葉とウォッチフェイスのハート）。`master` は `93be8e4` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.18` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.22` に準拠
 
 ---
 
@@ -29,7 +29,8 @@
 | OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt`（`CenterAlignedTopAppBar`＋`NavigationBar` / `NavigationRail`） | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
-| WatchSetupGuideCard | ウォッチ連携希望の初心者向け 3手順案内カード | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（新規） |
+| WatchSetupGuideCard | ウォッチの持ち主で心拍がまだ届かないときの、つなぎ方への入口 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
+| WatchSetupScreen | ウォッチの状況を見分けて次の一手を出す 3 手順（「ウォッチをつなぐ」画面） | `mobile/.../ui/screens/WatchSetupScreen.kt` | 使用中（新規） |
 | FeelingQuickRecordRow | 「いま」の `FeelingRecordCard` に常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
 | WeekGlanceCard | 「きろく」上部の「この 7 日」俯瞰（曜日ごとの気持ちの顔と深呼吸の葉、回数 2 つ） | `mobile/.../HistoryMobileScreen.kt` | 使用中（2026-12-11 新規） |
 | DayReserveCard | 今日の余裕が少ない日・体の変化かもしれない日だけ出す控えめな 1 枚 | `mobile/.../ui/screens/DayReserveCard.kt` | 使用中 |
@@ -336,15 +337,26 @@
 - 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲートを通過して登録。
 
 ### WatchSetupGuideCard
-- 役割：Pixel Watch 連携を希望した初心者が未接続時に迷わないよう、3 手順を折りたたみで控えめに示す。
-- 使う場面：`HomeMobileScreen`（`HAS_WATCH` 選択かつ未同期・非デモ・未非表示時のみ）。`DayReserveCard` が出る日は譲る（Health Connect の案内より先）。
-- 使わない場面：スマホ単体モード選択時、ウォッチ連携済み時、他タブ。
-- 状態：初期折りたたみ（1行見出し）／タップで3手順展開／「非表示」操作で折りたたみ保存。
-- 狙い：ウォッチ未接続時の初回ホームを長文で圧迫せず、必要な人だけ 1 タップで確認できるようにする。
-- アート方針との対応：`HealthConnectRecoveryCard` と同じ `OutlinedCard`（`shapes.large` + `TextButton`）を流用し、Hero と競合させない。
+- 役割：ウォッチを持っていると答えた人に、心拍がまだ一度も届いていない間、つなぎ方への入口を控えめに出す。手順はここには書かない。
+- 使う場面：`HomeMobileScreen`（`HAS_WATCH` 選択かつ心拍が一度も届いていない・非デモ・未非表示時のみ）。`DayReserveCard` が出る日は譲る（Health Connect の案内より先）。
+- 使わない場面：スマホ単体モード選択時、一度でも心拍が届いたあと、他タブ。
+- 状態：見出し＋「つなぎ方を見る」「閉じる」。「閉じる」は保存し、以後は設定の通知欄が入口になる。案内設定をリセットすると、心拍が届いた記録も消えて入口が戻る。
+- 狙い：何をすればよいかを 1 つのボタンで示し、ホームを手順の文で圧迫しない。
+- アート方針との対応：`HealthConnectRecoveryCard` と同じ `OutlinedCard`（`shapes.large` + `TextButton` 2 つ）。塗りボタンを使わず主役の主ボタンと競合させない。
 - バリエーション：なし。
 - 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`WatchSetupGuideCard`)
-- 登録日と経緯：2026-11-17 情報削減監査により初期折りたたみ式へ改善して登録。
+- 登録日と経緯：2026-11-17 情報削減監査により初期折りたたみ式へ改善して登録。2026-12-15（苦手な人の目線のレビュー）：折りたたみの 3 行と「非表示」だけで先へ進めなかったため、「ウォッチをつなぐ」画面への入口にした。
+
+### WatchSetupScreen
+- 役割：ウォッチの状況（つながっていない・アプリがない・心拍が届かない・届いた）を見分けて、いまやることを 1 つだけ出す。
+- 使う場面：「ウォッチをつなぐ」画面（ホームの `WatchSetupGuideCard` と、設定の通知欄の行から開く）。
+- 使わない場面：ホームや設定の中への埋め込み（入口の行だけを置く）。
+- 状態：確認中／手順 1（スマホとつなぐ。「Pixel Watch アプリを開く」と「もう一度確かめる」）／手順 2（ウォッチにアプリを入れる）／手順 3（ウォッチで許可して手首につける）／完了（「つながりました」と「もどる」）。いまの手順だけに説明と操作を出し、済みは `check`、これからは番号と見出しだけ。開いている間は 5 秒ごとに確かめ直し、ひとりでに次へ進む。「もう一度確かめる」で進めないときは「まだ…」を読み上げる。
+- 狙い：順番と今の場所が分かり、次に押すものを迷わない。
+- アート方針との対応：塗りボタンは 1 つまで（手順 1 の「Pixel Watch アプリを開く」か完了の「もどる」）。面を重ねず、番号の丸と余白で分ける。
+- バリエーション：なし。ウォッチ版を Google Play で公開したら、手順 2 に「ウォッチでストアを開く」を足す。
+- 実装の場所：`mobile/.../ui/screens/WatchSetupScreen.kt`（状況の判定は `mobile/.../data/WatchSetup.kt`）
+- 登録日と経緯：2026-12-15 苦手な人の目線のレビュー（ウォッチのつなぎ方が分からない）で登録。
 
 ---
 

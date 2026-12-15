@@ -31,10 +31,30 @@
     <string name="snackbar_watch_open_phone">Open on Phone</string>
 
     <string name="watch_guide_title">Connect Pixel Watch</string>
-    <string name="watch_guide_step1">1. Install Omamori Pet on your watch</string>
-    <string name="watch_guide_step2">2. Allow sensors on your watch</string>
-    <string name="watch_guide_step3">3. Put the watch on to auto-pair</string>
-    <string name="watch_guide_dismiss">Hide</string>
+    <string name="watch_guide_open">See how to connect</string>
+    <string name="watch_guide_dismiss">Close</string>
+    <string name="watch_setup_title">Connect your watch</string>
+    <string name="watch_setup_back">Back</string>
+    <string name="watch_setup_checking">Checking your watch…</string>
+    <string name="watch_setup_pair_title">Pair your watch with this phone</string>
+    <string name="watch_setup_pair_body">Keep your watch nearby and turn on Bluetooth. The first time, pair it in the Google Pixel Watch app.</string>
+    <string name="watch_setup_pair_open">Open the Pixel Watch app</string>
+    <string name="watch_setup_pair_not_yet">No watch found yet.</string>
+    <string name="watch_setup_install_title">Add the app to your watch</string>
+    <string name="watch_setup_install_body">Your watch was found, but Omamori Pet isn’t on it yet. We’re preparing the watch app for Google Play.</string>
+    <string name="watch_setup_install_not_yet">The app isn’t on your watch yet.</string>
+    <string name="watch_setup_allow_title">Allow sensors and wear it</string>
+    <string name="watch_setup_allow_body">Open Omamori Pet on your watch and allow sensors if asked. Put the watch on and keep its screen on until a heart rate appears.</string>
+    <string name="watch_setup_allow_not_yet">No heart rate yet. Keep your watch screen on.</string>
+    <string name="watch_setup_check_again">Check again</string>
+    <string name="watch_setup_checking_short">Checking…</string>
+    <string name="watch_setup_auto">This screen moves on by itself once it connects.</string>
+    <string name="watch_setup_state_done">Done</string>
+    <string name="watch_setup_state_current">Now</string>
+    <string name="watch_setup_state_upcoming">Next</string>
+    <string name="watch_setup_done_title">Connected</string>
+    <string name="watch_setup_done_body">Your heart rate arrived from your watch.</string>
+    <string name="watch_setup_done">Done</string>
 
     <string name="ai_card_title">Note</string>
     <string name="ai_refresh">Refresh note</string>
@@ -92,6 +112,7 @@
     <string name="settings_alerts_on_watch">Alerts appear on your watch</string>
     <string name="settings_alerts_needs_watch">Heart rate alerts need a Pixel Watch</string>
     <string name="settings_alerts_needs_watch_detail">Install this app on your watch and connect it to set up alerts here.</string>
+    <string name="settings_watch_not_connected">No heart rate from your watch yet</string>
     <string name="settings_threshold_label">Sensitivity (+%1$d bpm)</string>
     <string name="settings_threshold_sensitive">Sensitive</string>
     <string name="settings_threshold_relaxed">Relaxed</string>

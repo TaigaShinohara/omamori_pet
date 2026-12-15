@@ -41,6 +41,7 @@ import com.omamoripet.mobile.ai.TemplateCalmAdvisorEngine
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.data.PendingFeelingActivity
+import com.omamoripet.mobile.data.WatchSetupStep
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.BaselineSource
@@ -61,6 +62,7 @@ import com.omamoripet.mobile.ui.screens.StepsPage
 import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.domain.DayReserve
@@ -171,6 +173,9 @@ class MobileScreenshotTest {
         baselineSource = BaselineSource.WATCH_LEARNED,
         calmScore = 94,
         isWatchConnected = true,
+        isWatchPaired = true,
+        hasLiveWatchHeartRate = true,
+        watchSetupCompleted = true,
         lastWatchSyncMs = SYNC_TIME_MS,
         watchHeartRateMeasuredAtMs = SYNC_TIME_MS,
         aiAdviceText = templateAdvice(OmamoriState.CALM, MotionState.STILL_CONFIRMED, japanese),
@@ -188,6 +193,7 @@ class MobileScreenshotTest {
     /** Watch とつながっていて、心拍がまだ届いていない。 */
     private fun waitingForWatch() = phoneOnly(japanese = true).copy(
         isWatchConnected = true,
+        isWatchPaired = true,
         onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
     )
 
@@ -706,6 +712,60 @@ class MobileScreenshotTest {
     fun settings_ja_watch() = captureSettings(
         MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH))
     )
+
+    // ---- ウォッチをつなぐ：状況ごとに次の一手を 1 つだけ出す ----
+
+    private fun captureWatchSetup(step: WatchSetupStep) {
+        composeRule.setContent {
+            AppSurface { WatchSetupScreen(step = step, onBack = {}, onOpenPixelWatchApp = {}, onCheckAgain = {}) }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun watchSetup_pair() = captureWatchSetup(WatchSetupStep.PAIR_WATCH)
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun watchSetup_ja_pair() = captureWatchSetup(WatchSetupStep.PAIR_WATCH)
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun watchSetup_ja_install() = captureWatchSetup(WatchSetupStep.INSTALL_APP)
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun watchSetup_ja_dark_allow() = captureWatchSetup(WatchSetupStep.ALLOW_ON_WATCH)
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun watchSetup_ja_connected() = captureWatchSetup(WatchSetupStep.CONNECTED)
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h900dp", fontScale = 2.0f)
+    fun watchSetup_ja_smallDoubleText_pair() = captureWatchSetup(WatchSetupStep.PAIR_WATCH)
+
+    /** 押しても次に進めないときは、「まだ」と返して何も起きていないように見せない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun watchSetup_ja_checkAgainSaysNotYet() {
+        var checks = 0
+        composeRule.setContent {
+            AppSurface {
+                WatchSetupScreen(
+                    step = WatchSetupStep.ALLOW_ON_WATCH,
+                    onBack = {},
+                    onOpenPixelWatchApp = {},
+                    onCheckAgain = { checks++ }
+                )
+            }
+        }
+        composeRule.onAllNodes(hasVisibleText("まだ心拍が届きません")).assertCountEquals(0)
+        composeRule.onNode(hasExactVisibleText("もう一度確かめる") and hasClickAction()).performClick()
+        composeRule.mainClock.advanceTimeBy(1_000L)
+        composeRule.onAllNodes(hasVisibleText("まだ心拍が届きません")).assertCountEquals(1)
+        assertEquals(1, checks)
+    }
 
     // ---- ホームの状態ごとの文言：同じ語・数値・提案は画面に 1 回だけ ----
 

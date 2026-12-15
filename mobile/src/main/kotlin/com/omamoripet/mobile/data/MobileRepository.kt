@@ -126,6 +126,12 @@ data class MobileUiState(
     val lastWatchSyncMs: Long? = null,
     val watchHeartRateMeasuredAtMs: Long? = null,
     val isWatchConnected: Boolean = false,
+    /** スマホにつながっているウォッチがあるか（ウォッチ版の有無は問わない）。確かめる前は null。 */
+    val isWatchPaired: Boolean? = null,
+    /** 実測の心拍がいま届いているか。体験デモの表示中でも、ウォッチからの受信で変わる。 */
+    val hasLiveWatchHeartRate: Boolean = false,
+    /** ウォッチから実測の心拍が一度でも届いたか（端末に保存する）。 */
+    val watchSetupCompleted: Boolean = false,
     val isOnboardingLoaded: Boolean = false,
     val completedOnboardingVersion: Int = 0,
     val onboardingAnswers: OnboardingAnswers = OnboardingAnswers(),
@@ -149,8 +155,16 @@ data class MobileUiState(
      * 設定に通知の操作を出さない（オンのまま効かないスイッチを見せない）。
      */
     val hasWatchForAlerts: Boolean
-        get() = isWatchConnected || lastWatchSyncMs != null ||
+        get() = isWatchConnected || lastWatchSyncMs != null || watchSetupCompleted ||
             onboardingAnswers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH
+
+    /** ウォッチの準備がいまどこまで進んだか。 */
+    val watchSetupStep: WatchSetupStep
+        get() = resolveWatchSetupStep(isWatchPaired, isWatchConnected, hasLiveWatchHeartRate)
+
+    /** 心拍が一度も届いていない。ホームと設定に、つなぎ方の入口を出す。 */
+    val needsWatchSetup: Boolean
+        get() = !watchSetupCompleted && watchSetupStep != WatchSetupStep.CONNECTED
 
     val shouldOpenFeelingHealthSettings: Boolean
         get() = feelingHealthPermissionsGranted >= 3 || feelingHealthPermissionAttempted
@@ -236,6 +250,7 @@ class MobileRepository(
         val HC_MEASURED_AT = stringPreferencesKey("hc_measured_at")
         val HC_DISMISSED_HOME = booleanPreferencesKey("hc_dismissed_home")
         val WATCH_GUIDE_DISMISSED = booleanPreferencesKey("watch_guide_dismissed")
+        val WATCH_SETUP_COMPLETED = booleanPreferencesKey("watch_setup_completed")
         val ONBOARDING_VERSION = intPreferencesKey("completed_onboarding_version")
         val ONBOARDING_ANSWERS = stringPreferencesKey("onboarding_answers_json")
         val BODY_SIGNS = stringPreferencesKey("reserve_body_signs")
@@ -276,6 +291,7 @@ class MobileRepository(
     private val feelingHealthAttempts = linkedMapOf<String, Long>()
     private val healthConnectMutex = Mutex()
     private val baselineSyncMutex = Mutex()
+    private val watchRefreshMutex = Mutex()
     private val preferenceSync = PreferenceSync(
         writer = "phone",
         read = {
@@ -361,6 +377,7 @@ class MobileRepository(
         val permissionAttempts = HealthConnectPermissionAttemptStore.read(prefs)
         val hcDismissed = prefs[Keys.HC_DISMISSED_HOME] ?: false
         val watchGuideDismissed = prefs[Keys.WATCH_GUIDE_DISMISSED] ?: false
+        val watchSetupCompleted = prefs[Keys.WATCH_SETUP_COMPLETED] ?: false
         val onboardingVersion = prefs[Keys.ONBOARDING_VERSION] ?: 0
         val onboardingAnswers = OmamoriJson.decodeOrNull<OnboardingAnswers>(prefs[Keys.ONBOARDING_ANSWERS])
             ?: OnboardingAnswers()
@@ -382,6 +399,8 @@ class MobileRepository(
                 reservePermissionAttempted = permissionAttempts.reserve,
                 hcDismissedOnHome = hcDismissed,
                 watchGuideDismissedOnHome = watchGuideDismissed,
+                // 読み込みより先にウォッチから届いていたら、そちらを残す
+                watchSetupCompleted = state.watchSetupCompleted || watchSetupCompleted,
                 isOnboardingLoaded = true,
                 completedOnboardingVersion = onboardingVersion,
                 onboardingAnswers = onboardingAnswers,
@@ -412,7 +431,8 @@ class MobileRepository(
 
     fun watchCapabilityChanges() = wearSyncClient.watchCapabilityChanges()
 
-    suspend fun refreshWatchConnection() {
+    /** 定期の確認と「ウォッチをつなぐ」画面の確認が重なっても、遅い確認が新しい結果を上書きしないようにする。 */
+    suspend fun refreshWatchConnection() = watchRefreshMutex.withLock {
         awaitInitialized()
         val latestWatchPayload = wearSyncClient.syncExistingData(
             onPreferences = ::receivePreferences,
@@ -431,7 +451,15 @@ class MobileRepository(
         if (!hasConnectedWearNode || (!_uiState.value.isSimulated && !isFreshWatchPayload(lastRealWatchPayload, now))) {
             invalidateWatchData()
         }
-        _uiState.update { it.copy(isWatchConnected = hasConnectedWearNode) }
+        val paired = hasConnectedWearNode || wearSyncClient.hasPairedWatch()
+        _uiState.update {
+            it.copy(
+                isWatchConnected = hasConnectedWearNode,
+                isWatchPaired = paired,
+                hasLiveWatchHeartRate = it.hasLiveWatchHeartRate && hasConnectedWearNode &&
+                    isFreshWatchPayload(lastRealWatchPayload, now)
+            )
+        }
     }
 
     private fun isFreshWatchPayload(payload: WatchLivePayload?, nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -576,11 +604,29 @@ class MobileRepository(
         }
     }
 
+    /** 実測の心拍が届いたかを反映する。初めて届いたことは端末に残し、つなぎ方の案内を繰り返さない。 */
+    private fun noteLiveWatchHeartRate(arrived: Boolean) {
+        val firstArrival = arrived && !_uiState.value.watchSetupCompleted
+        _uiState.update {
+            it.copy(
+                isWatchPaired = true,
+                hasLiveWatchHeartRate = arrived,
+                watchSetupCompleted = it.watchSetupCompleted || arrived
+            )
+        }
+        if (firstArrival) {
+            scope.launch {
+                context.mobileDataStore.edit { it[Keys.WATCH_SETUP_COMPLETED] = true }
+            }
+        }
+    }
+
     fun applyWatchLivePayload(payload: WatchLivePayload) {
         if (!isFreshWatchPayload(payload)) return
         hasConnectedWearNode = true
         if (!payload.isSimulated) {
             lastRealWatchPayload = payload
+            noteLiveWatchHeartRate(payload.hasCurrentHeartRate)
         }
         val wasConnected = _uiState.value.isWatchConnected
         if (_uiState.value.demoMode != MobileDemoMode.LIVE_WATCH) {
@@ -771,6 +817,8 @@ class MobileRepository(
                 onboardingAnswers = defaultAnswers,
                 hcDismissedOnHome = false,
                 watchGuideDismissedOnHome = false,
+                // ウォッチを替えた人が、つなぎ方をもう一度開けるようにする（心拍が届けばまた立つ）
+                watchSetupCompleted = false,
             )
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -779,6 +827,7 @@ class MobileRepository(
                     prefs.remove(Keys.ONBOARDING_ANSWERS)
                     prefs.remove(Keys.HC_DISMISSED_HOME)
                     prefs.remove(Keys.WATCH_GUIDE_DISMISSED)
+                    prefs.remove(Keys.WATCH_SETUP_COMPLETED)
                 }
             }
         }

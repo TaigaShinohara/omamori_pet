@@ -95,7 +95,8 @@ fun SettingsMobileScreen(
     onResetOnboardingAnswers: () -> Unit,
     onSelectDemoMode: (MobileDemoMode) -> Unit,
     onClearDemoHistory: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenWatchSetup: () -> Unit = {}
 ) {
     val prefs = uiState.preferences
     val hasDemoRecords = uiState.breathingSessions.any { it.isSimulated } || uiState.calmEvents.any { it.isSimulated }
@@ -164,6 +165,18 @@ fun SettingsMobileScreen(
             SectionHeader(text = stringResource(R.string.settings_alerts_section))
 
             if (uiState.hasWatchForAlerts) {
+                // 通知の設定は先に済ませられるが、心拍が届くまでは通知も届かない。つなぎ方の入口を添える
+                if (uiState.needsWatchSetup) {
+                    ListItem(
+                        leadingContent = { Icon(painterResource(R.drawable.ic_watch_rounded), contentDescription = null) },
+                        headlineContent = { Text(stringResource(R.string.settings_watch_not_connected)) },
+                        supportingContent = { Text(stringResource(R.string.watch_guide_open)) },
+                        trailingContent = {
+                            Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
+                        },
+                        modifier = Modifier.clickable(onClick = onOpenWatchSetup)
+                    )
+                }
                 ListItem(
                     leadingContent = { Icon(painterResource(R.drawable.ic_notifications_active_rounded), contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.settings_alerts_toggle)) },
@@ -292,7 +305,11 @@ fun SettingsMobileScreen(
                 ListItem(
                     leadingContent = { Icon(painterResource(R.drawable.ic_watch_rounded), contentDescription = null) },
                     headlineContent = { Text(stringResource(R.string.settings_alerts_needs_watch)) },
-                    supportingContent = { Text(stringResource(R.string.settings_alerts_needs_watch_detail)) }
+                    supportingContent = { Text(stringResource(R.string.settings_alerts_needs_watch_detail)) },
+                    trailingContent = {
+                        Icon(painterResource(R.drawable.ic_keyboard_arrow_right_rounded), contentDescription = null)
+                    },
+                    modifier = Modifier.clickable(onClick = onOpenWatchSetup)
                 )
             }
 

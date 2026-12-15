@@ -16,9 +16,11 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.data.WatchSetupStep
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
 import com.omamoripet.mobile.ui.screens.TryItBreathingPage
+import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.model.OnboardingAnswers
@@ -121,6 +123,33 @@ class MobileLineBreakTest {
 
         click(R.string.settings_reset_onboarding)
         assertBreaksAtWordEnds(R.string.settings_reset_confirm_title, R.string.settings_reset_confirm_btn)
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun watchSetup_charBreakDevices() = checkWatchSetup()
+
+    @Test
+    @Config(sdk = [35])
+    fun watchSetup_phraseBreakDevices() = checkWatchSetup()
+
+    private fun checkWatchSetup() {
+        setScreen {
+            WatchSetupScreen(
+                step = WatchSetupStep.PAIR_WATCH,
+                onBack = {},
+                onOpenPixelWatchApp = {},
+                onCheckAgain = {}
+            )
+        }
+        assertBreaksAtWordEnds(
+            R.string.watch_setup_title,
+            R.string.watch_setup_pair_title,
+            R.string.watch_setup_pair_open,
+            R.string.watch_setup_check_again,
+            R.string.watch_setup_install_title,
+            R.string.watch_setup_allow_title
+        )
     }
 
     private fun checkOnboardingLastPage() {

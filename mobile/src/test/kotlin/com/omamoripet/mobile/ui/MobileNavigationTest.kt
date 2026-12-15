@@ -151,6 +151,7 @@ class MobileNavigationTest {
     @Test
     fun settings_alertControlsAppearOnlyWithAWatch() {
         var state by mutableStateOf(MobileUiState())
+        var openedWatchSetup = 0
         composeRule.setContent {
             OmamoriM3Theme {
                 SettingsMobileScreen(
@@ -166,14 +167,22 @@ class MobileNavigationTest {
                     onReplayOnboarding = {},
                     onResetOnboardingAnswers = {},
                     onSelectDemoMode = {},
-                    onClearDemoHistory = {}
+                    onClearDemoHistory = {},
+                    onOpenWatchSetup = { openedWatchSetup++ }
                 )
             }
         }
         composeRule.onNodeWithText("Elevated heart rate alerts").assertDoesNotExist()
-        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed()
+        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed().performClick()
+        assertEquals(1, openedWatchSetup)
 
+        // つながっていても心拍が届くまでは、つなぎ方の入口を残す
         state = MobileUiState(isWatchConnected = true)
         composeRule.onNodeWithText("Elevated heart rate alerts").assertIsDisplayed()
+        composeRule.onNodeWithText("No heart rate from your watch yet").assertIsDisplayed().performClick()
+        assertEquals(2, openedWatchSetup)
+
+        state = MobileUiState(isWatchConnected = true, watchSetupCompleted = true)
+        composeRule.onNodeWithText("No heart rate from your watch yet").assertDoesNotExist()
     }
 }

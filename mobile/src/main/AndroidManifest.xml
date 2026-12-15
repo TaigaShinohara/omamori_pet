@@ -16,6 +16,8 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- 「ウォッチをつなぐ」から、ペア設定をする公式アプリを開く -->
+        <package android:name="com.google.android.apps.wear.companion" />
     </queries>
 
     <application
