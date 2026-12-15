@@ -170,10 +170,10 @@ class MobileNavigationTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Elevated heart rate alerts").assertDoesNotExist()
+        composeRule.onNodeWithText("Heart rate alerts while still").assertDoesNotExist()
         composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed()
 
         state = MobileUiState(isWatchConnected = true)
-        composeRule.onNodeWithText("Elevated heart rate alerts").assertIsDisplayed()
+        composeRule.onNodeWithText("Heart rate alerts while still").assertIsDisplayed()
     }
 }

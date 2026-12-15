@@ -77,7 +77,7 @@
     <string name="history_section_today">Today</string>
     <string name="history_section_earlier">Earlier</string>
     <string name="history_empty_title">No records yet</string>
-    <string name="history_empty_body">Breathing and heart rate alerts appear here.</string>
+    <string name="history_empty_body">Breathing, heart rate alerts and the feelings you note appear here.</string>
     <string name="history_try_breathing">1-min Breath</string>
     <string name="history_breath_item">Breath</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
@@ -134,7 +134,7 @@
     <string name="privacy_title">Data &amp; Privacy</string>
     <string name="privacy_point_read_title">What we read</string>
     <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability (HRV), breathing rate and skin temperature are used to learn your usual heart rate and to spot days to take it easier; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
-    <string name="privacy_point_local_title">Processed on-device</string>
+    <string name="privacy_point_local_title">Handled on this phone</string>
     <string name="privacy_point_local_body">Health Connect data is processed on this phone, and daily signs are kept for up to 90 days to check them against your records. The watch only receives your usual heart rate and how much earlier to alert.</string>
 
     <string name="avatar_tap_action">React gently</string>

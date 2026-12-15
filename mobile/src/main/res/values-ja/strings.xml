@@ -77,7 +77,7 @@
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
-    <string name="history_empty_body">深呼吸と、心拍が高めのときの通知がここに残ります。</string>
+    <string name="history_empty_body">深呼吸、心拍が高めの通知、残した気持ちが、ここに並びます。</string>
     <string name="history_try_breathing">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="history_breath_item">深呼吸</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
@@ -93,7 +93,7 @@
     <string name="settings_alerts_on_watch">通知はウ\u2060ォ\u2060ッ\u2060チに届きます</string>
     <string name="settings_alerts_needs_watch">心\u2060拍\u2060の\u200B通\u2060知\u2060に\u2060は\u200BPixel\u00A0Watch\u2060が\u200B必\u2060要\u2060で\u2060す</string>
     <string name="settings_alerts_needs_watch_detail">ウ\u2060ォ\u2060ッ\u2060チにお\u2060守\u2060り\u2060ペ\u2060ッ\u2060トを入れてつなぐと、ここで通知を設定できます。</string>
-    <string name="settings_threshold_label">い⁠つ⁠も⁠よ⁠り​%1$d⁠高⁠い⁠と​通⁠知</string>
+    <string name="settings_threshold_label">い⁠つ⁠も⁠よ⁠り​%1$d bpm⁠高⁠い⁠と​通⁠知</string>
     <string name="settings_threshold_sensitive">通⁠知⁠が​多⁠め</string>
     <string name="settings_threshold_relaxed">通⁠知⁠が​少⁠な⁠め</string>
     <string name="settings_quiet_hours">お\u2060や\u2060す\u2060み\u200B時\u2060間</string>
@@ -134,7 +134,7 @@
     <string name="privacy_title">デ\u2060ー\u2060タ\u2060と\u200Bプ\u2060ラ\u2060イ\u2060バ\u2060シ\u2060ー</string>
     <string name="privacy_point_read_title">読\u2060み\u2060取\u2060る\u200Bデ\u2060ー\u2060タ</string>
     <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍の揺らぎ（HRV）・呼吸数・皮膚温を、いつもの心拍を知り、ゆっくりめがよい日を見つけるのに使います。睡眠・歩数・心拍は気持ちの記録に添えます。月経の記録は個別に許可できます。</string>
-    <string name="privacy_point_local_title">端\u2060末\u2060内\u2060で\u2060の\u200B完\u2060結</string>
+    <string name="privacy_point_local_title">ス⁠マ⁠ホ⁠の⁠中⁠で​完⁠結</string>
     <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。ウォッチへは、いつもの心拍と、通知をどれだけ早めるかの段階だけを送ります。</string>
 
     <string name="avatar_tap_action">ペットとふれあう</string>
@@ -259,7 +259,7 @@
     <string name="reserve_title">今⁠日⁠は​ゆ⁠っ⁠く⁠り⁠め⁠が​よ⁠さ⁠そ⁠う</string>
     <string name="reserve_alerts_earlier">ウォッチでは、いつもより少し早めにお知らせします。</string>
     <string name="reserve_reason_sleep">前夜の睡眠が、いつもより%1$s\u2060短\u2060め</string>
-    <string name="reserve_reason_resting">休んでいるときの心拍が、いつもより%1$d⁠高⁠め</string>
+    <string name="reserve_reason_resting">休んでいるときの心拍が、いつもより%1$d bpm⁠高⁠め</string>
     <string name="reserve_reason_feeling">今日、しんどめの気持ちを記録</string>
     <string name="reserve_note">体調や過ごし方でも変わります。診断ではありません。</string>
     <string name="settings_threshold_reserve_note">寝不足の日、休んでいるときの心拍が高い日、心拍の揺らぎが小さい日、しんどい気持ちを残した日は、通知する心拍を3〜5 bpm下げます。体調の変化かもしれない日は、体の数値では下げません。</string>
