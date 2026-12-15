@@ -261,8 +261,15 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             val state = bodyStateTracker.onHeartRateSample(sampleElapsedMs, nowElapsedMs)
             if (state.isOnBody) {
                 // passive ではまとめて届くため、最新の1件だけでなく全サンプルを古い順に残す
-                val ordered = if (points.size > 1) points.sortedBy { it.timeDurationFromBoot } else points
-                ordered.forEach { sample ->
+                var alreadyOrdered = true
+                for (i in 1 until points.size) {
+                    if (points[i].timeDurationFromBoot < points[i - 1].timeDurationFromBoot) {
+                        alreadyOrdered = false
+                        break
+                    }
+                }
+                val ordered = if (alreadyOrdered) points else points.sortedBy { it.timeDurationFromBoot }
+                for (sample in ordered) {
                     heartRates.record(sample.value.toInt(), sample.timeDurationFromBoot.toMillis())
                 }
             }
@@ -617,13 +624,16 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             return EVAL_TICK_OFF_BODY_MS
         }
 
-        val initialActiveTracking = isScreenInteractive ||
-            currentState.isBreathingActive ||
-            currentState.isCalibrating ||
-            currentState.evaluation.state == OmamoriState.ELEVATED_AT_REST
-        registerAccelerometer(
-            if (initialActiveTracking) ACCEL_BATCH_LATENCY_INTERACTIVE_US else ACCEL_BATCH_LATENCY_IDLE_US
-        )
+        // 未登録のときだけ初期登録し、バッチ間隔の切り替えは評価結果が確定した末尾で 1 回だけ行う
+        if (!accelRegistered) {
+            val initialActiveTracking = isScreenInteractive ||
+                currentState.isBreathingActive ||
+                currentState.isCalibrating ||
+                currentState.evaluation.state == OmamoriState.ELEVATED_AT_REST
+            registerAccelerometer(
+                if (initialActiveTracking) ACCEL_BATCH_LATENCY_INTERACTIVE_US else ACCEL_BATCH_LATENCY_IDLE_US
+            )
+        }
 
         // 画面オフで tick を間引いた分は、15秒ごとの静止判定を遡って行い、その間の動きを見落とさない
         EvaluationSchedule.motionCatchUpPoints(previousEvaluationElapsedMs, nowElapsed).forEach { atElapsed ->

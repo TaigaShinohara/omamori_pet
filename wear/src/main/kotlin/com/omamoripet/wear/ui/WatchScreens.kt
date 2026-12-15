@@ -17,7 +17,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -563,12 +562,17 @@ private fun CalibrationProgressPanel(
 @Composable
 private fun HeartRateLine(text: String) {
     // 数値は状態の色にしない（スマホと同じ）。状態はペットと見出しが伝える
-    val style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
+    val baseStyle = MaterialTheme.typography.titleMedium
+    val style = remember(baseStyle) { baseStyle.copy(fontFeatureSettings = "tnum") }
     val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val iconSpace = remember(density) { with(density) { (HEART_ICON_SIZE + HEART_ICON_GAP).roundToPx() } }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val iconSpace = with(LocalDensity.current) { (HEART_ICON_SIZE + HEART_ICON_GAP).roundToPx() }
-        val textWidth = textMeasurer.measure(text, style, softWrap = false, maxLines = 1).size.width
-        val showIcon = textWidth + iconSpace <= constraints.maxWidth
+        val maxWidthPx = constraints.maxWidth
+        val showIcon = remember(text, style, maxWidthPx, iconSpace, textMeasurer) {
+            val textWidth = textMeasurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            textWidth + iconSpace <= maxWidthPx
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(HEART_ICON_GAP)
@@ -592,12 +596,16 @@ private fun HeartRateLine(text: String) {
  */
 @Composable
 private fun BaselineLine(motionText: String, baseline: String) {
-    val style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+    val baseStyle = MaterialTheme.typography.labelSmall
+    val style = remember(baseStyle) { baseStyle.copy(fontFeatureSettings = "tnum") }
     val textMeasurer = rememberTextMeasurer()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val width = textMeasurer.measure(baseline, style, softWrap = false, maxLines = 1).size.width
-        // 日本語の文言は、最初の U+00A0 が「目安」と数値の間
-        val shown = if (width <= constraints.maxWidth) baseline else baseline.replaceFirst('\u00A0', ' ')
+        val maxWidthPx = constraints.maxWidth
+        val shown = remember(baseline, style, maxWidthPx, textMeasurer) {
+            val width = textMeasurer.measure(baseline, style, softWrap = false, maxLines = 1).size.width
+            // 日本語の文言は、最初の U+00A0 が「目安」と数値の間
+            if (width <= maxWidthPx) baseline else baseline.replaceFirst('\u00A0', ' ')
+        }
         Text(
             text = "$motionText\u00A0· $shown",
             style = style,
@@ -865,13 +873,17 @@ fun BreathingWatchScreen(
 private fun CompletedHeartRateText(values: String) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val heartLabel = stringResource(R.string.heart_rate_label)
-    Text(
-        text = buildAnnotatedString {
+    val baseStyle = MaterialTheme.typography.bodySmall
+    val style = remember(baseStyle) { baseStyle.copy(fontFeatureSettings = "tnum") }
+    val annotated = remember(heartLabel, values) {
+        buildAnnotatedString {
             appendInlineContent(HEART_INLINE_ID, heartLabel)
             append('\u00A0')
             append(values)
-        },
-        inlineContent = mapOf(
+        }
+    }
+    val inlineContent = remember(color) {
+        mapOf(
             HEART_INLINE_ID to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_favorite_rounded),
@@ -880,8 +892,12 @@ private fun CompletedHeartRateText(values: String) {
                     modifier = Modifier.fillMaxSize()
                 )
             }
-        ),
-        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        )
+    }
+    Text(
+        text = annotated,
+        inlineContent = inlineContent,
+        style = style,
         color = color,
         textAlign = TextAlign.Center
     )

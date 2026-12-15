@@ -22,10 +22,14 @@ internal class MotionSampleWindow(capacity: Int = 2_048) {
         var fresh = 0
         var mean = 0.0
         var sumOfSquares = 0.0
+        val size = times.size
         for (back in 1..count) {
             if (fresh >= maxSamples) break
-            val i = (next - back + times.size) % times.size
-            if (nowMs - times[i] !in 0..maxAgeMs) continue
+            val i = (next - back + size) % size
+            val age = nowMs - times[i]
+            if (age < 0L) continue
+            // サンプルは時系列順に記録されるため、maxAgeMs を超えたらそれより古い要素は全て範囲外
+            if (age > maxAgeMs) break
             fresh++
             val delta = magnitudes[i] - mean
             mean += delta / fresh
