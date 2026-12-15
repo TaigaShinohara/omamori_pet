@@ -261,33 +261,57 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
         val uiState = repository.uiState.value.forDisplay()
-        return buildData(resolveWatchFaceHeartRateDisplay(
-            uiState.snapshot.currentHeartRateBpm,
-            uiState.snapshot.motionState,
-            uiState.evaluation.state
-        ), launchWatchAppPendingIntent(this, openBreathing = false), uiState.readingExpiresAt)
+        return buildData(
+            request.complicationType,
+            resolveWatchFaceHeartRateDisplay(
+                uiState.snapshot.currentHeartRateBpm,
+                uiState.snapshot.motionState,
+                uiState.evaluation.state
+            ),
+            launchWatchAppPendingIntent(this, openBreathing = false),
+            uiState.readingExpiresAt
+        )
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
-        if (type == ComplicationType.SHORT_TEXT) {
-            buildData(resolveWatchFaceHeartRateDisplay(68, MotionState.RECENT_MOVEMENT, OmamoriState.CALM))
+        if (type == ComplicationType.SHORT_TEXT || type == ComplicationType.RANGED_VALUE) {
+            buildData(type, resolveWatchFaceHeartRateDisplay(68, MotionState.RECENT_MOVEMENT, OmamoriState.CALM))
         } else null
 
+    /**
+     * RANGED_VALUE の値は文字盤のハートが打つ間隔（bpm）。文字盤は文字列を数値にできないため、
+     * 数値はこの値で渡し、表示用の文字と状況は従来どおり text / title で渡す。
+     */
     private fun buildData(
+        type: ComplicationType,
         display: WatchFaceHeartRateDisplay,
         tapAction: PendingIntent? = null,
         expiresAt: Long? = null
-    ): ShortTextComplicationData {
+    ): ComplicationData {
         val contextLabel = getString(display.contextLabelRes)
-        return ShortTextComplicationData.Builder(
-            text = PlainComplicationText.Builder(display.bpmText).build(),
-            contentDescription = PlainComplicationText.Builder(
-                getString(R.string.comp_heart_description, display.bpmText, contextLabel)
-            ).build()
-        )
-            .setValidTimeRange(readingValidity(expiresAt))
-            .setTitle(PlainComplicationText.Builder(contextLabel).build())
-            .setTapAction(tapAction)
-            .build()
+        val text = PlainComplicationText.Builder(display.bpmText).build()
+        val description = PlainComplicationText.Builder(
+            getString(R.string.comp_heart_description, display.bpmText, contextLabel)
+        ).build()
+        val title = PlainComplicationText.Builder(contextLabel).build()
+        return if (type == ComplicationType.RANGED_VALUE) {
+            RangedValueComplicationData.Builder(
+                value = display.beatBpm.toFloat(),
+                min = 0f,
+                max = 200f,
+                contentDescription = description
+            )
+                .setText(text)
+                .setTitle(title)
+                .setValidTimeRange(readingValidity(expiresAt))
+                .setTapAction(tapAction)
+                .build()
+        } else {
+            ShortTextComplicationData.Builder(text = text, contentDescription = description)
+                .setValidTimeRange(readingValidity(expiresAt))
+                .setTitle(title)
+                .setTapAction(tapAction)
+                .build()
+        }
     }
 }
