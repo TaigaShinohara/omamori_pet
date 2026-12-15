@@ -77,7 +77,9 @@ import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
+import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
 import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
@@ -89,8 +91,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+private const val SETTINGS_HEALTH_ROUTE = "settings/health"
+private const val SETTINGS_SAMPLES_ROUTE = "settings/samples"
 private const val WATCH_SETUP_ROUTE = "watch_setup"
-private val TOP_LEVEL_HIDDEN_ROUTES = setOf("breathing", "feeling/{id}", WATCH_SETUP_ROUTE)
+private val TOP_LEVEL_HIDDEN_ROUTES =
+    setOf("breathing", "feeling/{id}", SETTINGS_HEALTH_ROUTE, SETTINGS_SAMPLES_ROUTE, WATCH_SETUP_ROUTE)
 
 /** 「ウォッチをつなぐ」画面を開いている間の確かめ直し。ウォッチ側の操作が済めば画面が進む。 */
 private const val WATCH_SETUP_CHECK_INTERVAL_MS = 5_000L
@@ -412,6 +417,33 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                     ExitTransition.None
                 }
 
+                val settingsFlow = remember(repository) {
+                    repository.uiState.distinctUntilChanged { old, new ->
+                        old.preferences == new.preferences &&
+                            old.healthConnectAvailability == new.healthConnectAvailability &&
+                            old.hasHealthConnectPermission == new.hasHealthConnectPermission &&
+                            old.feelingHealthPermissionsGranted == new.feelingHealthPermissionsGranted &&
+                            old.hasPeriodPermission == new.hasPeriodPermission &&
+                            old.hcPermissionAttempted == new.hcPermissionAttempted &&
+                            old.feelingHealthPermissionAttempted == new.feelingHealthPermissionAttempted &&
+                            old.periodPermissionAttempted == new.periodPermissionAttempted &&
+                            old.reservePermissionsGranted == new.reservePermissionsGranted &&
+                            old.reservePermissionsTotal == new.reservePermissionsTotal &&
+                            old.reservePermissionAttempted == new.reservePermissionAttempted &&
+                            old.signalReviews == new.signalReviews &&
+                            old.healthConnectRestingBpm == new.healthConnectRestingBpm &&
+                            old.aiBackendStatus == new.aiBackendStatus &&
+                            old.isAiPreparing == new.isAiPreparing &&
+                            old.aiPrepareFailed == new.aiPrepareFailed &&
+                            old.demoMode == new.demoMode &&
+                            old.isSimulated == new.isSimulated &&
+                            old.hasWatchForAlerts == new.hasWatchForAlerts &&
+                            old.needsWatchSetup == new.needsWatchSetup &&
+                            old.breathingSessions == new.breathingSessions &&
+                            old.calmEvents == new.calmEvents
+                    }
+                }
+
                 NavHost(
                     navController = navController,
                     startDestination = TopDestination.NOW.route,
@@ -509,38 +541,32 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         )
                     }
                     composable(TopDestination.SETTINGS.route) {
-                        val settingsFlow = remember(repository) {
-                            repository.uiState.distinctUntilChanged { old, new ->
-                                old.preferences == new.preferences &&
-                                    old.healthConnectAvailability == new.healthConnectAvailability &&
-                                    old.hasHealthConnectPermission == new.hasHealthConnectPermission &&
-                                    old.feelingHealthPermissionsGranted == new.feelingHealthPermissionsGranted &&
-                                    old.hasPeriodPermission == new.hasPeriodPermission &&
-                                    old.hcPermissionAttempted == new.hcPermissionAttempted &&
-                                    old.feelingHealthPermissionAttempted == new.feelingHealthPermissionAttempted &&
-                                    old.periodPermissionAttempted == new.periodPermissionAttempted &&
-                                    old.reservePermissionsGranted == new.reservePermissionsGranted &&
-                                    old.reservePermissionsTotal == new.reservePermissionsTotal &&
-                                    old.reservePermissionAttempted == new.reservePermissionAttempted &&
-                                    old.signalReviews == new.signalReviews &&
-                                    old.healthConnectRestingBpm == new.healthConnectRestingBpm &&
-                                    old.aiBackendStatus == new.aiBackendStatus &&
-                                    old.isAiPreparing == new.isAiPreparing &&
-                                    old.aiPrepareFailed == new.aiPrepareFailed &&
-                                    old.demoMode == new.demoMode &&
-                                    old.isSimulated == new.isSimulated &&
-                                    old.hasWatchForAlerts == new.hasWatchForAlerts &&
-                                    old.needsWatchSetup == new.needsWatchSetup &&
-                                    old.breathingSessions == new.breathingSessions &&
-                                    old.calmEvents == new.calmEvents
-                            }
-                        }
                         val uiState by settingsFlow.collectAsStateWithLifecycle(
                             initialValue = remember(repository) { repository.uiState.value }
                         )
                         SettingsMobileScreen(
                             uiState = uiState,
                             onUpdatePreferences = { repository.updatePreferences(uiState.preferences, it) },
+                            onOpenHealthData = {
+                                navController.navigate(SETTINGS_HEALTH_ROUTE) { launchSingleTop = true }
+                            },
+                            onOpenSamples = {
+                                navController.navigate(SETTINGS_SAMPLES_ROUTE) { launchSingleTop = true }
+                            },
+                            onOpenPrivacyRationale = {
+                                context.startActivity(Intent(context, PrivacyRationaleActivity::class.java))
+                            },
+                            onReplayOnboarding = { forceShowOnboarding = true },
+                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) }
+                        )
+                    }
+                    composable(SETTINGS_HEALTH_ROUTE) {
+                        val uiState by settingsFlow.collectAsStateWithLifecycle(
+                            initialValue = remember(repository) { repository.uiState.value }
+                        )
+                        SettingsHealthScreen(
+                            uiState = uiState,
+                            onBack = { navController.popBackStack() },
                             onRequestHealthData = {
                                 healthDataLauncher.launch(repository.healthConnectManager.healthDataPermissions())
                             },
@@ -549,16 +575,21 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             },
                             onOpenHealthConnectSettings = { openHealthConnectSettings(context) },
                             onUpdateHealthConnect = { openHealthConnectUpdate(context) },
-                            onPrepareGeminiNano = { scope.launch { repository.prepareGeminiNano() } },
-                            onVerifyAiGeneration = { scope.launch { repository.verifyAiGeneration() } },
-                            onOpenPrivacyRationale = {
-                                context.startActivity(Intent(context, PrivacyRationaleActivity::class.java))
-                            },
-                            onReplayOnboarding = { forceShowOnboarding = true },
-                            onResetOnboardingAnswers = { repository.resetOnboardingAndAnswers() },
+                            onPrepareGeminiNano = { scope.launch { repository.prepareGeminiNano() } }
+                        )
+                    }
+                    composable(SETTINGS_SAMPLES_ROUTE) {
+                        val uiState by settingsFlow.collectAsStateWithLifecycle(
+                            initialValue = remember(repository) { repository.uiState.value }
+                        )
+                        SettingsSampleScreen(
+                            uiState = uiState,
+                            onBack = { navController.popBackStack() },
                             onSelectDemoMode = { repository.setDemoMode(it) },
-                            onClearDemoHistory = { repository.clearSimulatedHistory() },
-                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) }
+                            onShowOnNow = {
+                                navController.popBackStack(TopDestination.NOW.route, inclusive = false)
+                            },
+                            onClearDemoHistory = { repository.clearSimulatedHistory() }
                         )
                     }
                     composable(WATCH_SETUP_ROUTE) { entry ->

@@ -6,18 +6,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.data.FeelingRecord
+import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
+import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
@@ -152,26 +158,7 @@ class MobileNavigationTest {
     fun settings_alertControlsAppearOnlyWithAWatch() {
         var state by mutableStateOf(MobileUiState())
         var openedWatchSetup = 0
-        composeRule.setContent {
-            OmamoriM3Theme {
-                SettingsMobileScreen(
-                    uiState = state,
-                    onUpdatePreferences = {},
-                    onRequestHealthData = {},
-                    onRequestFeelingPeriod = {},
-                    onOpenHealthConnectSettings = {},
-                    onUpdateHealthConnect = {},
-                    onPrepareGeminiNano = {},
-                    onVerifyAiGeneration = {},
-                    onOpenPrivacyRationale = {},
-                    onReplayOnboarding = {},
-                    onResetOnboardingAnswers = {},
-                    onSelectDemoMode = {},
-                    onClearDemoHistory = {},
-                    onOpenWatchSetup = { openedWatchSetup++ }
-                )
-            }
-        }
+        setSettings(state = { state }, onOpenWatchSetup = { openedWatchSetup++ })
         composeRule.onNodeWithText("Elevated heart rate alerts").assertDoesNotExist()
         composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed().performClick()
         assertEquals(1, openedWatchSetup)
@@ -184,5 +171,105 @@ class MobileNavigationTest {
 
         state = MobileUiState(isWatchConnected = true, watchSetupCompleted = true)
         composeRule.onNodeWithText("No heart rate from your watch yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun settings_alertAmountIsChosenByName() {
+        var saved: AlertPreferences? = null
+        setSettings(state = { MobileUiState(isWatchConnected = true) }, onUpdate = { saved = it })
+        composeRule.onNodeWithText("Standard").assertIsSelected()
+        composeRule.onNodeWithText("Fewer alerts").performScrollTo().performClick()
+        assertEquals(20, saved?.elevationThresholdBpm)
+    }
+
+    @Test
+    fun settings_rowsOpenTheirScreens() {
+        val opened = mutableListOf<String>()
+        setSettings(
+            state = { MobileUiState() },
+            onOpenHealthData = { opened += "health" },
+            onOpenSamples = { opened += "samples" }
+        )
+        composeRule.onNodeWithText("Health data").performScrollTo().performClick()
+        composeRule.onNodeWithText("Try sample screens").performScrollTo().performClick()
+        assertEquals(listOf("health", "samples"), opened)
+    }
+
+    @Test
+    fun settingsHealth_aiRowOnlyWhenThereIsSomethingToDo() {
+        var state by mutableStateOf(MobileUiState())
+        var prepared = 0
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsHealthScreen(
+                    uiState = state,
+                    onBack = {},
+                    onRequestHealthData = {},
+                    onRequestFeelingPeriod = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onPrepareGeminiNano = { prepared++ }
+                )
+            }
+        }
+        composeRule.onNodeWithText("Smarter on-device notes").assertDoesNotExist()
+
+        state = MobileUiState(aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE)
+        composeRule.onNodeWithText("Prepare").performScrollTo().performClick()
+        assertEquals(1, prepared)
+
+        state = MobileUiState(aiBackendStatus = AiBackendStatus.GEMINI_NANO_AVAILABLE)
+        composeRule.onNodeWithText("Smarter on-device notes").assertExists()
+        composeRule.onNodeWithText("Prepare").assertDoesNotExist()
+
+        state = MobileUiState(aiPrepareFailed = true)
+        composeRule.onNodeWithText("Couldn't prepare. Using standard calm notes.").assertExists()
+    }
+
+    @Test
+    fun settingsSamples_offersTheNowScreenOnceASampleIsChosen() {
+        var state by mutableStateOf(MobileUiState())
+        var shown = 0
+        var chosen: MobileDemoMode? = null
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsSampleScreen(
+                    uiState = state,
+                    onBack = {},
+                    onSelectDemoMode = { chosen = it },
+                    onShowOnNow = { shown++ },
+                    onClearDemoHistory = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("See it on Now").assertDoesNotExist()
+        composeRule.onNodeWithText("Elevated at rest").performClick()
+        assertEquals(MobileDemoMode.DEMO_ELEVATED_AT_REST, chosen)
+
+        state = MobileUiState(demoMode = MobileDemoMode.DEMO_ELEVATED_AT_REST)
+        composeRule.onNodeWithText("See it on Now").performScrollTo().performClick()
+        assertEquals(1, shown)
+    }
+
+    private fun setSettings(
+        state: () -> MobileUiState,
+        onUpdate: (AlertPreferences) -> Unit = {},
+        onOpenHealthData: () -> Unit = {},
+        onOpenSamples: () -> Unit = {},
+        onOpenWatchSetup: () -> Unit = {}
+    ) {
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsMobileScreen(
+                    uiState = state(),
+                    onUpdatePreferences = onUpdate,
+                    onOpenHealthData = onOpenHealthData,
+                    onOpenSamples = onOpenSamples,
+                    onOpenPrivacyRationale = {},
+                    onReplayOnboarding = {},
+                    onOpenWatchSetup = onOpenWatchSetup
+                )
+            }
+        }
     }
 }
