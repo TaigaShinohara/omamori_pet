@@ -37,21 +37,10 @@ data class AdvisorOutput(
     val backendStatus: AiBackendStatus
 )
 
-/** 設定画面の「生成を試す」の結果。detail は診断用（ユーザー向け文面には出さない）。 */
-data class AiVerifyResult(
-    val success: Boolean,
-    val backendStatus: AiBackendStatus,
-    val detail: String?
-)
-
 interface CalmAdvisorEngine {
     suspend fun checkBackendStatus(): AiBackendStatus
     suspend fun generateReflection(input: AdvisorInput): AdvisorOutput
     suspend fun prepareGeminiNano(): Boolean
-
-    /** サンプル入力で実際に1回生成し、成否と診断詳細を返す（設定画面の診断用）。 */
-    suspend fun verifyGeneration(): AiVerifyResult =
-        AiVerifyResult(false, checkBackendStatus(), lastGenerationErrorDetail())
 
     /** 直近の生成・状態確認の失敗理由（診断用に保全。なければ null）。 */
     fun lastGenerationErrorDetail(): String? = null
@@ -266,26 +255,6 @@ class GeminiNanoAdvisorEngine(
             }
         }
         return null
-    }
-
-    override suspend fun verifyGeneration(): AiVerifyResult = withContext(Dispatchers.IO) {
-        val status = checkStatusOrNull()
-        val backendStatus = status.toBackendStatus()
-        if (status == FeatureStatus.DOWNLOADABLE || status == FeatureStatus.UNAVAILABLE) {
-            return@withContext AiVerifyResult(false, backendStatus, lastErrorDetail)
-        }
-        val sample = AdvisorInput(
-            omamoriState = OmamoriState.CALM,
-            motionState = MotionState.STILL_CONFIRMED,
-            todayBreathingCount = 1,
-            lastBreathingDeltaBpm = -3
-        )
-        val generated = generateWithRetry(buildPrompt(sample))
-        if (generated != null) {
-            AiVerifyResult(true, AiBackendStatus.GEMINI_NANO_AVAILABLE, null)
-        } else {
-            AiVerifyResult(false, backendStatus, lastErrorDetail)
-        }
     }
 
     private fun buildPrompt(input: AdvisorInput): String {

@@ -150,26 +150,6 @@ class GeminiNanoAdvisorEngineTest {
     }
 
     @Test
-    fun verifyGeneration_probeSuccess() = runBlocking {
-        val client = FakeNanoClient(
-            statusError = IllegalStateException("status api broken"),
-            generateResults = ArrayDeque(listOf(Result.success("Sample words.")))
-        )
-        val result = engine(client).verifyGeneration()
-        assertTrue(result.success)
-        assertEquals(AiBackendStatus.GEMINI_NANO_AVAILABLE, result.backendStatus)
-    }
-
-    @Test
-    fun verifyGeneration_downloadable_reportsNotReady() = runBlocking {
-        val client = FakeNanoClient(status = FeatureStatus.DOWNLOADABLE)
-        val result = engine(client).verifyGeneration()
-        assertFalse(result.success)
-        assertEquals(AiBackendStatus.GEMINI_NANO_DOWNLOADABLE, result.backendStatus)
-        assertEquals(0, client.generateCalls)
-    }
-
-    @Test
     fun prepare_downloadable_downloadsAndBecomesAvailable() = runBlocking {
         val client = FakeNanoClient(status = FeatureStatus.DOWNLOADABLE)
         val prepared = engine(client).prepareGeminiNano()
