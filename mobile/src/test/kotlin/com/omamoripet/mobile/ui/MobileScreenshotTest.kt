@@ -758,7 +758,48 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja")
     fun home_ja_phoneOnly() {
         captureHome(phoneOnly(japanese = true))
-        assertShownOnce("深呼吸", "1分")
+        assertShownOnce("深呼吸", "1分", "落ち着かない", "ペット")
+    }
+
+    /** ウォッチがない人の見出しと説明はひと続きの文。Health Connect の目安は間に挟まず、説明の下に置く。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_phoneOnly_healthConnectBaseline() {
+        composeRule.setContent {
+            AppSurface { Home(phoneOnly(japanese = true).copy(healthConnectRestingBpm = 62)) }
+        }
+        val context = composeRule.activity
+        val desc = composeRule.onNodeWithText(context.getString(R.string.state_phone_ready_desc))
+            .fetchSemanticsNode()
+        val baseline = composeRule.onNodeWithText(context.getString(R.string.baseline_hc_only, 62))
+            .fetchSemanticsNode()
+        assertTrue(baseline.boundsInRoot.top >= desc.boundsInRoot.bottom)
+    }
+
+    /**
+     * 「持っている」と答えたのに心拍がまだ届かない人。ウォッチなし向けの文言（「なくても大丈夫」）は出さず、
+     * 「Pixel Watch とつなぐ」の案内と並んでも食い違わない。
+     */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_hasWatchNotConnected() {
+        captureHome(
+            phoneOnly(japanese = true).copy(
+                onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
+            )
+        )
+        composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("落ち着かないときに")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("なくても")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("ウォッチなし")).assertCountEquals(0)
+    }
+
+    /** ウォッチがない人の見出しと説明は、文字 2.0 倍の最も狭い幅でも欠けない。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun home_ja_phoneOnly_smallDoubleText() {
+        captureHome(phoneOnly(japanese = true))
+        assertNoTextCut()
     }
 
     @Test

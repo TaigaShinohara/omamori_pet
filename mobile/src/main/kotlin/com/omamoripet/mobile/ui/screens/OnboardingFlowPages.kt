@@ -99,8 +99,10 @@ internal fun HookPage(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.scale(pulseScale.value)
             ) {
+                // 正面を向いた縦棒 2 本（心拍が少し高めの目）は一時停止の印に見えるため、
+                // ホームと同じ、あちこちを見るおだやかの顔にする
                 OmamoriPetMobileAvatar(
-                    state = OmamoriState.ELEVATED_AT_REST,
+                    state = OmamoriState.CALM,
                     description = null,
                     interactive = false,
                     size = 136.dp

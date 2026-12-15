@@ -255,21 +255,24 @@ private fun HeroStatusCard(
     val contentColor by animateColorAsState(targetContentColor, animationSpec = colorSpec, label = "heroFg")
 
     val heartRate = uiState.currentHeartRateBpm.takeUnless { isPhoneOnlyIdle }
-    // Watch とつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
-    val stateTitle = if (isPhoneOnlyIdle && !uiState.isWatchConnected) {
+    // ウォッチがない人には体の状態がないので、見出しと説明のひと続きでアプリの使いどころを言う。
+    // ウォッチとつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
+    val stateTitle = if (uiState.isWithoutWatch) {
         stringResource(R.string.state_phone_ready_title)
     } else {
         stringResource(resolvePetStateLabelRes(uiState.omamoriState, uiState.petHeartRateColor))
     }
     // 見出し・数値・ボタンが言うことは繰り返さず、状況か気持ちだけを添える
     val stateDesc = when {
-        isPhoneOnlyIdle && uiState.isWatchConnected -> stringResource(R.string.state_watch_paired_waiting_desc)
-        isPhoneOnlyIdle -> stringResource(R.string.state_phone_ready_desc)
+        uiState.isWithoutWatch -> stringResource(R.string.state_phone_ready_desc)
+        isPhoneOnlyIdle -> stringResource(R.string.state_watch_paired_waiting_desc)
         uiState.omamoriState == OmamoriState.ELEVATED_AT_REST -> stringResource(R.string.state_elevated_desc)
         uiState.omamoriState == OmamoriState.RESTING && uiState.motionState == MotionState.OFF_BODY ->
             stringResource(R.string.state_off_wrist_desc)
         else -> ""
     }
+    // 心拍が届く前に出す Health Connect の安静時心拍
+    val idleHcBaseline = uiState.healthConnectRestingBpm.takeIf { isPhoneOnlyIdle }
     // 静止の行は心拍の数値の根拠なので、数値がないとき（手首から外れている・届いていない）は出さない
     val showMotionLine = heartRate != null && uiState.motionState != MotionState.OFF_BODY
     val isRecentMovement = uiState.motionState == MotionState.RECENT_MOVEMENT
@@ -434,11 +437,8 @@ private fun HeroStatusCard(
                             style = motionStyle
                         )
                     }
-                } else if (isPhoneOnlyIdle && uiState.healthConnectRestingBpm != null) {
-                    Text(
-                        text = stringResource(R.string.baseline_hc_only, uiState.healthConnectRestingBpm),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
-                    )
+                } else if (idleHcBaseline != null && !uiState.isWithoutWatch) {
+                    HealthConnectBaselineText(idleHcBaseline)
                 }
             }
 
@@ -448,6 +448,11 @@ private fun HeroStatusCard(
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center
                 )
+            }
+
+            // ウォッチがない人の見出しと説明はひと続きなので、目安は間に挟まず説明の下に置く
+            if (idleHcBaseline != null && uiState.isWithoutWatch) {
+                HealthConnectBaselineText(idleHcBaseline)
             }
 
             // 次の一手。ウォッチで開くは同じ深呼吸の別の始め方なので、主ボタンのすぐ下に置く
@@ -502,6 +507,14 @@ private fun HeroStatusCard(
             }
         }
     }
+}
+
+@Composable
+private fun HealthConnectBaselineText(bpm: Int) {
+    Text(
+        text = stringResource(R.string.baseline_hc_only, bpm),
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+    )
 }
 
 /**
