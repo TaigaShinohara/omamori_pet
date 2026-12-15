@@ -522,7 +522,8 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             pendingActivity = record?.let { uiState.pendingFeelingActivity(it) } ?: PendingFeelingActivity(),
                             breathingSessions = uiState.breathingSessions,
                             onBack = { navController.popBackStack() },
-                            onSaveContext = repository::updateFeelingContext,
+                            showWatchHint = uiState.hasWatchForAlerts,
+                            onRemoveContext = repository::removeFeelingContext,
                             onDeleteRecord = { id ->
                                 repository.deleteFeeling(id)
                                 navController.popBackStack()

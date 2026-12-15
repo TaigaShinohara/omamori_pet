@@ -80,13 +80,8 @@
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="pet_expression_preview">ペ\u2060ッ\u2060ト\u2060の\u200B表\u2060情\u200Bプ\u2060レ\u2060ビ\u2060ュ\u2060ー</string>
     <string name="feeling_context_title">振\u2060り\u2060返\u2060り\u200B用\u2060の\u200B計\u2060測</string>
-    <string name="feeling_context_setting">ウ\u2060ォ\u2060ッ\u2060チ\u200B内\u2060に\u200B一\u2060時\u2060保\u2060存</string>
-    <string name="feeling_context_instructions">記\u2060録\u2060の\u200B15\u2060分\u2060後\u2060に\nQR\u2060コ\u2060ー\u2060ド\u200B表\u2060示\u200B（24\u2060時\u2060間\u2060以\u2060内）</string>
-    <string name="feeling_context_empty">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
-    <string name="feeling_context_qr">QR\u2060コ\u2060ー\u2060ド\u2060を\u200B表\u2060示</string>
-    <string name="feeling_context_collecting">計\u2060測\u2060中\u200B（〜\u206015\u2060分）</string>
-    <string name="feeling_context_saving">保存中…</string>
-    <string name="feeling_context_no_data">データなし</string>
+    <string name="feeling_context_setting">ス\u2060マ\u2060ホ\u2060の\u200B記\u2060録\u2060に\u200B添\u2060え\u2060る</string>
+    <string name="feeling_context_instructions">記\u2060録\u2060か\u2060ら\u200B1\u20605\u2060分\u2060ほ\u2060ど\u2060で\n心\u2060拍\u2060と\u200B動\u2060き\u2060が\nス\u2060マ\u2060ホ\u2060へ\u200B届\u2060き\u2060ま\u2060す</string>
     <string name="feeling_context_save_failed">設\u2060定\u2060を\u200B保\u2060存\u2060で\u2060き\u200Bま\u2060せ\u2060ん\u200Bで\u2060し\u2060た。</string>
     <string name="complication_heart_detail_label">心拍と状況</string>
     <string name="comp_context_waiting">待機中</string>

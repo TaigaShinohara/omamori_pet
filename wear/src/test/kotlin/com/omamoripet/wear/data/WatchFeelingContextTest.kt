@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.omamoripet.shared.model.BaselineSource
+import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FEELING_MINUTE_MS
 import com.omamoripet.shared.model.FEELING_MINUTES_AFTER
 import com.omamoripet.shared.model.FEELING_MINUTES_BEFORE
@@ -35,7 +36,7 @@ class WatchFeelingContextTest {
     @After fun cancelScope() = scope.cancel()
 
     @Test
-    fun `elapsed time alone cannot expose an unfinished QR and resume retains both sides`() = runBlocking {
+    fun `elapsed time alone does not finish a window and resume retains both sides`() = runBlocking {
         val capture = WatchFeelingContext(store, scope) { now }
         val recordedAt = enableAndRecord(capture)
         val pending = capture.awaitWindow()
@@ -81,7 +82,7 @@ class WatchFeelingContextTest {
     }
 
     @Test
-    fun `failed final save keeps QR unavailable and can be retried`() = runBlocking {
+    fun `failed final save keeps the window unfinished and can be retried`() = runBlocking {
         val failingStore = object : DataStore<Preferences> by store {
             var fail = false
 
@@ -100,6 +101,42 @@ class WatchFeelingContextTest {
         failingStore.fail = false
         capture.updateWindows()
         assertTrue(capture.awaitWindow(completed = true).ready)
+    }
+
+    @Test
+    fun `only a finished window is delivered and only once`() = runBlocking {
+        val capture = WatchFeelingContext(store, scope) { now }
+        val recordedAt = enableAndRecord(capture)
+        val delivered = mutableListOf<Long>()
+        val send: suspend (FeelingContext) -> Unit = { delivered += it.recordedAtEpochMs }
+        capture.deliver(send)
+        assertTrue(delivered.isEmpty())
+
+        now = recordedAt + FEELING_MINUTES_AFTER * FEELING_MINUTE_MS
+        capture.updateWindows()
+        capture.awaitWindow(completed = true)
+        capture.deliver(send)
+        capture.deliver(send)
+        // A fresh instance after a process restart still remembers what was already handed over.
+        WatchFeelingContext(store, scope) { now }.deliver(send)
+        assertEquals(listOf(recordedAt), delivered)
+    }
+
+    @Test
+    fun `failed delivery is retried and turning the setting off forgets the windows`() = runBlocking {
+        val capture = WatchFeelingContext(store, scope) { now }
+        val recordedAt = enableAndRecord(capture)
+        now = recordedAt + FEELING_MINUTES_AFTER * FEELING_MINUTE_MS
+        capture.updateWindows()
+        capture.awaitWindow(completed = true)
+        capture.deliver { throw IOException("Outbox unavailable") }
+        val delivered = mutableListOf<Long>()
+        capture.deliver { delivered += it.recordedAtEpochMs }
+        assertEquals(listOf(recordedAt), delivered)
+
+        capture.setEnabled(false)
+        capture.deliver { delivered += it.recordedAtEpochMs }
+        assertEquals(listOf(recordedAt), delivered)
     }
 
     private suspend fun enableAndRecord(capture: WatchFeelingContext): Long {

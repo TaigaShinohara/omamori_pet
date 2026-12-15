@@ -135,12 +135,22 @@ data class MobileUiState(
     /** 体のサインと気持ちの記録の答え合わせ。 */
     val signalReviews: List<SignalReview> = emptyList()
 ) {
+    /** ウォッチから一度も受け取らず、接続もない（体験デモでもない）。スマホだけで使っている状態。 */
+    val isWithoutWatch: Boolean
+        get() = !isSimulated && lastWatchSyncMs == null && !isWatchConnected
+
     val petVisualState: PetVisualState
-        get() = resolvePetVisualState(
-            state = omamoriState,
-            petHeartRateColor = petHeartRateColor,
-            isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
-        )
+        get() = if (isWithoutWatch) {
+            // 測るものがないので眠らせない。灰色の寝顔は電源切れや故障に見える。
+            // 灰色の「待機中」は、接続後の受信待ちと手首から外したときだけにする
+            resolvePetVisualState(state = OmamoriState.CALM)
+        } else {
+            resolvePetVisualState(
+                state = omamoriState,
+                petHeartRateColor = petHeartRateColor,
+                isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
+            )
+        }
 
     /**
      * 心拍の通知は手首で出る。ウォッチが一度も見つからず、初回に「ある」とも答えていなければ、
@@ -415,7 +425,8 @@ class MobileRepository(
         val latestWatchPayload = wearSyncClient.syncExistingData(
             onPreferences = ::receivePreferences,
             onSession = ::recordBreathingSession,
-            onEvent = ::recordCalmEvent
+            onEvent = ::recordCalmEvent,
+            onFeelingContext = ::receiveFeelingContext
         )
         val hasFreshData = isFreshWatchPayload(latestWatchPayload) || isFreshWatchPayload(lastRealWatchPayload)
         hasConnectedWearNode = wearSyncClient.hasConnectedWatch(hasFreshData)
@@ -836,10 +847,20 @@ class MobileRepository(
         scope.launch { syncDayReserve() }
     }
 
-    suspend fun updateFeelingContext(id: String, context: FeelingContext?) {
+    /** ウォッチから届いた前後の記録を保存する。保存に失敗したら例外を返し、受け取り側は次に読み直す。 */
+    suspend fun receiveFeelingContext(context: FeelingContext) {
+        awaitInitialized()
         feelingLoadJob.join()
         feelingHistoryMutex.withLock {
-            val records = feelingHistory.updateContext(id, context)
+            val records = feelingHistory.attachContext(context)
+            _uiState.update { it.copy(feelingRecords = records) }
+        }
+    }
+
+    suspend fun removeFeelingContext(id: String) {
+        feelingLoadJob.join()
+        feelingHistoryMutex.withLock {
+            val records = feelingHistory.removeContext(id)
             _uiState.update { it.copy(feelingRecords = records) }
         }
     }

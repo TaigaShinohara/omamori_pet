@@ -30,14 +30,21 @@ internal class FeelingHistoryStore(private val dataStore: DataStore<Preferences>
         return read(updated)
     }
 
-    suspend fun updateContext(id: String, context: FeelingContext?): List<FeelingRecord> {
-        return updateRecord(id) { target ->
-            if (context == null || context.recordedAtEpochMs == target.recordedAtEpochMs) {
-                target.copy(context = context)
-            } else {
-                target
-            }
+    suspend fun removeContext(id: String): List<FeelingRecord> = updateRecord(id) { it.copy(context = null) }
+
+    /**
+     * ウォッチから届いた前後の記録を、同じ時刻の気持ちの記録に添える。取り消しや削除で
+     * 記録がなくなっていれば何もしない。
+     */
+    suspend fun attachContext(context: FeelingContext): List<FeelingRecord> {
+        val updated = dataStore.edit { prefs ->
+            val records = read(prefs)
+            if (records.none { it.recordedAtEpochMs == context.recordedAtEpochMs }) return@edit
+            prefs[RECORDS] = OmamoriJson.encode(records.map {
+                if (it.recordedAtEpochMs == context.recordedAtEpochMs) it.copy(context = context) else it
+            })
         }
+        return read(updated)
     }
 
     suspend fun updateHealth(id: String, health: FeelingHealth): List<FeelingRecord> =

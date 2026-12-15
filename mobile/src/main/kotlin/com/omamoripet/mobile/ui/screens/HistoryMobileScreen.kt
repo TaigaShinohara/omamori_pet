@@ -314,7 +314,7 @@ fun HistoryMobileScreen(
 
 /**
  * 「この 7 日」の俯瞰。曜日ごとに記録した気持ちの顔（最新 1 つ）と深呼吸の葉を並べ、
- * 下に深呼吸と心拍が高めの通知の回数だけを添える（深呼吸の回数には葉を付け、凡例を兼ねる）。
+ * 下に顔と点の意味、深呼吸と心拍が高めの通知の回数を添える（深呼吸の回数には葉を付け、凡例を兼ねる）。
  * 点数・判定・色の優劣は出さない。
  */
 @Composable
@@ -385,6 +385,7 @@ private fun WeekGlanceCard(
                 }
             }
             if (week.hasAnyRecord) {
+                WeekGlanceLegend(week)
                 WeekGlanceCounts(week)
             } else {
                 Text(
@@ -433,12 +434,7 @@ private fun WeekGlanceDayColumn(
                     modifier = Modifier.size(26.dp)
                 )
             } else {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(cs.outlineVariant)
-                )
+                NoFeelingMark()
             }
         }
         // 葉の枠は常に確保して、曜日ごとの高さをそろえる
@@ -447,6 +443,55 @@ private fun WeekGlanceDayColumn(
                 BreathMark()
             }
         }
+    }
+}
+
+/** 気持ちの記録がない日の点。日の欄と凡例で同じものを使う。 */
+@Composable
+private fun NoFeelingMark() {
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.outlineVariant)
+    )
+}
+
+/**
+ * 顔と点の意味。出ている印の分だけ添える。読み上げは日ごとの内容（気持ちの名前・記録なし）で
+ * 伝わるので、ここは読み上げない。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeekGlanceLegend(week: WeekGlance) {
+    val sample = week.days.lastOrNull { it.feelings.isNotEmpty() }?.feelings?.last()
+    val hasEmptyDay = week.days.any { it.feelings.isEmpty() }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.clearAndSetSemantics {}
+    ) {
+        if (sample != null) {
+            WeekGlanceLegendItem(stringResource(R.string.history_week_legend_feeling)) {
+                Image(painterResource(sample.faceRes), contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+        }
+        if (hasEmptyDay) {
+            WeekGlanceLegendItem(stringResource(R.string.history_week_legend_no_feeling)) { NoFeelingMark() }
+        }
+    }
+}
+
+@Composable
+private fun WeekGlanceLegendItem(label: String, mark: @Composable () -> Unit) {
+    val style = MaterialTheme.typography.bodySmall
+    // 文字を拡大して折り返しても、印は 1 行目の高さにそろえる
+    val firstLineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(width = 16.dp, height = firstLineHeight)) {
+            mark()
+        }
+        Text(text = label, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

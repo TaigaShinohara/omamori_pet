@@ -619,8 +619,16 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    /** 気持ちの詳細を撮る。[withWatchData] で、ウォッチの 45 分の記録があるときの時間軸を出す。 */
-    private fun captureFeelingDetail(withWatchData: Boolean) {
+    /**
+     * 気持ちの詳細を撮る。[withWatchData] で、ウォッチの 45 分の記録があるときの時間軸を出す。
+     * [showWatchHint] はウォッチがある人、[minutesAfter] は記録からの経過。
+     */
+    private fun captureFeelingDetail(
+        withWatchData: Boolean,
+        showWatchHint: Boolean = true,
+        minutesAfter: Long = 5,
+        capture: Boolean = true
+    ) {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
         val recordedAt = java.time.LocalDate.of(2026, 12, 11).atTime(14, 30)
             .atZone(zone).toInstant().toEpochMilli()
@@ -637,12 +645,14 @@ class MobileScreenshotTest {
                         BreathingSessionRecord("b1", recordedAt + 120_000L, 60, null, null, false, false)
                     ),
                     onBack = {},
-                    onSaveContext = { _, _ -> },
-                    onDeleteRecord = {}
+                    onRemoveContext = {},
+                    onDeleteRecord = {},
+                    showWatchHint = showWatchHint,
+                    nowMs = recordedAt + minutesAfter * 60_000L
                 )
             }
         }
-        composeRule.onRoot().captureRoboImage()
+        if (capture) composeRule.onRoot().captureRoboImage()
     }
 
     /**
@@ -664,10 +674,30 @@ class MobileScreenshotTest {
         }
     )
 
-    /** 気持ちの詳細：前後の深呼吸の行と、Watch の記録を取り込む行。 */
+    /** 気持ちの詳細：ウォッチの記録が届く前。時間軸は出さず、深呼吸の行と出し方の案内だけにする。 */
     @Test
     @Config(qualifiers = "+ja-h1200dp")
-    fun feelingDetail_ja() = captureFeelingDetail(withWatchData = false)
+    fun feelingDetail_ja() {
+        captureFeelingDetail(withWatchData = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertExists()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_recorded)).assertDoesNotExist()
+    }
+
+    /** ウォッチがない人には、ウォッチの案内を出さない。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_withoutWatchHasNoHint() {
+        captureFeelingDetail(withWatchData = false, showWatchHint = false, capture = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertDoesNotExist()
+    }
+
+    /** ウォッチが計測を持ち続ける 1 日を過ぎた記録にも、案内を出さない。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_oldRecordHasNoHint() {
+        captureFeelingDetail(withWatchData = false, minutesAfter = 24 * 60, capture = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertDoesNotExist()
+    }
 
     /** ウォッチの記録がある時間軸。静止・動き・未装着の帯が背景から見分けられることを見る。 */
     @Test
@@ -750,7 +780,48 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja")
     fun home_ja_phoneOnly() {
         captureHome(phoneOnly(japanese = true))
-        assertShownOnce("深呼吸", "1分")
+        assertShownOnce("深呼吸", "1分", "落ち着かない", "ペット")
+    }
+
+    /** ウォッチがない人の見出しと説明はひと続きの文。Health Connect の目安は間に挟まず、説明の下に置く。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_phoneOnly_healthConnectBaseline() {
+        composeRule.setContent {
+            AppSurface { Home(phoneOnly(japanese = true).copy(healthConnectRestingBpm = 62)) }
+        }
+        val context = composeRule.activity
+        val desc = composeRule.onNodeWithText(context.getString(R.string.state_phone_ready_desc))
+            .fetchSemanticsNode()
+        val baseline = composeRule.onNodeWithText(context.getString(R.string.baseline_hc_only, 62))
+            .fetchSemanticsNode()
+        assertTrue(baseline.boundsInRoot.top >= desc.boundsInRoot.bottom)
+    }
+
+    /**
+     * 「持っている」と答えたのに心拍がまだ届かない人。ウォッチなし向けの文言（「なくても大丈夫」）は出さず、
+     * 「Pixel Watch とつなぐ」の案内と並んでも食い違わない。
+     */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_hasWatchNotConnected() {
+        captureHome(
+            phoneOnly(japanese = true).copy(
+                onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
+            )
+        )
+        composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("落ち着かないときに")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("なくても")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("ウォッチなし")).assertCountEquals(0)
+    }
+
+    /** ウォッチがない人の見出しと説明は、文字 2.0 倍の最も狭い幅でも欠けない。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun home_ja_phoneOnly_smallDoubleText() {
+        captureHome(phoneOnly(japanese = true))
+        assertNoTextCut()
     }
 
     @Test
