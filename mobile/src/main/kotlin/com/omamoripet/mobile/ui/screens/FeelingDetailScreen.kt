@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,9 +110,14 @@ internal fun FeelingDetailScreen(
     showWatchHint: Boolean = false,
     nowMs: Long = System.currentTimeMillis()
 ) {
+    // 状態バーとナビゲーションバーの余白は、外側の Scaffold（MainActivity）がすでに空けている。
+    // ここでもう一度空けると、上に余白が二重にできる。
+    val noInsets = WindowInsets(0, 0, 0, 0)
     Scaffold(
+        contentWindowInsets = noInsets,
         topBar = {
             TopAppBar(
+                windowInsets = noInsets,
                 title = { Text(stringResource(R.string.feeling_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
