@@ -137,12 +137,22 @@ data class MobileUiState(
     /** 体のサインと気持ちの記録の答え合わせ。 */
     val signalReviews: List<SignalReview> = emptyList()
 ) {
+    /** ウォッチから一度も受け取らず、接続もない（体験デモでもない）。スマホだけで使っている状態。 */
+    val isWithoutWatch: Boolean
+        get() = !isSimulated && lastWatchSyncMs == null && !isWatchConnected
+
     val petVisualState: PetVisualState
-        get() = resolvePetVisualState(
-            state = omamoriState,
-            petHeartRateColor = petHeartRateColor,
-            isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
-        )
+        get() = if (isWithoutWatch) {
+            // 測るものがないので眠らせない。灰色の寝顔は電源切れや故障に見える。
+            // 灰色の「待機中」は、接続後の受信待ちと手首から外したときだけにする
+            resolvePetVisualState(state = OmamoriState.CALM)
+        } else {
+            resolvePetVisualState(
+                state = omamoriState,
+                petHeartRateColor = petHeartRateColor,
+                isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
+            )
+        }
 
     /**
      * 心拍の通知は手首で出る。ウォッチが一度も見つからず、初回に「ある」とも答えていなければ、

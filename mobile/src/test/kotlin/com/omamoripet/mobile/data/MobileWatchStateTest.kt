@@ -94,9 +94,19 @@ class MobileWatchStateTest {
 
     @Test
     fun `petVisualState resolves two-axis tone and mode consistently`() {
+        // ウォッチがない人は灰色の寝顔にしない
+        assertEquals(
+            PetVisualState(PetBodyTone.GREEN, PetExpressionMode.CALM),
+            MobileUiState().petVisualState
+        )
+        // 接続後の受信待ちと、受信後に手首から外したときは灰色の寝顔のまま
         assertEquals(
             PetVisualState(PetBodyTone.DATA_MISSING, PetExpressionMode.SLEEPING),
-            MobileUiState().petVisualState
+            MobileUiState(isWatchConnected = true).petVisualState
+        )
+        assertEquals(
+            PetVisualState(PetBodyTone.DATA_MISSING, PetExpressionMode.SLEEPING),
+            MobileUiState(lastWatchSyncMs = 1_000L).petVisualState
         )
         assertEquals(
             PetVisualState(PetBodyTone.RED, PetExpressionMode.BREATHING),
