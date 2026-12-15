@@ -39,6 +39,7 @@ import com.omamoripet.mobile.ai.AdvisorInput
 import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.ai.TemplateCalmAdvisorEngine
 import com.omamoripet.mobile.data.FeelingRecord
+import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.data.PendingFeelingActivity
 import com.omamoripet.mobile.health.HealthConnectAvailability
@@ -60,7 +61,9 @@ import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.StepsPage
 import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
+import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.domain.DayReserve
@@ -220,16 +223,33 @@ class MobileScreenshotTest {
         SettingsMobileScreen(
             uiState = uiState,
             onUpdatePreferences = {},
+            onOpenHealthData = {},
+            onOpenSamples = {},
+            onOpenPrivacyRationale = {},
+            onReplayOnboarding = {}
+        )
+    }
+
+    @Composable
+    private fun SettingsHealth(uiState: MobileUiState) {
+        SettingsHealthScreen(
+            uiState = uiState,
+            onBack = {},
             onRequestHealthData = {},
             onRequestFeelingPeriod = {},
             onOpenHealthConnectSettings = {},
             onUpdateHealthConnect = {},
-            onPrepareGeminiNano = {},
-            onVerifyAiGeneration = {},
-            onOpenPrivacyRationale = {},
-            onReplayOnboarding = {},
-            onResetOnboardingAnswers = {},
+            onPrepareGeminiNano = {}
+        )
+    }
+
+    @Composable
+    private fun SettingsSample(uiState: MobileUiState) {
+        SettingsSampleScreen(
+            uiState = uiState,
+            onBack = {},
             onSelectDemoMode = {},
+            onShowOnNow = {},
             onClearDemoHistory = {}
         )
     }
@@ -436,26 +456,33 @@ class MobileScreenshotTest {
         )
     )
 
-    /** 設定の折りたたみを開いて撮る。[scrollTo] は開いた中身のうち画面に入れたい文言。 */
-    private fun captureSettingsOpened(uiState: MobileUiState, section: String, scrollTo: String? = null) {
-        composeRule.setContent { AppSurface { Settings(uiState) } }
-        composeRule.onNode(hasExactVisibleText(section)).performClick()
+    private fun captureSettingsHealth(uiState: MobileUiState, scrollTo: String? = null) {
+        composeRule.setContent { AppSurface { SettingsHealth(uiState) } }
         if (scrollTo != null) composeRule.onNode(hasExactVisibleText(scrollTo)).performScrollTo()
         composeRule.onRoot().captureRoboImage()
     }
 
     @Test
-    fun settings_healthData() = captureSettingsOpened(
-        partlyAllowedHealthData(), "Health Data & AI", scrollTo = "Do the signs match your feelings?"
+    fun settings_healthData() = captureSettingsHealth(
+        partlyAllowedHealthData(), scrollTo = "Do the signs match your feelings?"
     )
 
+    /** 端末AIを準備できる端末では、ひとことの行に「準備する」が出る。 */
     @Test
     @Config(qualifiers = "+ja-h1200dp-night")
-    fun settings_ja_dark_healthData() = captureSettingsOpened(partlyAllowedHealthData(), "健康データ・AI連携")
+    fun settings_ja_dark_healthData() = captureSettingsHealth(
+        partlyAllowedHealthData().copy(aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE)
+    )
 
+    /** 見本を選ぶと、「いま」で見るボタンが出る。 */
     @Test
     @Config(qualifiers = "+ja-h1200dp")
-    fun settings_ja_demo() = captureSettingsOpened(MobileUiState(), "使い方・体験デモ")
+    fun settings_ja_samples() {
+        composeRule.setContent {
+            AppSurface { SettingsSample(MobileUiState(demoMode = MobileDemoMode.DEMO_ELEVATED_AT_REST)) }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
 
     @Test
     fun onboarding_entry() {
@@ -973,19 +1000,24 @@ class MobileScreenshotTest {
 
     @Test
     @Config(qualifiers = "+ja-w320dp-h1900dp", fontScale = 1.5f)
-    fun settings_ja_smallLargerText() = captureSettingsGuideOpened()
+    fun settings_ja_smallLargerText() = captureSettingsLargeText()
 
     @Test
     @Config(qualifiers = "+ja-w320dp-h2400dp-night", fontScale = 2.0f)
-    fun settings_ja_dark_smallDoubleText() = captureSettingsGuideOpened()
+    fun settings_ja_dark_smallDoubleText() = captureSettingsLargeText()
 
     @Test
     @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
     fun onboarding_ja_lastPage_smallDoubleText() = captureTry(completed = true)
 
-    private fun captureSettingsGuideOpened() {
-        composeRule.setContent { AppSurface { Settings(MobileUiState()) } }
-        composeRule.onNode(hasExactVisibleText("使い方・体験デモ")).performClick()
+    private fun captureSettingsLargeText() {
+        composeRule.setContent {
+            AppSurface {
+                Settings(
+                    MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH))
+                )
+            }
+        }
         composeRule.onRoot().captureRoboImage()
         assertNoTextCut()
     }

@@ -12,12 +12,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import com.omamoripet.mobile.R
+import com.omamoripet.mobile.ai.AiBackendStatus
+import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
 import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
@@ -68,6 +71,22 @@ class MobileLineBreakTest {
 
     @Test
     @Config(sdk = [30])
+    fun settingsHealth_charBreakDevices() = checkSettingsHealth()
+
+    @Test
+    @Config(sdk = [35])
+    fun settingsHealth_phraseBreakDevices() = checkSettingsHealth()
+
+    @Test
+    @Config(sdk = [30])
+    fun settingsSamples_charBreakDevices() = checkSettingsSamples()
+
+    @Test
+    @Config(sdk = [35])
+    fun settingsSamples_phraseBreakDevices() = checkSettingsSamples()
+
+    @Test
+    @Config(sdk = [30])
     fun onboardingLastPage_charBreakDevices() = checkOnboardingLastPage()
 
     @Test
@@ -78,49 +97,79 @@ class MobileLineBreakTest {
         setScreen {
             SettingsMobileScreen(
                 uiState = MobileUiState(
-                    healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
                     onboardingAnswers = OnboardingAnswers(deviceStyle = deviceStyle)
                 ),
                 onUpdatePreferences = {},
-                onRequestHealthData = {},
-                onRequestFeelingPeriod = {},
-                onOpenHealthConnectSettings = {},
-                onUpdateHealthConnect = {},
-                onPrepareGeminiNano = {},
-                onVerifyAiGeneration = {},
+                onOpenHealthData = {},
+                onOpenSamples = {},
                 onOpenPrivacyRationale = {},
-                onReplayOnboarding = {},
-                onResetOnboardingAnswers = {},
-                onSelectDemoMode = {},
-                onClearDemoHistory = {}
+                onReplayOnboarding = {}
             )
         }
         if (deviceStyle != OnboardingDeviceStyle.HAS_WATCH) {
             assertBreaksAtWordEnds(R.string.settings_alerts_needs_watch)
             return
         }
-        click(R.string.settings_integrations_section)
-        click(R.string.settings_guide_demo_section)
         assertBreaksAtWordEnds(
             R.string.settings_alerts_section,
             R.string.settings_alerts_toggle,
+            R.string.settings_threshold_title,
+            R.string.settings_threshold_more,
+            R.string.settings_threshold_normal,
+            R.string.settings_threshold_less,
+            R.string.settings_threshold_least,
+            R.string.settings_threshold_detail_show,
             R.string.settings_breathing_section,
             R.string.settings_haptics_toggle,
+            R.string.settings_data_section,
+            R.string.settings_integrations_section,
+            R.string.settings_privacy_item,
+            R.string.settings_usage_section,
+            R.string.settings_replay_onboarding,
+            R.string.settings_samples_row
+        )
+    }
+
+    private fun checkSettingsHealth() {
+        setScreen {
+            SettingsHealthScreen(
+                uiState = MobileUiState(
+                    healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                    aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE
+                ),
+                onBack = {},
+                onRequestHealthData = {},
+                onRequestFeelingPeriod = {},
+                onOpenHealthConnectSettings = {},
+                onUpdateHealthConnect = {},
+                onPrepareGeminiNano = {}
+            )
+        }
+        assertBreaksAtWordEnds(
             R.string.settings_integrations_section,
             R.string.settings_health_data_title,
             R.string.settings_health_data_none,
-            R.string.ai_nano_title,
-            R.string.settings_guide_demo_section,
-            R.string.settings_replay_onboarding,
-            R.string.settings_reset_onboarding,
-            R.string.settings_demo_state_label,
-            R.string.pet_expression_preview,
-            R.string.settings_about_section,
-            R.string.settings_privacy_item
+            R.string.feeling_period_settings_title,
+            R.string.ai_nano_title
         )
+    }
 
-        click(R.string.settings_reset_onboarding)
-        assertBreaksAtWordEnds(R.string.settings_reset_confirm_title, R.string.settings_reset_confirm_btn)
+    private fun checkSettingsSamples() {
+        setScreen {
+            SettingsSampleScreen(
+                uiState = MobileUiState(demoMode = MobileDemoMode.DEMO_ELEVATED_AT_REST),
+                onBack = {},
+                onSelectDemoMode = {},
+                onShowOnNow = {},
+                onClearDemoHistory = {}
+            )
+        }
+        assertBreaksAtWordEnds(
+            R.string.settings_samples_title,
+            R.string.settings_demo_state_label,
+            R.string.settings_samples_show_now,
+            R.string.pet_expression_preview
+        )
     }
 
     private fun checkOnboardingLastPage() {
@@ -158,16 +207,6 @@ class MobileLineBreakTest {
     private fun hasExactVisibleText(text: String) = SemanticsMatcher("見える文が「$text」") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty()
             .any { it.text.withoutLineBreakControls() == text }
-    }
-
-    private fun click(@StringRes id: Int) {
-        val target = SemanticsMatcher("押せる「${visible(id)}」") { node ->
-            node.config.getOrNull(SemanticsActions.OnClick) != null &&
-                node.config.getOrNull(SemanticsProperties.Text).orEmpty()
-                    .any { it.text.withoutLineBreakControls() == visible(id) }
-        }
-        composeRule.onNode(target).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForIdle()
     }
 
     private fun assertBreaksAtWordEnds(@StringRes vararg ids: Int) {
