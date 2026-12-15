@@ -142,7 +142,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.zxing.core)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

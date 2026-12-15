@@ -25,6 +25,13 @@ class HistoryOutbox(
         flush()
     }
 
+    /** 送る前に取りやめる。送信中のものと競合しないよう、同じ順番待ちに入る。 */
+    suspend fun discard(pathPrefix: String) = deliveryMutex.withLock {
+        for (item in store.pending()) {
+            if (item.path.startsWith(pathPrefix)) store.remove(item.path)
+        }
+    }
+
     suspend fun flush() = deliveryMutex.withLock {
         for (item in store.pending()) {
             try {

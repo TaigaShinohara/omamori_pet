@@ -78,14 +78,15 @@ class FeelingHistoryStoreTest {
         )
         store.record(first)
         store.record(second)
-        store.updateContext(second.id, context)
+        // A record that was undone or deleted on the phone is not brought back.
+        store.attachContext(context.copy(recordedAtEpochMs = 3_000L))
         assertEquals(listOf(second, first), store.records.first())
 
-        store.updateContext(first.id, context)
-        store.updateContext(first.id, context)
+        store.attachContext(context)
+        store.attachContext(context)
         assertEquals(listOf(second, first.copy(context = context)), FeelingHistoryStore(dataStore).records.first())
 
-        store.updateContext(first.id, null)
+        store.removeContext(first.id)
         assertEquals(listOf(second, first), store.records.first())
     }
 

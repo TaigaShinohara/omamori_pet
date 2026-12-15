@@ -79,6 +79,13 @@ class OmamoriWearApplication : Application() {
         }
 
         applicationScope.launch {
+            // 締め切った計測はスマホへ自動で渡す（画面を開かなくてよい）
+            repository.feelingContext.state.collect {
+                repository.feelingContext.deliver(syncClient::sendFeelingContext)
+            }
+        }
+
+        applicationScope.launch {
             syncClient.outboxWakeup
                 .onStart { emit(Unit) }
                 .collectLatest {

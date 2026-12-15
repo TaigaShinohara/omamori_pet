@@ -18,6 +18,7 @@ object DataLayerPaths {
     const val PHONE_FEELING_FACE = "/omamori/phone_feeling_face"
     const val BREATHING_SESSION = "/omamori/breathing_session"
     const val CALM_EVENT = "/omamori/calm_event"
+    const val FEELING_CONTEXT = "/omamori/feeling_context"
     const val ALERT_PREFERENCES = "/omamori/alert_preferences"
     const val BREATHING_CAPABILITY = "omamori_breathing_v2"
     const val COMMAND_START_BREATHING = "/omamori/command/start_breathing"
