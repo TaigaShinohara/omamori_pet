@@ -104,11 +104,14 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
             openBreathing = false
         )
         val contentDescription = PlainComplicationText.Builder(stateLabel).build()
-        val colorIcon = Icon.createWithResource(
+        val validRange = readingValidity(uiState.readingExpiresAt)
+
+        fun colorIcon() = Icon.createWithResource(
             this,
             resolvePetDrawableRes(state = state, petHeartRateColor = petHeartRateColor)
         )
-        val monoIcon = Icon.createWithResource(
+
+        fun monoIcon() = Icon.createWithResource(
             this,
             resolvePetDrawableRes(state = state, monochromatic = true, petHeartRateColor = petHeartRateColor)
         )
@@ -120,26 +123,26 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
                 max = 3f,
                 contentDescription = contentDescription
             )
-                .setSmallImage(SmallImage.Builder(colorIcon, SmallImageType.ICON).build())
-                .setMonochromaticImage(MonochromaticImage.Builder(monoIcon).build())
+                .setSmallImage(SmallImage.Builder(colorIcon(), SmallImageType.ICON).build())
+                .setMonochromaticImage(MonochromaticImage.Builder(monoIcon()).build())
                 .setText(PlainComplicationText.Builder(stateLabel).build())
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(validRange)
                 .setTapAction(tapAction)
                 .build()
 
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(
-                smallImage = SmallImage.Builder(colorIcon, SmallImageType.ICON).build(),
+                smallImage = SmallImage.Builder(colorIcon(), SmallImageType.ICON).build(),
                 contentDescription = contentDescription
             )
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(validRange)
                 .setTapAction(tapAction)
                 .build()
 
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
-                monochromaticImage = MonochromaticImage.Builder(monoIcon).build(),
+                monochromaticImage = MonochromaticImage.Builder(monoIcon()).build(),
                 contentDescription = contentDescription
             )
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(validRange)
                 .setTapAction(tapAction)
                 .build()
 
@@ -147,7 +150,7 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
                 text = PlainComplicationText.Builder(stateLabel).build(),
                 contentDescription = contentDescription
             )
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(validRange)
                 .setTapAction(tapAction)
                 .build()
         }
@@ -156,8 +159,6 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData {
         val label = getString(resolvePetStateLabelRes(OmamoriState.CALM))
         val desc = PlainComplicationText.Builder(label).build()
-        val colorIcon = Icon.createWithResource(this, R.drawable.pet_calm)
-        val monoIcon = Icon.createWithResource(this, R.drawable.pet_calm_mono)
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
                 value = resolvePetComplicationCode(OmamoriState.CALM),
@@ -165,18 +166,18 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
                 max = 3f,
                 contentDescription = desc
             )
-                .setSmallImage(SmallImage.Builder(colorIcon, SmallImageType.ICON).build())
-                .setMonochromaticImage(MonochromaticImage.Builder(monoIcon).build())
+                .setSmallImage(SmallImage.Builder(Icon.createWithResource(this, R.drawable.pet_calm), SmallImageType.ICON).build())
+                .setMonochromaticImage(MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.pet_calm_mono)).build())
                 .setText(PlainComplicationText.Builder(label).build())
                 .build()
 
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(
-                smallImage = SmallImage.Builder(colorIcon, SmallImageType.ICON).build(),
+                smallImage = SmallImage.Builder(Icon.createWithResource(this, R.drawable.pet_calm), SmallImageType.ICON).build(),
                 contentDescription = desc
             ).build()
 
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
-                monochromaticImage = MonochromaticImage.Builder(monoIcon).build(),
+                monochromaticImage = MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.pet_calm_mono)).build(),
                 contentDescription = desc
             ).build()
 

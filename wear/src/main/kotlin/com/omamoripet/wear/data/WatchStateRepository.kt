@@ -195,6 +195,7 @@ class WatchStateRepository(
         const val MIN_SNAPSHOT_PERSIST_INTERVAL_MS = 120_000L
         const val UNCHANGED_SNAPSHOT_PERSIST_INTERVAL_MS = 300_000L
         const val SNAPSHOT_RESTORE_TTL_MS = MeasurementFreshness.HEART_RATE_MAX_AGE_MS
+        const val RESYNC_COOLDOWN_MS = 3_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -220,6 +221,7 @@ class WatchStateRepository(
             ComponentName(context, WatchFaceHeartRateComplicationService::class.java)
         )
     }
+    private val tileUpdater by lazy { TileService.getUpdater(context) }
 
     private val _uiState = MutableStateFlow(WatchUiState())
     val uiState: StateFlow<WatchUiState> = _uiState.asStateFlow()
@@ -228,6 +230,8 @@ class WatchStateRepository(
     private val snapshotWriteMutex = Mutex()
     private val faceRefreshMutex = Mutex()
     private val baselineApplyMutex = Mutex()
+    private val resyncMutex = Mutex()
+    private var lastResyncCompletedMs = 0L
     private var appliedPhoneBaseline: PhoneBaselinePayload? = null
     @Volatile
     private var samplesDirty = false
@@ -308,22 +312,32 @@ class WatchStateRepository(
 
     suspend fun resyncFromPhone() {
         awaitInitialized()
-        try {
-            syncClient.readPreferenceSnapshots().forEach { preferenceSync.receive(it) }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // 次の起動か画面表示で読み直す。
-        }
-        try {
-            // 読み取りと反映を同じロックで行い、変更通知で届いた新しい値を古い値で戻さない
-            baselineApplyMutex.withLock {
-                syncClient.readPhoneBaseline()?.let { applyBaselineLocked(it) }
+        resyncMutex.withLock {
+            val now = System.currentTimeMillis()
+            if (now - lastResyncCompletedMs in 0L until RESYNC_COOLDOWN_MS) return
+            var succeeded = true
+            try {
+                syncClient.readPreferenceSnapshots().forEach { preferenceSync.receive(it) }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                succeeded = false
+                // 次の起動か画面表示で読み直す。
             }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // 同上。
+            try {
+                // 読み取りと反映を同じロックで行い、変更通知で届いた新しい値を古い値で戻さない
+                baselineApplyMutex.withLock {
+                    syncClient.readPhoneBaseline()?.let { applyBaselineLocked(it) }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                succeeded = false
+                // 同上。
+            }
+            if (succeeded) {
+                lastResyncCompletedMs = System.currentTimeMillis()
+            }
         }
     }
 
@@ -826,8 +840,9 @@ class WatchStateRepository(
             petHeartRateColor = petHeartRateColor
         )
         // Renew the display deadline while fresh, unchanged samples continue arriving.
-        val renew = bpm != null && nowMs - lastDisplayRenewalMs >= MeasurementFreshness.HEART_RATE_MAX_AGE_MS / 2
-        if (renew) lastDisplayRenewalMs = nowMs
+        val allTargeted = targets.petState && targets.heartRate && targets.tile
+        val renew = !allTargeted && bpm != null && nowMs - lastDisplayRenewalMs >= MeasurementFreshness.HEART_RATE_MAX_AGE_MS / 2
+        if (allTargeted || renew) lastDisplayRenewalMs = nowMs
         if (targets.any || renew) {
             refreshTargetsAsync(if (renew) ComplicationRefreshTargets(true, true, true) else targets)
         }
@@ -844,13 +859,14 @@ class WatchStateRepository(
                     watchFaceHeartRateRequester.requestUpdateAll()
                 }
                 if (targets.tile) {
-                    TileService.getUpdater(context).requestUpdate(OmamoriTileService::class.java)
+                    tileUpdater.requestUpdate(OmamoriTileService::class.java)
                 }
             }
         }
     }
 
     fun forceRefreshComplicationsAndTile() {
+        lastDisplayRenewalMs = System.currentTimeMillis()
         refreshTargetsAsync(ComplicationRefreshTargets(petState = true, heartRate = true, tile = true))
     }
 }

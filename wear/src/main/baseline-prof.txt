@@ -10,6 +10,14 @@ HSPLcom/omamoripet/wear/data/**;->**(**)**
 Lcom/omamoripet/wear/data/**;
 HSPLcom/omamoripet/wear/breathing/**;->**(**)**
 Lcom/omamoripet/wear/breathing/**;
+HSPLcom/omamoripet/wear/sensor/**;->**(**)**
+Lcom/omamoripet/wear/sensor/**;
+HSPLcom/omamoripet/wear/sync/**;->**(**)**
+Lcom/omamoripet/wear/sync/**;
+HSPLcom/omamoripet/wear/complication/**;->**(**)**
+Lcom/omamoripet/wear/complication/**;
+HSPLcom/omamoripet/wear/tile/**;->**(**)**
+Lcom/omamoripet/wear/tile/**;
 HSPLcom/omamoripet/shared/domain/**;->**(**)**
 Lcom/omamoripet/shared/domain/**;
 HSPLcom/omamoripet/shared/model/**;->**(**)**
