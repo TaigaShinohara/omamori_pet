@@ -77,9 +77,7 @@ class OmamoriTileService : TileService() {
                 .setFreshnessIntervalMillis(1_800_000L).setTileTimeline(timeline.build()).build()
         }
 
-    override fun onTileResourcesRequest(
-        requestParams: RequestBuilders.ResourcesRequest
-    ): ListenableFuture<ResourceBuilders.Resources> = serviceScope.future {
+    private val cachedTileResources: ResourceBuilders.Resources by lazy {
         val tileResources = ResourceBuilders.Resources.Builder().setVersion(RESOURCES_VERSION)
         for (drawable in petDrawables) {
             tileResources.addIdToImageMapping(
@@ -93,6 +91,12 @@ class OmamoriTileService : TileService() {
             )
         }
         tileResources.build()
+    }
+
+    override fun onTileResourcesRequest(
+        requestParams: RequestBuilders.ResourcesRequest
+    ): ListenableFuture<ResourceBuilders.Resources> = serviceScope.future {
+        cachedTileResources
     }
 }
 
