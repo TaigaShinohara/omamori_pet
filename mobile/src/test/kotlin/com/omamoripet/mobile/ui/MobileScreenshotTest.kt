@@ -771,6 +771,24 @@ class MobileScreenshotTest {
         assertTrue(baseline.boundsInRoot.top >= desc.boundsInRoot.bottom)
     }
 
+    /**
+     * 「持っている」と答えたのに心拍がまだ届かない人。ウォッチなし向けの文言（「なくても大丈夫」）は出さず、
+     * 「Pixel Watch とつなぐ」の案内と並んでも食い違わない。
+     */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_hasWatchNotConnected() {
+        captureHome(
+            phoneOnly(japanese = true).copy(
+                onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH)
+            )
+        )
+        composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("落ち着かないときに")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("なくても")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("ウォッチなし")).assertCountEquals(0)
+    }
+
     /** ウォッチがない人の見出しと説明は、文字 2.0 倍の最も狭い幅でも欠けない。 */
     @Test
     @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
