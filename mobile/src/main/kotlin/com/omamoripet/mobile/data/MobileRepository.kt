@@ -39,6 +39,7 @@ import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
+import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.resolvePetVisualState
 import com.omamoripet.shared.model.visibleForRemainingTime
@@ -142,6 +143,14 @@ data class MobileUiState(
             petHeartRateColor = petHeartRateColor,
             isDataMissing = (!isSimulated && lastWatchSyncMs == null) || omamoriState == OmamoriState.RESTING
         )
+
+    /**
+     * 心拍の通知は手首で出る。ウォッチが一度も見つからず、初回に「ある」とも答えていなければ、
+     * 設定に通知の操作を出さない（オンのまま効かないスイッチを見せない）。
+     */
+    val hasWatchForAlerts: Boolean
+        get() = isWatchConnected || lastWatchSyncMs != null ||
+            onboardingAnswers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH
 
     val shouldOpenFeelingHealthSettings: Boolean
         get() = feelingHealthPermissionsGranted >= 3 || feelingHealthPermissionAttempted

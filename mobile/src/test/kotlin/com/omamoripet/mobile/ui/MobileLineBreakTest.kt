@@ -17,10 +17,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
-import com.omamoripet.mobile.ui.screens.ConnectPage
 import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.screens.TryItBreathingPage
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.model.OnboardingAnswers
+import com.omamoripet.shared.model.OnboardingDeviceStyle
+import com.omamoripet.shared.model.PraiseSelector
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,16 +60,27 @@ class MobileLineBreakTest {
 
     @Test
     @Config(sdk = [30])
+    fun settingsWithoutWatch_charBreakDevices() = checkSettings(OnboardingDeviceStyle.PHONE_ONLY)
+
+    @Test
+    @Config(sdk = [35])
+    fun settingsWithoutWatch_phraseBreakDevices() = checkSettings(OnboardingDeviceStyle.PHONE_ONLY)
+
+    @Test
+    @Config(sdk = [30])
     fun onboardingLastPage_charBreakDevices() = checkOnboardingLastPage()
 
     @Test
     @Config(sdk = [35])
     fun onboardingLastPage_phraseBreakDevices() = checkOnboardingLastPage()
 
-    private fun checkSettings() {
+    private fun checkSettings(deviceStyle: OnboardingDeviceStyle = OnboardingDeviceStyle.HAS_WATCH) {
         setScreen {
             SettingsMobileScreen(
-                uiState = MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE),
+                uiState = MobileUiState(
+                    healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                    onboardingAnswers = OnboardingAnswers(deviceStyle = deviceStyle)
+                ),
                 onUpdatePreferences = {},
                 onRequestHealthData = {},
                 onRequestFeelingPeriod = {},
@@ -80,6 +94,10 @@ class MobileLineBreakTest {
                 onSelectDemoMode = {},
                 onClearDemoHistory = {}
             )
+        }
+        if (deviceStyle != OnboardingDeviceStyle.HAS_WATCH) {
+            assertBreaksAtWordEnds(R.string.settings_alerts_needs_watch)
+            return
         }
         click(R.string.settings_integrations_section)
         click(R.string.settings_guide_demo_section)
@@ -107,16 +125,20 @@ class MobileLineBreakTest {
 
     private fun checkOnboardingLastPage() {
         setScreen {
-            ConnectPage(
-                completePraise = "",
-                tryItCompleted = true,
-                isCurrentPage = true,
+            TryItBreathingPage(
+                completed = true,
+                hapticsEnabled = false,
+                praisePool = listOf("a", "b", "c"),
+                praiseSelector = PraiseSelector(),
                 animationsEnabled = false,
+                onLockChange = {},
+                onCompletedTry = {},
                 onStartBreathing = {},
-                onGoHome = {}
+                onGoHome = {},
+                onTryLater = {}
             )
         }
-        assertBreaksAtWordEnds(R.string.ob_p15_title, R.string.ob_p15_cta)
+        assertBreaksAtWordEnds(R.string.ob_p13_title, R.string.ob_p15_cta)
     }
 
     private fun setScreen(content: @Composable () -> Unit) {

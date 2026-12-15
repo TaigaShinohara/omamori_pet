@@ -1,16 +1,29 @@
 package com.omamoripet.mobile.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
+import com.omamoripet.mobile.ui.screens.SettingsMobileScreen
+import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
+import com.omamoripet.shared.model.OnboardingAnswers
+import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,8 +61,8 @@ class MobileNavigationTest {
         composeRule.onNodeWithText("For days you feel restless for no clear reason.")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Next").performClick()
-        // First choice question appears after advancing.
-        composeRule.onNodeWithText("What is on your mind most?").assertIsDisplayed()
+        // The only question (watch or not) appears after advancing.
+        composeRule.onNodeWithText("Do you have a Pixel Watch?").assertIsDisplayed()
     }
 
     @Test
@@ -68,11 +81,99 @@ class MobileNavigationTest {
                     onDismissHealthConnect = {},
                     onDismissWatchGuide = {},
                     onExitDemo = {},
-                    onRecordFeeling = {}
+                    onRecordFeeling = {},
+                    onUndoFeeling = {}
                 )
             }
         }
         composeRule.onNodeWithText("1-min Breath").performClick()
         assertTrue(opened.get())
+    }
+
+    @Test
+    fun onboarding_fourPagesReachTheFirstBreathWithTheDeviceAnswer() {
+        var answered: OnboardingAnswers? = null
+        composeRule.setContent {
+            OmamoriM3Theme {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    OnboardingScreen(
+                        analyticsTracker = OnboardingAnalyticsTracker(),
+                        onFinishToBreathing = { answered = it },
+                        onFinishToHome = {},
+                        onSkip = {},
+                        onTryLater = {}
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.onNodeWithText("I'll try on my phone only for now").performClick()
+        composeRule.mainClock.advanceTimeBy(1_500)
+        composeRule.onNodeWithText("Just three things").assertIsDisplayed()
+        composeRule.onNodeWithText("Next").performClick()
+        composeRule.onNodeWithText("Try one breath").performClick()
+        composeRule.mainClock.advanceTimeBy(7_000)
+        composeRule.onNodeWithText("Start 1-min Breath").performClick()
+        assertEquals(OnboardingDeviceStyle.PHONE_ONLY, answered?.deviceStyle)
+    }
+
+    @Test
+    fun home_undoRemovesTheLatestRecordAndASecondTapDoesNotAddOne() {
+        var recorded = 0
+        var undone: String? = null
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HomeMobileScreen(
+                    uiState = MobileUiState(
+                        feelingRecords = listOf(FeelingRecord("f1", Feeling.ANXIOUS, System.currentTimeMillis()))
+                    ),
+                    onOpenBreathing = {},
+                    onTriggerWatchBreathing = {},
+                    onRefreshAi = {},
+                    onRequestHealthConnect = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onDismissHealthConnect = {},
+                    onDismissWatchGuide = {},
+                    onExitDemo = {},
+                    onRecordFeeling = { recorded++ },
+                    onUndoFeeling = { undone = it }
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Anxious").performScrollTo().performClick()
+        composeRule.onNodeWithText("Undo").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, recorded)
+        assertEquals("f1", undone)
+    }
+
+    @Test
+    fun settings_alertControlsAppearOnlyWithAWatch() {
+        var state by mutableStateOf(MobileUiState())
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsMobileScreen(
+                    uiState = state,
+                    onUpdatePreferences = {},
+                    onRequestHealthData = {},
+                    onRequestFeelingPeriod = {},
+                    onOpenHealthConnectSettings = {},
+                    onUpdateHealthConnect = {},
+                    onPrepareGeminiNano = {},
+                    onVerifyAiGeneration = {},
+                    onOpenPrivacyRationale = {},
+                    onReplayOnboarding = {},
+                    onResetOnboardingAnswers = {},
+                    onSelectDemoMode = {},
+                    onClearDemoHistory = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Elevated heart rate alerts").assertDoesNotExist()
+        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed()
+
+        state = MobileUiState(isWatchConnected = true)
+        composeRule.onNodeWithText("Elevated heart rate alerts").assertIsDisplayed()
     }
 }

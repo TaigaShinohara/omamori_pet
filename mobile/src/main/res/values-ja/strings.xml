@@ -89,6 +89,9 @@
 
     <string name="settings_alerts_section">通知</string>
     <string name="settings_alerts_toggle">静\u2060止\u2060中\u2060の\u200B心\u2060拍\u2060通\u2060知</string>
+    <string name="settings_alerts_on_watch">通知はウ\u2060ォ\u2060ッ\u2060チに届きます</string>
+    <string name="settings_alerts_needs_watch">心\u2060拍\u2060の\u200B通\u2060知\u2060に\u2060は\u200BPixel\u00A0Watch\u2060が\u200B必\u2060要\u2060で\u2060す</string>
+    <string name="settings_alerts_needs_watch_detail">ウ\u2060ォ\u2060ッ\u2060チにお\u2060守\u2060り\u2060ペ\u2060ッ\u2060トを入れてつなぐと、ここで通知を設定できます。</string>
     <string name="settings_threshold_label">通\u2060知\u2060は\u200B目\u2060安\u00A0+\u2060%1$d\u00A0bpm\u00A0か\u2060ら</string>
     <string name="settings_threshold_sensitive">敏感</string>
     <string name="settings_threshold_relaxed">控えめ</string>
@@ -158,80 +161,28 @@
     <string name="ob_select_hint">選ぶと自動で進みます</string>
 
     <string name="ob_p1_title">な\u2060ん\u2060で\u2060も\u200Bな\u2060い\u2060の\u2060に、\u200B落\u2060ち\u2060着\u2060か\u2060な\u2060い\u200B日\u2060へ。</string>
-    <string name="ob_p1_body">動いていないのにドキドキするとき、そっと気づいて息を整えます。</string>
-
-    <string name="ob_p2_title">い\u2060ま、\u200Bい\u2060ち\u2060ば\u2060ん\u200B気\u2060に\u2060な\u2060る\u2060の\u2060は？</string>
-    <string name="ob_p2_opt1">動\u2060い\u2060て\u200Bい\u2060な\u2060い\u2060の\u2060に、\u200B心\u2060拍\u2060が\u2060高\u2060く\u2060て\u200B落\u2060ち\u2060着\u2060か\u2060な\u2060い</string>
-    <string name="ob_p2_opt2">自\u2060分\u2060の\u200Bい\u2060つ\u2060も\u2060の\u200B落\u2060ち\u2060着\u2060き\u2060を\u200B知\u2060っ\u2060て\u200Bお\u2060き\u2060た\u2060い</string>
-    <string name="ob_p2_opt3">ま\u2060だ\u2060わ\u2060か\u2060ら\u2060な\u2060い\u200B（ま\u2060ず\u2060は\u200B見\u2060て\u2060み\u2060た\u2060い）</string>
+    <string name="ob_p1_body">Pixel\u00A0Watch があれば心拍の変化に気づきます。深呼吸はスマホだけでもできます。</string>
 
     <string name="ob_p3_title">Pixel Watch は\u200Bお\u2060持\u2060ち\u2060で\u2060す\u2060か？</string>
     <string name="ob_p3_opt1">持\u2060っ\u2060て\u2060い\u2060て、\u200Bつ\u2060な\u2060げ\u2060て\u200B使\u2060い\u2060た\u2060い</string>
     <string name="ob_p3_opt2">い\u2060ま\u2060は\u200Bス\u2060マ\u2060ホ\u2060だ\u2060け\u2060で\u200B使\u2060っ\u2060て\u2060み\u2060た\u2060い</string>
     <string name="ob_p3_opt3">あ\u2060と\u2060で\u200B決\u2060め\u2060る\u200B（ま\u2060だ\u200Bわ\u2060か\u2060ら\u2060な\u2060い）</string>
-
-    <string name="ob_p4_fit_title">お\u2060守\u2060り\u200Bペ\u2060ッ\u2060ト\u2060は、\u200Bあ\u2060な\u2060た\u2060に\u200Bぴ\u2060っ\u2060た\u2060り\u200Bで\u2060す。</string>
-    <string name="ob_p4_undecided_title">ま\u2060ず\u2060は 1\u2060つ\u2060だ\u2060け、\u200B試\u2060し\u2060て\u200Bみ\u2060ま\u2060し\u2060ょ\u2060う。</string>
-    <string name="ob_p4_reflect_calm_watch">静\u2060止\u2060中\u2060の\u200Bド\u2060キ\u2060ド\u2060キ\u2060を\u200B落\u2060ち\u2060着\u2060け\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_calm_watch">歩いた直後の高い心拍は除外し、落ち着きたいときだけそっと知らせます。</string>
-    <string name="ob_p4_reflect_calm_phone">ふ\u2060と\u2060し\u2060た\u200Bド\u2060キ\u2060ド\u2060キ\u2060を\u200B落\u2060ち\u2060着\u2060け\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_calm_phone">ウォッチがなくても、開いてすぐ1分間の深呼吸で息を整えられます。</string>
-    <string name="ob_p4_reflect_calm_undecided">ふ\u2060と\u2060し\u2060た\u200Bド\u2060キ\u2060ド\u2060キ\u2060を\u200B落\u2060ち\u2060着\u2060け\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_calm_undecided">まずはスマホの1分間の深呼吸から始め、あとからウォッチもつ\u2060な\u2060げ\u2060ら\u2060れ\u2060ま\u2060す。</string>
-    <string name="ob_p4_reflect_learn_watch">い\u2060つ\u2060も\u2060の\u200B落\u2060ち\u2060着\u2060き\u2060を\u200B知\u2060り\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_learn_watch">ウォッチとスマホであ\u2060な\u2060たのいつもの目安を少しずつ学び、静かに見守ります。</string>
-    <string name="ob_p4_reflect_learn_phone">自\u2060分\u2060の\u200B落\u2060ち\u2060着\u2060き\u2060を\u200B確\u2060か\u2060め\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_learn_phone">気持ちを1タップで残すと、7日分を並べて見返せます。</string>
-    <string name="ob_p4_reflect_learn_undecided">自\u2060分\u2060の\u200B落\u2060ち\u2060着\u2060き\u2060を\u200B知\u2060っ\u2060て\u200Bお\u2060き\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_learn_undecided">まずはスマホで気持ちを1タップ。7日分を並べて見返せます。</string>
-    <string name="ob_p4_reflect_open_watch">ウ\u2060ォ\u2060ッ\u2060チ\u2060と\u200Bつ\u2060な\u2060げ\u2060て\u200B使\u2060っ\u2060て\u2060み\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_open_watch">手首で見守りつつ、気になったときは深呼吸の振動ガイドですぐ整えられます。</string>
-    <string name="ob_p4_reflect_open_phone">ま\u2060ず\u2060は\u200Bス\u2060マ\u2060ホ\u2060だ\u2060け\u2060で\u200B試\u2060し\u2060た\u2060い\u200Bあ\u2060な\u2060た\u2060に。</string>
-    <string name="ob_p4_body_open_phone">むずかしい設定なしで、開いたその場から1分間の深呼吸を始められます。</string>
-    <string name="ob_p4_reflect_open_undecided">ま\u2060だ\u200B決\u2060ま\u2060っ\u2060て\u200Bい\u2060な\u2060く\u2060て\u200B大\u2060丈\u2060夫\u2060で\u2060す。</string>
-    <string name="ob_p4_body_open_undecided">ウォッチがなくても、スマホからいつでも穏やかな呼吸を始められます。</string>
-
-    <string name="ob_p5_title">診\u2060断\u2060で\u2060は\u200Bな\u2060く、\u200Bひ\u2060と\u2060息\u2060の\u200B相\u2060棒。</string>
-    <string name="ob_p5_body">怖い警告や点数は出しません。そっと寄\u2060り\u2060添\u2060うだけのお守りです。</string>
-
-    <string name="ob_p6_watch_title">歩\u2060い\u2060た\u2060あ\u2060と\u2060の\u200B心\u2060拍\u2060に\u2060は\u200B反\u2060応\u2060し\u2060ま\u2060せ\u2060ん。</string>
-    <string name="ob_p6_watch_body">階段や散歩のあとは静かに見送り、落ち着いているときの変化だけを見ます。</string>
-    <string name="ob_p6_phone_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060が\u200Bな\u2060く\u2060て\u2060も、\u200B1\u2060分\u2060で\u2060息\u2060を\u200B整\u2060え\u2060ら\u2060れ\u2060ま\u2060す。</string>
-    <string name="ob_p6_phone_body">開いたら1タップで、画面と手元のリズムに合わせて深呼吸できます。</string>
-    <string name="ob_p6_week_title">気\u2060持\u2060ち\u2060の\u200B波\u2060を、\u200B1\u2060週\u2060間\u2060で\u200B見\u2060渡\u2060せ\u2060ま\u2060す。</string>
-    <string name="ob_p6_week_body">残した気持ちと深呼吸が、曜日ごとに並びます。点数はつけません。</string>
-
-    <string name="ob_p7_title">深\u2060呼\u2060吸\u2060の\u200Bリ\u2060ズ\u2060ム\u2060を\u200B振\u2060動\u2060で\u2060も\u200B伝\u2060え\u2060ま\u2060す\u2060か？</string>
-    <string name="ob_p7_opt1">や\u2060さ\u2060し\u2060い\u200B振\u2060動\u2060で\u200B教\u2060え\u2060て\u2060ほ\u2060し\u2060い</string>
-    <string name="ob_p7_opt2">画\u2060面\u2060の\u200B動\u2060き\u2060だ\u2060け\u2060で\u200B十\u2060分</string>
-    <string name="ob_p7_opt3">あ\u2060と\u2060で\u200B決\u2060め\u2060る\u200B（標\u2060準\u2060は\u200B振\u2060動\u2060あ\u2060り）</string>
-
-    <string name="ob_p8_title_haptics">や\u2060さ\u2060し\u2060い\u200B振\u2060動\u2060つ\u2060き\u2060で\u200B始\u2060め\u2060ま\u2060す。</string>
-    <string name="ob_p8_title_visual">静\u2060か\u2060な\u2060画\u2060面\u200Bガ\u2060イ\u2060ド\u2060の\u2060み\u2060で\u200B始\u2060め\u2060ま\u2060す。</string>
-    <string name="ob_p8_title_default">ま\u2060ず\u2060は\u200B標\u2060準\u200B（振\u2060動\u2060あ\u2060り）\u200Bで\u2060始\u2060め\u2060ま\u2060す。</string>
-    <string name="ob_p8_body">設定タブからいつでも切\u2060り\u2060替\u2060え\u2060ら\u2060れ\u2060ま\u2060す。</string>
+    <string name="ob_steps_title">使\u2060い\u2060方\u2060は\u200B3\u2060つ\u2060だ\u2060け</string>
 
     <string name="ob_p9_title">1. みる</string>
-    <string name="ob_p9_body">いまの気持ちや落ち着きを、ペットの色と表情で確かめます。</string>
+    <string name="ob_p9_body">ペットの顔で、いまの様子を見ます。</string>
     <string name="ob_p10_title">2.\u00A0す\u2060う\u2060・\u200Bは\u2060く</string>
-    <string name="ob_p10_body">4秒吸って、2秒止めて、6秒吐く。リズムに合わせるだけです。</string>
+    <string name="ob_p10_body">ペットに合わせて、1分だけ深\u2060呼\u2060吸\u2060し\u2060ま\u2060す\u2060。</string>
     <string name="ob_p11_title">3. のこす</string>
-    <string name="ob_p11_body">顔を1つ押すだけ。きろくの「こ\u2060の\u20607\u2060日」\u2060に並びます。</string>
+    <string name="ob_p11_body">気持ちの顔を1つ押すと、記録に残ります。</string>
 
-    <string name="ob_p12_title">下\u2060の\u2060ペ\u2060ッ\u2060ト\u2060を\u200B1\u2060回\u2060押\u2060し\u2060て、\u200Bひ\u2060と\u2060息\u2060た\u2060め\u2060す</string>
+    <string name="ob_p12_title">ま\u2060ず、\u200Bひ\u2060と\u2060息\u2060だ\u2060け</string>
     <string name="ob_p12_tap_label">ひと息ためす</string>
     <string name="ob_p12_inhale">ゆ\u2060っ\u2060く\u2060り\u200B吸\u2060っ\u2060て…</string>
     <string name="ob_p12_hold">そ\u2060っ\u2060と\u200B止\u2060め\u2060て…</string>
     <string name="ob_p12_exhale">細\u2060く\u2060長\u2060く\u200B吐\u2060き\u2060ま\u2060し\u2060ょ\u2060う…</string>
 
     <string name="ob_p13_title">ひ\u2060と\u2060息\u200Bつ\u2060け\u2060ま\u2060し\u2060た。</string>
-    <string name="ob_p13_body">1分間の本番でも、同じようにゆったり整えられます。</string>
-
-    <string name="ob_p14_title">続\u2060け\u2060る\u2060ほ\u2060ど、\u200B自\u2060分\u2060の\u200Bリ\u2060ズ\u2060ム\u2060が\u200B見\u2060え\u2060て\u200Bき\u2060ま\u2060す。</string>
-    <string name="ob_p14_body">1日1分のひ\u2060と\u2060息から、落ち着いた時間が少\u2060し\u2060ず\u2060つ\u200B積み重なります。</string>
-
-    <string name="ob_p15_title">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸\u2060か\u2060ら\u200Bは\u2060じ\u2060め\u200Bま\u2060し\u2060ょ\u2060う</string>
-    <string name="ob_p15_body">約1分で終わります。いつでも途中でやめられます。</string>
     <string name="ob_p15_cta">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸\u2060を\u200Bは\u2060じ\u2060め\u2060る</string>
 
     <string name="ob_praise_choice_1">教えてくれてありがとう。それに合わせて整えます。</string>
@@ -242,12 +193,13 @@
     <string name="ob_praise_try_2">いいリズムです。この感覚を覚えておけます。</string>
     <string name="ob_praise_try_3">落ち着いて息が吐けました。</string>
 
-    <string name="ob_praise_complete_1">準備が整いました。あとはあなたのペースで大丈夫です。</string>
     <string name="ob_praise_complete_2">おつかれさま。いつでもこのひと息に戻れます。</string>
-    <string name="ob_praise_complete_3">ここまでで準備は完了です。今\u2060日の落ち着きを始めましょう。</string>
     <string name="pet_expression_preview">ペ\u2060ッ\u2060ト\u2060の\u200B表\u2060情\u2060プ\u2060レ\u2060ビ\u2060ュ\u2060ー</string>
     <string name="feeling_record_action">い\u2060ま\u2060の\u200B気\u2060持\u2060ち\u2060を\u200B残\u2060す</string>
     <string name="feeling_record_click_label">残す</string>
+    <string name="feeling_recorded_message">「%1$s」を\u200B記\u2060録\u2060し\u2060ま\u2060し\u2060た</string>
+    <string name="feeling_undo">取\u2060り\u2060消\u2060す</string>
+    <string name="feeling_undo_failed">取り消せませんでした。もう一度お試しください。</string>
     <string name="feeling_recorded_state">残しました</string>
     <string name="feeling_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="feeling_detail_title">前\u2060後\u2060の\u200Bよ\u2060う\u2060す</string>

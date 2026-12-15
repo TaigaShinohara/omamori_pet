@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,13 +39,11 @@ import com.omamoripet.shared.model.ONBOARDING_TOTAL_PAGES
 import com.omamoripet.shared.model.OnboardingAnalyticsEvent
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
-import com.omamoripet.shared.model.OnboardingConcern
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.OnboardingPageRole
 import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
-import com.omamoripet.shared.model.resolveValuePriority
 import com.omamoripet.shared.sync.OmamoriJson
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -97,9 +94,7 @@ fun OnboardingScreen(
     var answers by rememberSaveable(stateSaver = Saver<OnboardingAnswers, String>(
         save = { OmamoriJson.encode(it) }, restore = { OmamoriJson.decodeOrNull<OnboardingAnswers>(it) }
     )) { mutableStateOf(initialAnswers) }
-    var concernAnswered by rememberSaveable { mutableStateOf(false) }
     var deviceAnswered by rememberSaveable { mutableStateOf(false) }
-    var hapticsAnswered by rememberSaveable { mutableStateOf(false) }
     var tryItCompleted by rememberSaveable { mutableStateOf(false) }
     var isAutoTransitioning by remember { mutableStateOf(false) }
     var finishedCleanly by remember { mutableStateOf(false) }
@@ -115,14 +110,6 @@ fun OnboardingScreen(
         stringResource(R.string.ob_praise_try_2),
         stringResource(R.string.ob_praise_try_3)
     )
-    val completePraisePool = listOf(
-        stringResource(R.string.ob_praise_complete_1),
-        stringResource(R.string.ob_praise_complete_2),
-        stringResource(R.string.ob_praise_complete_3)
-    )
-    val completePraise = remember(completePraisePool) {
-        completePraisePool[praiseSelector.nextIndex(PraiseTier.LARGE, completePraisePool.size)]
-    }
 
     val roles = remember { OnboardingPageRole.entries }
 
@@ -145,13 +132,8 @@ fun OnboardingScreen(
     }
 
     val currentPage = pagerState.currentPage
-    val isCurrentChoiceBlocked = when (currentPage) {
-        1 -> !concernAnswered
-        2 -> !deviceAnswered
-        6 -> !hapticsAnswered
-        11 -> !tryItCompleted
-        else -> false
-    }
+    // 質問のページは、答えるまで横に払って先へ進めない
+    val isCurrentChoiceBlocked = currentPage == OnboardingPageRole.CHOICE_DEVICE.ordinal && !deviceAnswered
 
     suspend fun goToPage(target: Int) {
         val clamped = target.coerceIn(0, ONBOARDING_TOTAL_PAGES - 1)
@@ -249,27 +231,6 @@ fun OnboardingScreen(
                         onNext = { performSmallAdvance(1) }
                     )
                     1 -> ChoiceQuestionPage(
-                        title = stringResource(R.string.ob_p2_title),
-                        options = listOf(
-                            stringResource(R.string.ob_p2_opt1),
-                            stringResource(R.string.ob_p2_opt2),
-                            stringResource(R.string.ob_p2_opt3)
-                        ),
-                        selectedIndex = if (concernAnswered) answers.concern.ordinal else null,
-                        praisePool = choicePraisePool,
-                        praiseSelector = praiseSelector,
-                        animationsEnabled = animationsEnabled,
-                        onLockChange = { isAutoTransitioning = it },
-                        onAnswered = { idx ->
-                            answers = answers.copy(concern = OnboardingConcern.entries[idx])
-                            concernAnswered = true
-                            analyticsTracker.track(
-                                OnboardingAnalyticsEvent.QuestionAnswered(1, OnboardingPageRole.CHOICE_CONCERN)
-                            )
-                        },
-                        onAdvance = { scope.launch { goToPage(2) } }
-                    )
-                    2 -> ChoiceQuestionPage(
                         title = stringResource(R.string.ob_p3_title),
                         options = listOf(
                             stringResource(R.string.ob_p3_opt1),
@@ -285,122 +246,30 @@ fun OnboardingScreen(
                             answers = answers.copy(deviceStyle = OnboardingDeviceStyle.entries[idx])
                             deviceAnswered = true
                             analyticsTracker.track(
-                                OnboardingAnalyticsEvent.QuestionAnswered(2, OnboardingPageRole.CHOICE_DEVICE)
+                                OnboardingAnalyticsEvent.QuestionAnswered(1, OnboardingPageRole.CHOICE_DEVICE)
                             )
                         },
-                        onAdvance = { scope.launch { goToPage(3) } }
+                        onAdvance = { scope.launch { goToPage(2) } }
                     )
-                    3 -> MatchDeclarationPage(
-                        answers = answers,
-                        isCurrentPage = isCurrent,
+                    2 -> StepsPage(
                         animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(4) }
+                        onNext = { performSmallAdvance(3) }
                     )
-                    4 -> IdentityPage(
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(5) }
-                    )
-                    5 -> ValuePage(
-                        priority = resolveValuePriority(answers),
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(6) }
-                    )
-                    6 -> ChoiceQuestionPage(
-                        title = stringResource(R.string.ob_p7_title),
-                        options = listOf(
-                            stringResource(R.string.ob_p7_opt1),
-                            stringResource(R.string.ob_p7_opt2),
-                            stringResource(R.string.ob_p7_opt3)
-                        ),
-                        selectedIndex = if (hapticsAnswered) answers.hapticChoice.ordinal else null,
-                        praisePool = choicePraisePool,
-                        praiseSelector = praiseSelector,
-                        animationsEnabled = animationsEnabled,
-                        onLockChange = { isAutoTransitioning = it },
-                        onAnswered = { idx ->
-                            answers = answers.copy(hapticChoice = OnboardingHapticChoice.entries[idx])
-                            hapticsAnswered = true
-                            analyticsTracker.track(
-                                OnboardingAnalyticsEvent.QuestionAnswered(6, OnboardingPageRole.CHOICE_HAPTICS)
-                            )
-                        },
-                        onAdvance = { scope.launch { goToPage(7) } }
-                    )
-                    7 -> HapticsResultPage(
-                        hapticChoice = answers.hapticChoice,
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(8) }
-                    )
-                    8 -> StepPage(
-                        stepNumber = 1,
-                        title = stringResource(R.string.ob_p9_title),
-                        body = stringResource(R.string.ob_p9_body),
-                        focus = OnboardingMockFocus.PET,
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(9) }
-                    )
-                    9 -> StepPage(
-                        stepNumber = 2,
-                        title = stringResource(R.string.ob_p10_title),
-                        body = stringResource(R.string.ob_p10_body),
-                        focus = OnboardingMockFocus.BREATH,
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(10) }
-                    )
-                    10 -> StepPage(
-                        stepNumber = 3,
-                        title = stringResource(R.string.ob_p11_title),
-                        body = stringResource(R.string.ob_p11_body),
-                        focus = OnboardingMockFocus.FEELINGS,
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(11) }
-                    )
-                    11 -> TryItBreathingPage(
+                    3 -> TryItBreathingPage(
+                        completed = tryItCompleted,
                         hapticsEnabled = answers.hapticChoice != OnboardingHapticChoice.VISUAL_ONLY,
                         praisePool = tryPraisePool,
                         praiseSelector = praiseSelector,
                         animationsEnabled = animationsEnabled,
                         onLockChange = { isAutoTransitioning = it },
-                        onCompletedTry = {
-                            tryItCompleted = true
-                            scope.launch { goToPage(12) }
-                        },
-                        onTryLater = {
-                            finishedCleanly = true
-                            analyticsTracker.track(
-                                OnboardingAnalyticsEvent.TryLaterSelected(11, OnboardingPageRole.TRY_IT)
-                            )
-                            onTryLater(answers)
-                        }
-                    )
-                    12 -> TryResultPage(
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(13) }
-                    )
-                    13 -> ExpectationPage(
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
-                        onNext = { performSmallAdvance(14) }
-                    )
-                    14 -> ConnectPage(
-                        completePraise = completePraise,
-                        tryItCompleted = tryItCompleted,
-                        isCurrentPage = isCurrent,
-                        animationsEnabled = animationsEnabled,
+                        onCompletedTry = { tryItCompleted = true },
                         onStartBreathing = {
                             finishedCleanly = true
                             performStandardHaptic(view, PraiseTier.LARGE)
                             analyticsTracker.track(
                                 OnboardingAnalyticsEvent.Completed(
-                                    pageIndex = 14,
-                                    role = OnboardingPageRole.CONNECT,
+                                    pageIndex = 3,
+                                    role = OnboardingPageRole.TRY_IT,
                                     startedBreathingDirectly = true
                                 )
                             )
@@ -411,12 +280,19 @@ fun OnboardingScreen(
                             performStandardHaptic(view, PraiseTier.SMALL)
                             analyticsTracker.track(
                                 OnboardingAnalyticsEvent.Completed(
-                                    pageIndex = 14,
-                                    role = OnboardingPageRole.CONNECT,
+                                    pageIndex = 3,
+                                    role = OnboardingPageRole.TRY_IT,
                                     startedBreathingDirectly = false
                                 )
                             )
                             onFinishToHome(answers)
+                        },
+                        onTryLater = {
+                            finishedCleanly = true
+                            analyticsTracker.track(
+                                OnboardingAnalyticsEvent.TryLaterSelected(3, OnboardingPageRole.TRY_IT)
+                            )
+                            onTryLater(answers)
                         }
                     )
                 }
