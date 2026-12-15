@@ -598,8 +598,16 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    /** 気持ちの詳細を撮る。[withWatchData] で、ウォッチの 45 分の記録があるときの時間軸を出す。 */
-    private fun captureFeelingDetail(withWatchData: Boolean) {
+    /**
+     * 気持ちの詳細を撮る。[withWatchData] で、ウォッチの 45 分の記録があるときの時間軸を出す。
+     * [showWatchHint] はウォッチがある人、[minutesAfter] は記録からの経過。
+     */
+    private fun captureFeelingDetail(
+        withWatchData: Boolean,
+        showWatchHint: Boolean = true,
+        minutesAfter: Long = 5,
+        capture: Boolean = true
+    ) {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
         val recordedAt = java.time.LocalDate.of(2026, 12, 11).atTime(14, 30)
             .atZone(zone).toInstant().toEpochMilli()
@@ -616,12 +624,14 @@ class MobileScreenshotTest {
                         BreathingSessionRecord("b1", recordedAt + 120_000L, 60, null, null, false, false)
                     ),
                     onBack = {},
-                    onSaveContext = { _, _ -> },
-                    onDeleteRecord = {}
+                    onRemoveContext = {},
+                    onDeleteRecord = {},
+                    showWatchHint = showWatchHint,
+                    nowMs = recordedAt + minutesAfter * 60_000L
                 )
             }
         }
-        composeRule.onRoot().captureRoboImage()
+        if (capture) composeRule.onRoot().captureRoboImage()
     }
 
     /**
@@ -643,10 +653,30 @@ class MobileScreenshotTest {
         }
     )
 
-    /** 気持ちの詳細：前後の深呼吸の行と、Watch の記録を取り込む行。 */
+    /** 気持ちの詳細：ウォッチの記録が届く前。時間軸は出さず、深呼吸の行と出し方の案内だけにする。 */
     @Test
     @Config(qualifiers = "+ja-h1200dp")
-    fun feelingDetail_ja() = captureFeelingDetail(withWatchData = false)
+    fun feelingDetail_ja() {
+        captureFeelingDetail(withWatchData = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertExists()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_recorded)).assertDoesNotExist()
+    }
+
+    /** ウォッチがない人には、ウォッチの案内を出さない。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_withoutWatchHasNoHint() {
+        captureFeelingDetail(withWatchData = false, showWatchHint = false, capture = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertDoesNotExist()
+    }
+
+    /** ウォッチが計測を持ち続ける 1 日を過ぎた記録にも、案内を出さない。 */
+    @Test
+    @Config(qualifiers = "+ja-h1200dp")
+    fun feelingDetail_oldRecordHasNoHint() {
+        captureFeelingDetail(withWatchData = false, minutesAfter = 24 * 60, capture = false)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.feeling_detail_watch_hint)).assertDoesNotExist()
+    }
 
     /** ウォッチの記録がある時間軸。静止・動き・未装着の帯が背景から見分けられることを見る。 */
     @Test

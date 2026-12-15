@@ -93,6 +93,8 @@
     <string name="history_week_day_separator">". "</string>
     <string name="history_week_list_separator">", "</string>
     <string name="history_week_none">no records</string>
+    <string name="history_week_legend_feeling">Feeling you noted</string>
+    <string name="history_week_legend_no_feeling">No feeling noted</string>
     <string name="history_section_today">Today</string>
     <string name="history_section_earlier">Earlier</string>
     <string name="history_empty_title">No records yet</string>
@@ -156,6 +158,8 @@
     <string name="privacy_point_read_body">With your permission, Health Connect resting heart rate, sleep, heart rate variability (HRV), breathing rate and skin temperature set your usual level and today\'s reserve; sleep, steps and heart rate are added to feeling records. Period records can be allowed separately.</string>
     <string name="privacy_point_local_title">Processed on-device</string>
     <string name="privacy_point_local_body">Health Connect data is processed on this phone, and daily signs are kept for up to 90 days to check them against your records. The watch only receives your resting level and today\'s reserve level.</string>
+    <string name="privacy_point_watch_title">Data from your watch</string>
+    <string name="privacy_point_watch_body">When Reflection data is on, heart rate and movement around a note are sent from your watch to this phone. If they aren’t directly connected, the data may pass through Google servers, encrypted.</string>
 
     <string name="avatar_tap_action">React gently</string>
     <string name="breathing_cycle_progress">Cycle %1$d of %2$d</string>
@@ -225,19 +229,13 @@
     <string name="feeling_save_failed">Could not save your feeling. Try again.</string>
     <string name="feeling_detail_title">Around this moment</string>
     <string name="feeling_detail_back">Back to history</string>
-    <string name="feeling_detail_import_title">Import watch data</string>
-    <string name="feeling_detail_import_help">On the watch, open Settings → Reflection data and scan the QR code within 24h</string>
-    <string name="feeling_detail_scan">Scan watch QR code</string>
-    <string name="feeling_detail_scan_prompt">Point the camera at the QR code on your watch.</string>
-    <string name="feeling_detail_wrong_code">This QR code doesn’t match the selected record.</string>
-    <string name="feeling_detail_camera_permission">Allow camera access to scan the code.</string>
+    <string name="feeling_detail_watch_hint">Turn on Settings → Reflection data on your watch to see your heart rate here about 15 min after a note.</string>
     <string name="feeling_detail_recorded">Recorded</string>
     <string name="feeling_detail_legend_heart">Heart rate</string>
     <string name="feeling_detail_legend_movement">Movement</string>
     <string name="feeling_detail_legend_breathing">Breathing</string>
     <string name="feeling_detail_legend_baseline">Base</string>
     <string name="feeling_detail_timeline_a11y_with_watch">Timeline from %1$s to %2$s. Heart rate measured (minutes): %3$d of %4$d. Breathing sessions: %5$d</string>
-    <string name="feeling_detail_timeline_a11y_breaths_only">Timeline from %1$s to %2$s. Breathing sessions: %3$d</string>
     <string name="feeling_detail_coverage">Measured %1$d/%2$d min</string>
     <string name="feeling_detail_summary_with_baseline">Measured %1$d/%2$d\u00A0min\u00A0· Base\u00A0%3$d\u00A0bpm</string>
     <string name="feeling_detail_minutes_toggle">Minute-by-minute</string>
@@ -250,7 +248,7 @@
     <string name="feeling_detail_breathing">Breathing</string>
     <string name="feeling_detail_breath_session">%1$s · %2$ds</string>
     <string name="feeling_detail_remove_watch_data">Delete watch data</string>
-    <string name="feeling_detail_remove_help">This removes the imported heart rate and movement from this phone.</string>
+    <string name="feeling_detail_remove_help">This removes the heart rate and movement received from your watch from this phone.</string>
     <string name="feeling_detail_remove">Delete</string>
     <string name="feeling_period_settings_title">Period records</string>
     <string name="feeling_period_settings_summary">Days since last period</string>

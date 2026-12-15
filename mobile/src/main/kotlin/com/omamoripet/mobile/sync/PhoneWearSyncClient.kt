@@ -15,6 +15,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import com.omamoripet.mobile.OmamoriMobileApplication
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.CalmEventRecord
+import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.FeelingFace
 import com.omamoripet.shared.sync.DataLayerPaths
 import com.omamoripet.shared.sync.OmamoriJson
@@ -67,16 +68,22 @@ class PhoneWearSyncClient(private val context: Context) {
     suspend fun receiveHistory(
         item: DataItem,
         onSession: suspend (BreathingSessionRecord) -> Unit,
-        onEvent: suspend (CalmEventRecord) -> Unit
+        onEvent: suspend (CalmEventRecord) -> Unit,
+        onFeelingContext: suspend (FeelingContext) -> Unit
     ) {
         val path = item.uri.path ?: return
         if (!path.startsWith("${DataLayerPaths.BREATHING_SESSION}/") &&
-            !path.startsWith("${DataLayerPaths.CALM_EVENT}/")) return
+            !path.startsWith("${DataLayerPaths.CALM_EVENT}/") &&
+            !path.startsWith("${DataLayerPaths.FEELING_CONTEXT}/")) return
         val raw = DataMapItem.fromDataItem(item).dataMap.getString(DataLayerPaths.KEY_PAYLOAD)
         when {
             path.startsWith("${DataLayerPaths.BREATHING_SESSION}/") -> {
                 val record = OmamoriJson.decodeOrNull<BreathingSessionRecord>(raw) ?: return
                 onSession(record)
+            }
+            path.startsWith("${DataLayerPaths.FEELING_CONTEXT}/") -> {
+                val context = OmamoriJson.decodeOrNull<FeelingContext>(raw)?.takeIf { it.isValid() } ?: return
+                onFeelingContext(context)
             }
             else -> {
                 val record = OmamoriJson.decodeOrNull<CalmEventRecord>(raw) ?: return
@@ -91,7 +98,8 @@ class PhoneWearSyncClient(private val context: Context) {
     suspend fun syncExistingData(
         onPreferences: suspend (PreferencesSyncPayload) -> Unit,
         onSession: suspend (BreathingSessionRecord) -> Unit,
-        onEvent: suspend (CalmEventRecord) -> Unit
+        onEvent: suspend (CalmEventRecord) -> Unit,
+        onFeelingContext: suspend (FeelingContext) -> Unit
     ): WatchLivePayload? {
         return try {
             val items = dataClient.dataItems.await()
@@ -117,7 +125,7 @@ class PhoneWearSyncClient(private val context: Context) {
                                     preferencePayloads += it
                                 }
                             }
-                            else -> receiveHistory(item, onSession, onEvent)
+                            else -> receiveHistory(item, onSession, onEvent, onFeelingContext)
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -233,7 +241,12 @@ class PhoneWearSyncListenerService : WearableListenerService() {
                             repo.receivePreferences(it)
                         }
                     }
-                    else -> syncClient.receiveHistory(event.dataItem, repo::recordBreathingSession, repo::recordCalmEvent)
+                    else -> syncClient.receiveHistory(
+                        event.dataItem,
+                        repo::recordBreathingSession,
+                        repo::recordCalmEvent,
+                        repo::receiveFeelingContext
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -80,13 +80,8 @@
     <string name="avatar_tap_action">React gently</string>
     <string name="pet_expression_preview">Pet expression preview</string>
     <string name="feeling_context_title">Reflection data</string>
-    <string name="feeling_context_setting">Keep on watch briefly</string>
-    <string name="feeling_context_instructions">QR ready 15m after (valid 24h)</string>
-    <string name="feeling_context_empty">No records yet</string>
-    <string name="feeling_context_qr">Show QR</string>
-    <string name="feeling_context_collecting">Collecting (15m)</string>
-    <string name="feeling_context_saving">Saving…</string>
-    <string name="feeling_context_no_data">No data</string>
+    <string name="feeling_context_setting">Add to phone notes</string>
+    <string name="feeling_context_instructions">Heart rate and movement reach your phone about 15 min after a note</string>
     <string name="feeling_context_save_failed">Couldn’t save the setting.</string>
     <string name="complication_heart_detail_label">Heart Rate &amp; Context</string>
     <string name="comp_context_waiting">Waiting</string>

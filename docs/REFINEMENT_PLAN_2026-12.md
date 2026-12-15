@@ -30,7 +30,7 @@
 | 区分 | 内容 | 根拠・有効範囲 |
 | --- | --- | --- |
 | 本人の明示指定 | ペットの見た目（球体＋丸四角の目、配色）は維持。動きだけを変える | 今回の依頼文 |
-| 守るべき契約 | 生体データの外部送信なし／振り返り用の心拍・動きは Watch の QR 経由のみ／実測のない数値を捏造しない／既存データ互換（`AlertPreferences`・`BreathingSessionRecord`・`CalmEventRecord`・`FeelingRecord`）／Reduced Motion・TalkBack 対応／医療機器でない旨の表示 | `UX_REVIEW_AND_PLAN.md` §1、`ART_DIRECTION.md` §6 |
+| 守るべき契約 | 生体データの外部送信なし／振り返り用の心拍・動きは、有効にした人の分だけ Watch から Data Layer で自動で送る（2026-12-15 に QR 経由のみから変更）／実測のない数値を捏造しない／既存データ互換（`AlertPreferences`・`BreathingSessionRecord`・`CalmEventRecord`・`FeelingRecord`）／Reduced Motion・TalkBack 対応／医療機器でない旨の表示 | `UX_REVIEW_AND_PLAN.md` §1、`ART_DIRECTION.md` §6 |
 | 確認済みの実在する制約 | `:shared` は純 JVM（Compose 非依存）。Wear は minSdk 34、Mobile は minSdk 26。Compose BOM 2026.09、Wear Compose M3 1.5。**Mobile の release は R8・リソース縮小を明示 OFF**（ML Kit GenAI のクラスが変換されると実機で生成だけが静かに失敗するため。本人が実踏みした判断）。Roborazzi の golden（Mobile 5 枚・Wear 1 枚）が UI の見た目を固定している | 各 `build.gradle.kts`、`b5a38a1` のコミット本文、`*/src/test/screenshots/` |
 | 今回の暫定維持 | オンボーディング 15 ページ構成、4-2-6 の呼吸リズム、3 タブ構成（いま／きろく／設定） | 直近 1 か月で審査済み。再評価条件：人間の初回確認で「長い」と出た場合 |
 | 再評価する設計 | 「いま」のカード構成、「きろく」の一覧形式、記録詳細の観測項目、設定の折りたたみ内容、ペットの動きの規則（アート方針 §6「弾みすぎない」）、Watch ホームの文言 | 本計画の対象 |
@@ -61,7 +61,7 @@
 ### 2.3 Mobile「前後のようす」（`FeelingDetailScreen.kt`、`FeelingObservations.kt`）
 
 - **事実**：気持ち＋日時、「そのときのデータ」（前夜の睡眠・直前 5 分の心拍と歩数・普段比・月経日数）、折りたたみ「くわしい観測」（直前 30 分・気圧・月齢）、Watch 取り込みの 45 分タイムライン、1 分ごとの値、Watch データ削除、記録削除。
-- **課題（仮説）**：1 記録に対して観測項目が最大 10 種。「参考にする」には多く、どれを見ればよいかの優先が画面にない。月齢・気圧は根拠の薄い相関を誘う。Watch 取り込みは Watch 設定→15 分待ち→QR 表示→24 時間以内にスマホで読取、と手順が長い（契約上 Data Layer を通せないため、手順自体は維持対象）。
+- **課題（仮説）**：1 記録に対して観測項目が最大 10 種。「参考にする」には多く、どれを見ればよいかの優先が画面にない。月齢・気圧は根拠の薄い相関を誘う。Watch 取り込みは Watch 設定→15 分待ち→QR 表示→24 時間以内にスマホで読取、と手順が長い（契約上 Data Layer を通せないため、手順自体は維持対象）。→ 2026-12-15 に契約を改め、自動で届くようにした（`UX_REVIEW_AND_PLAN.md` §1）。
 - **良さ**：時間軸の図は分かりやすい。実測のない分は空白にする原則が守られている。
 
 ### 2.4 Mobile「設定」（`SettingsMobileScreen.kt`）

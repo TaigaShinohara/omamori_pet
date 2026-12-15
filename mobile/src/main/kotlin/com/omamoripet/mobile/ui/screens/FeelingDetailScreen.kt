@@ -1,6 +1,5 @@
 package com.omamoripet.mobile.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,13 +32,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,9 +70,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.google.zxing.client.android.Intents
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.PendingFeelingActivity
@@ -85,13 +79,15 @@ import com.omamoripet.shared.model.FEELING_MINUTE_COUNT
 import com.omamoripet.shared.model.FEELING_MINUTE_MS
 import com.omamoripet.shared.model.FEELING_MINUTES_BEFORE
 import com.omamoripet.shared.model.FeelingContext
-import com.omamoripet.shared.model.FeelingContextQr
 import com.omamoripet.shared.model.MotionState
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 import kotlinx.coroutines.launch
+
+// 前後の心拍の案内を出す期間。ウォッチが計測を持ち続ける時間と同じ
+private const val WatchHintPeriodMs = 24 * 60 * FEELING_MINUTE_MS
 
 // 時間軸の下の帯の高さ。静止はふだんの状態なので低くし、色だけでなく高さでも動きと分ける
 private val MovementBandHeight = 6.dp
@@ -108,12 +104,20 @@ internal fun FeelingDetailScreen(
     pendingActivity: PendingFeelingActivity,
     breathingSessions: List<BreathingSessionRecord>,
     onBack: () -> Unit,
-    onSaveContext: suspend (String, FeelingContext?) -> Unit,
-    onDeleteRecord: suspend (String) -> Unit
+    onRemoveContext: suspend (String) -> Unit,
+    onDeleteRecord: suspend (String) -> Unit,
+    /** ウォッチがある人にだけ、前後の心拍の出し方を添える。 */
+    showWatchHint: Boolean = false,
+    nowMs: Long = System.currentTimeMillis()
 ) {
+    // 状態バーとナビゲーションバーの余白は、外側の Scaffold（MainActivity）がすでに空けている。
+    // ここでもう一度空けると、上に余白が二重にできる。
+    val noInsets = WindowInsets(0, 0, 0, 0)
     Scaffold(
+        contentWindowInsets = noInsets,
         topBar = {
             TopAppBar(
+                windowInsets = noInsets,
                 title = { Text(stringResource(R.string.feeling_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -128,7 +132,10 @@ internal fun FeelingDetailScreen(
     ) { padding ->
         if (record != null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                FeelingDetail(record, pendingActivity, breathingSessions, onSaveContext, onDeleteRecord)
+                // ウォッチから届くのは記録の直後だけなので、古い記録には案内を出さない
+                val hintVisible = showWatchHint && record.context == null &&
+                    nowMs - record.recordedAtEpochMs < WatchHintPeriodMs
+                FeelingDetail(record, pendingActivity, breathingSessions, hintVisible, onRemoveContext, onDeleteRecord)
             }
         }
     }
@@ -139,7 +146,8 @@ private fun FeelingDetail(
     record: FeelingRecord,
     pendingActivity: PendingFeelingActivity,
     breathingSessions: List<BreathingSessionRecord>,
-    onSaveContext: suspend (String, FeelingContext?) -> Unit,
+    showWatchHint: Boolean,
+    onRemoveContext: suspend (String) -> Unit,
     onDeleteRecord: suspend (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -147,47 +155,30 @@ private fun FeelingDetail(
 
     var saving by remember { mutableStateOf(false) }
     var feedback by rememberSaveable { mutableStateOf<Int?>(null) }
-    var watchImportExpanded by rememberSaveable { mutableStateOf(false) }
     var showMinutes by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteRecord by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     val expandedLabel = stringResource(R.string.section_expanded)
     val collapsedLabel = stringResource(R.string.section_collapsed)
-    val watchImportArrowRotation by animateFloatAsState(
-        targetValue = if (watchImportExpanded) 90f else 0f,
-        animationSpec = if (animationsEnabled) tween(180) else snap(),
-        label = "watchImportArrowRotation"
-    )
     val minutesArrowRotation by animateFloatAsState(
         targetValue = if (showMinutes) 90f else 0f,
         animationSpec = if (animationsEnabled) tween(180) else snap(),
         label = "minutesArrowRotation"
     )
 
-    fun save(context: FeelingContext?) {
+    fun removeContext() {
         if (saving) return
         saving = true
         feedback = null
         scope.launch {
             try {
-                onSaveContext(record.id, context)
+                onRemoveContext(record.id)
             } catch (_: IOException) {
                 feedback = R.string.feeling_save_failed
             } finally {
                 saving = false
             }
-        }
-    }
-
-    val scanPrompt = stringResource(R.string.feeling_detail_scan_prompt)
-    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val text = result.contents
-        if (text != null) {
-            val context = FeelingContextQr.decode(text, record.recordedAtEpochMs)
-            if (context != null) save(context) else feedback = R.string.feeling_detail_wrong_code
-        } else if (result.originalIntent?.getBooleanExtra(Intents.Scan.MISSING_CAMERA_PERMISSION, false) == true) {
-            feedback = R.string.feeling_detail_camera_permission
         }
     }
 
@@ -238,10 +229,9 @@ private fun FeelingDetail(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (context != null || breaths.isNotEmpty()) {
-                        FeelingTimeline(context, start, breaths, record.recordedZoneId)
-                    }
+                    // 時間軸はウォッチの記録があるときだけ。深呼吸だけだと線 1 本と短い棒になり、壊れて見える
                     if (context != null) {
+                        FeelingTimeline(context, start, breaths, record.recordedZoneId)
                         val minutesMeasured = context.minutes.count { it.medianBpm != null }
                         val summaryText = context.baselineBpm?.let { bpm ->
                             stringResource(
@@ -341,80 +331,7 @@ private fun FeelingDetail(
                             }
                         }
                     }
-                    if (context == null) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            ),
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .semantics {
-                                            stateDescription = if (watchImportExpanded) expandedLabel else collapsedLabel
-                                        }
-                                        .clickable(role = Role.Button) { watchImportExpanded = !watchImportExpanded }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_watch_rounded),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.feeling_detail_import_title),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.rotate(watchImportArrowRotation)
-                                    )
-                                }
-                                AnimatedVisibility(
-                                    visible = watchImportExpanded,
-                                    enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-                                    exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.feeling_detail_import_help),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        OutlinedButton(
-                                            enabled = !saving,
-                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                                            onClick = {
-                                                feedback = null
-                                                scanner.launch(
-                                                    ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                                        .setPrompt(scanPrompt)
-                                                        .setBarcodeImageEnabled(false)
-                                                        .setBeepEnabled(false)
-                                                        .setOrientationLocked(false)
-                                                )
-                                            }
-                                        ) {
-                                            Text(stringResource(R.string.feeling_detail_scan))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
+                    if (context != null) {
                         TextButton(
                             enabled = !saving,
                             onClick = { confirmDelete = true },
@@ -424,6 +341,19 @@ private fun FeelingDetail(
                         ) {
                             Text(stringResource(R.string.feeling_detail_remove_watch_data))
                         }
+                    } else if (showWatchHint) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_watch_rounded),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = stringResource(R.string.feeling_detail_watch_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     feedback?.let { message ->
                         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
@@ -431,7 +361,7 @@ private fun FeelingDetail(
                 }
             }
         }
-        // 観測は参考情報なので、気持ち・時間軸・深呼吸・取り込み導線のあとに折りたたんで置く
+        // 観測は参考情報なので、気持ち・時間軸・深呼吸のあとに折りたたんで置く
         item(key = "observations") {
             FeelingObservations(record, pendingActivity)
         }
@@ -476,7 +406,7 @@ private fun FeelingDetail(
                 TextButton(
                     onClick = {
                         confirmDelete = false
-                        save(null)
+                        removeContext()
                     },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
@@ -495,7 +425,7 @@ private fun FeelingDetail(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FeelingTimeline(
-    context: FeelingContext?,
+    context: FeelingContext,
     start: Long,
     breaths: List<BreathingSessionRecord>,
     recordedZoneId: String? = null
@@ -507,31 +437,22 @@ private fun FeelingTimeline(
         }
     }
     val end = start + FEELING_MINUTE_COUNT * FEELING_MINUTE_MS
-    val minutes = context?.minutes.orEmpty()
+    val minutes = context.minutes
     val minutesMeasured = minutes.count { it.medianBpm != null }
-    val bpmValues = minutes.mapNotNull { it.medianBpm } + listOfNotNull(context?.baselineBpm)
+    val bpmValues = minutes.mapNotNull { it.medianBpm } + listOfNotNull(context.baselineBpm)
     val graphMax = (bpmValues.maxOrNull() ?: 90) + 8
     val graphMin = (bpmValues.minOrNull() ?: 55) - 8
     val startLabel = timeFormatter.formatUnbroken(Date(start))
     val endLabel = timeFormatter.formatUnbroken(Date(end))
-    val baselineBpm = context?.baselineBpm?.takeIf { minutesMeasured > 0 }
-    val timelineDescription = if (context != null) {
-        stringResource(
-            R.string.feeling_detail_timeline_a11y_with_watch,
-            startLabel,
-            endLabel,
-            minutesMeasured,
-            FEELING_MINUTE_COUNT,
-            breaths.size
-        )
-    } else {
-        stringResource(
-            R.string.feeling_detail_timeline_a11y_breaths_only,
-            startLabel,
-            endLabel,
-            breaths.size
-        )
-    }
+    val baselineBpm = context.baselineBpm?.takeIf { minutesMeasured > 0 }
+    val timelineDescription = stringResource(
+        R.string.feeling_detail_timeline_a11y_with_watch,
+        startLabel,
+        endLabel,
+        minutesMeasured,
+        FEELING_MINUTE_COUNT,
+        breaths.size
+    )
     val timeLabelStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -604,17 +525,13 @@ private fun FeelingTimeline(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            if (context != null) {
-                TimelineLegend(colors.primary, stringResource(R.string.feeling_detail_legend_heart))
-                if (baselineBpm != null) {
-                    TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_legend_baseline), dashed = true)
-                }
-                TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_still), StillBandHeight)
-                TimelineLegend(colors.tertiary, stringResource(R.string.feeling_detail_legend_movement), MovementBandHeight)
+            TimelineLegend(colors.primary, stringResource(R.string.feeling_detail_legend_heart))
+            if (baselineBpm != null) {
+                TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_legend_baseline), dashed = true)
             }
-            if (context != null || breaths.isNotEmpty()) {
-                TimelineLegend(colors.secondary, stringResource(R.string.feeling_detail_legend_breathing))
-            }
+            TimelineLegend(colors.outline, stringResource(R.string.feeling_detail_still), StillBandHeight)
+            TimelineLegend(colors.tertiary, stringResource(R.string.feeling_detail_legend_movement), MovementBandHeight)
+            TimelineLegend(colors.secondary, stringResource(R.string.feeling_detail_legend_breathing))
         }
     }
 }

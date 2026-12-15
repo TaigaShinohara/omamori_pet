@@ -93,6 +93,8 @@
     <string name="history_week_day_separator">。</string>
     <string name="history_week_list_separator">、</string>
     <string name="history_week_none">記録なし</string>
+    <string name="history_week_legend_feeling">残した気持ち</string>
+    <string name="history_week_legend_no_feeling">気持ちの記録なし</string>
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
@@ -156,6 +158,8 @@
     <string name="privacy_point_read_body">許可に応じてHealth Connectの安静時心拍・睡眠・心拍の揺らぎ（HRV）・呼吸数・皮膚温をいつもの目安と今日の余裕に使い、睡眠・歩数・心拍を気持ちの記録に添えます。月経の記録は個別に許可できます。</string>
     <string name="privacy_point_local_title">端\u2060末\u2060内\u2060で\u2060の\u200B完\u2060結</string>
     <string name="privacy_point_local_body">読み取ったHealth Connectのデータはこのスマホ内で処理し、日ごとのサインは答え合わせのため90日分まで保存します。ウォッチには安静時の目安と今日の余裕の段階だけを送ります。</string>
+    <string name="privacy_point_watch_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060か\u2060ら\u200B届\u2060く\u200Bデ\u2060ー\u2060タ</string>
+    <string name="privacy_point_watch_body">ウォッチで「振り返り用の計測」をオンにすると、気持ちの記録の前後の心拍と動きがこのスマホへ届きます。ウォッチと直接つながらないときは、暗号化してGoogleのサーバーを通ることがあります。</string>
 
     <string name="avatar_tap_action">ペットとふれあう</string>
     <string name="breathing_cycle_progress">%2$dセット中 %1$dセット目</string>
@@ -225,19 +229,13 @@
     <string name="feeling_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="feeling_detail_title">前\u2060後\u2060の\u200Bよ\u2060う\u2060す</string>
     <string name="feeling_detail_back">きろくに戻る</string>
-    <string name="feeling_detail_import_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060の\u200Bデ\u2060ー\u2060タ\u2060を\u200B取\u2060り\u2060込\u2060む</string>
-    <string name="feeling_detail_import_help">ウォッチの「設定→振り返り用の計測」で出るQRコードを、24時間以内に読み取ります</string>
-    <string name="feeling_detail_scan">ウ\u2060ォ\u2060ッ\u2060チ\u2060の\u200BQR\u2060コ\u2060ー\u2060ド\u2060を\u200B読\u2060み\u2060取\u2060る</string>
-    <string name="feeling_detail_scan_prompt">ウォッチに表示したQRコードをカメラに映してください。</string>
-    <string name="feeling_detail_wrong_code">選んだ記録と一致するQRコードを読み取ってください。</string>
-    <string name="feeling_detail_camera_permission">読み取りにはカメラの許可が必要です。</string>
+    <string name="feeling_detail_watch_hint">ウォッチの「設定→振り返り用の計測」をオンにしておくと、記録から15分ほどで、ここに心拍が出ます。</string>
     <string name="feeling_detail_recorded">記録</string>
     <string name="feeling_detail_legend_heart">心拍</string>
     <string name="feeling_detail_legend_movement">動き</string>
     <string name="feeling_detail_legend_breathing">深呼吸</string>
     <string name="feeling_detail_legend_baseline">目安</string>
     <string name="feeling_detail_timeline_a11y_with_watch">%1$sから%2$sのタイムライン。心拍は%4$d分中%3$d分計測、深呼吸%5$d回</string>
-    <string name="feeling_detail_timeline_a11y_breaths_only">%1$sから%2$sのタイムライン。深呼吸%3$d回</string>
     <string name="feeling_detail_coverage">計測 %1$d/%2$d分</string>
     <string name="feeling_detail_summary_with_baseline">計\u2060測\u00A0%1$d/%2$d\u2060分\u00A0· 目\u2060安\u00A0%3$d\u00A0bpm</string>
     <string name="feeling_detail_minutes_toggle">1分ごとの値</string>
@@ -250,7 +248,7 @@
     <string name="feeling_detail_breathing">深呼吸</string>
     <string name="feeling_detail_breath_session">%1$s · %2$d秒</string>
     <string name="feeling_detail_remove_watch_data">ウ\u2060ォ\u2060ッ\u2060チ\u2060の\u200Bデ\u2060ー\u2060タ\u2060を\u2060削\u2060除</string>
-    <string name="feeling_detail_remove_help">取り込んだ心拍と動きを、このスマホから削除します。</string>
+    <string name="feeling_detail_remove_help">ウォッチから届いた心拍と動きを、このスマホから削除します。</string>
     <string name="feeling_detail_remove">削除</string>
     <string name="feeling_period_settings_title">月\u2060経\u2060の\u200B記\u2060録</string>
     <string name="feeling_period_settings_summary">最\u2060終\u2060月\u2060経\u2060か\u2060ら\u2060の\u200B日\u2060数</string>
