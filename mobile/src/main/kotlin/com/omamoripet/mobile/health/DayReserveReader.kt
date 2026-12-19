@@ -1,8 +1,14 @@
 package com.omamoripet.mobile.health
 
 import com.omamoripet.mobile.data.BodySigns
+import com.omamoripet.mobile.data.DailySleepScore
+import com.omamoripet.mobile.data.SIGN_HISTORY_DAYS
 import com.omamoripet.shared.domain.DayReserveRules
 import com.omamoripet.shared.domain.ReserveSignal
+import com.omamoripet.shared.domain.SleepScoreCalculator
+import com.omamoripet.shared.domain.SleepScoreInput
+import com.omamoripet.shared.domain.SleepScoreSummary
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -155,6 +161,88 @@ internal fun backfillSignHistory(
             }
 
         if (signs != empty) byDay[empty.epochDay] = signs
+    }
+    return byDay.values.sortedBy { it.epochDay }
+}
+
+/** 就寝・起床時刻を「前日 18:00 を 0 分とした経過分」に変換する。 */
+internal fun sleepTimeOffsetMinutes(instant: Instant, wakeDay: LocalDate, zone: ZoneId): Int {
+    val anchor = wakeDay.minusDays(1).atTime(18, 0).atZone(zone).toInstant()
+    return Duration.between(anchor, instant).toMinutes().toInt()
+}
+
+/** 指定日の睡眠スコアを、同じ日の前夜睡眠・ステージ・夜間バイタルと過去 14 日の比較から算出する。 */
+internal fun computeSleepScoreForDay(
+    day: LocalDate,
+    samples: SignSamples,
+    now: ZonedDateTime,
+    hrvNights: Map<LocalDate, Double>? = samples.hrv?.let { nightlyMedians(it, now) },
+    restingByDay: Map<LocalDate, Int>? = samples.resting?.let { dailyRestingMedians(it, now) }
+): SleepScoreSummary? {
+    val sessions = samples.sleep ?: return null
+    val at = if (day == now.toLocalDate()) now else day.atTime(LocalTime.MAX).atZone(now.zone)
+    val dayStart = day.atStartOfDay(now.zone).toInstant()
+    val lastNight = previousNight(sessions, at)?.takeIf { it.end >= dayStart } ?: return null
+
+    val previousNights = (1L..RESERVE_HISTORY_DAYS).mapNotNull { offset ->
+        val prevDay = day.minusDays(offset)
+        previousNight(sessions, prevDay.atTime(LocalTime.MAX).atZone(now.zone))?.let { prevDay to it }
+    }
+    val restingToday = restingByDay?.get(day)
+    val previousResting = if (restingByDay != null) {
+        (1L..RESERVE_HISTORY_DAYS).mapNotNull { restingByDay[day.minusDays(it)] }
+    } else emptyList()
+    val hrvValues = hrvNights?.valuesOn(day)
+
+    return SleepScoreCalculator.calculate(
+        SleepScoreInput(
+            totalMinutes = lastNight.minutes,
+            previousTotalMinutes = previousNights.map { it.second.minutes },
+            stages = lastNight.stages,
+            restingHeartRateBpm = restingToday,
+            previousRestingHeartRateBpm = previousResting,
+            hrvMillis = hrvValues?.lastNight,
+            previousHrvMillis = hrvValues?.previousNights.orEmpty(),
+            bedtimeOffsetMinutes = sleepTimeOffsetMinutes(lastNight.start, day, now.zone),
+            previousBedtimeOffsetMinutes = previousNights.map {
+                sleepTimeOffsetMinutes(it.second.start, it.first, now.zone)
+            },
+            wakeTimeOffsetMinutes = sleepTimeOffsetMinutes(lastNight.end, day, now.zone),
+            previousWakeTimeOffsetMinutes = previousNights.map {
+                sleepTimeOffsetMinutes(it.second.end, it.first, now.zone)
+            }
+        )
+    )
+}
+
+private fun dailyRestingMedians(samples: List<Pair<Instant, Int>>, now: ZonedDateTime): Map<LocalDate, Int> =
+    samples.filter { it.first <= now.toInstant() }
+        .groupBy({ it.first.atZone(now.zone).toLocalDate() }, { it.second })
+        .mapValues { DayReserveRules.median(it.value)!! }
+
+/**
+ * 当日と過去 [BACKFILL_DAYS] 日分の睡眠スコアを算出・更新する。
+ * 読めなかった日や保存済みの古い日はそのまま残し、直近 [SIGN_HISTORY_DAYS] 日分を保持する。
+ */
+internal fun backfillSleepScores(
+    history: List<DailySleepScore>,
+    samples: SignSamples,
+    now: ZonedDateTime
+): List<DailySleepScore> {
+    val today = now.toLocalDate()
+    val oldestEpochDay = today.toEpochDay() - SIGN_HISTORY_DAYS
+    val byDay = history.filter { it.epochDay > oldestEpochDay }.associateBy { it.epochDay }.toMutableMap()
+    if (samples.sleep == null) return byDay.values.sortedBy { it.epochDay }
+
+    val hrvNights = samples.hrv?.let { nightlyMedians(it, now) }
+    val restingByDay = samples.resting?.let { dailyRestingMedians(it, now) }
+
+    for (daysAgo in 0L..BACKFILL_DAYS) {
+        val day = today.minusDays(daysAgo)
+        val summary = computeSleepScoreForDay(day, samples, now, hrvNights, restingByDay)
+        if (summary != null) {
+            byDay[day.toEpochDay()] = DailySleepScore(day.toEpochDay(), summary)
+        }
     }
     return byDay.values.sortedBy { it.epochDay }
 }

@@ -15,6 +15,9 @@ import com.omamoripet.mobile.data.FeelingComparison
 import com.omamoripet.mobile.data.FeelingHealth
 import com.omamoripet.mobile.data.FeelingSleep
 import com.omamoripet.mobile.data.PendingFeelingActivity
+import com.omamoripet.shared.domain.SleepScoreCalculator
+import com.omamoripet.shared.domain.SleepScoreInput
+import com.omamoripet.shared.domain.SleepStages
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -62,13 +65,33 @@ internal suspend fun HealthConnectClient.collectFeelingHealth(
                 comparisonTimes.last().toLocalDate().minusDays(1).atStartOfDay(recordedAt.zone).toInstant(),
                 anchor
             )
-            val intervals = sessions.map { SleepInterval(it.startTime, it.endTime) }
+            val intervals = sessions.map { it.toSleepInterval() }
             previousNight(intervals, recordedAt)?.let { night ->
+                val previousNights = comparisonTimes.mapNotNull { day ->
+                    previousNight(intervals, day)?.let { day.toLocalDate() to it }
+                }
+                val wakeDay = recordedAt.toLocalDate()
+                val score = SleepScoreCalculator.calculate(
+                    SleepScoreInput(
+                        totalMinutes = night.minutes,
+                        previousTotalMinutes = previousNights.map { it.second.minutes },
+                        stages = night.stages,
+                        bedtimeOffsetMinutes = sleepTimeOffsetMinutes(night.start, wakeDay, recordedAt.zone),
+                        previousBedtimeOffsetMinutes = previousNights.map {
+                            sleepTimeOffsetMinutes(it.second.start, it.first, recordedAt.zone)
+                        },
+                        wakeTimeOffsetMinutes = sleepTimeOffsetMinutes(night.end, wakeDay, recordedAt.zone),
+                        previousWakeTimeOffsetMinutes = previousNights.map {
+                            sleepTimeOffsetMinutes(it.second.end, it.first, recordedAt.zone)
+                        }
+                    )
+                )?.score
                 FeelingSleep(
                     duration = compareFeelingValue(
-                        night.minutes, comparisonTimes.mapNotNull { previousNight(intervals, it)?.minutes }
+                        night.minutes, previousNights.map { it.second.minutes }
                     )!!,
-                    wokeAtEpochMs = night.end.toEpochMilli()
+                    wokeAtEpochMs = night.end.toEpochMilli(),
+                    score = score
                 )
             }
         }
@@ -163,8 +186,32 @@ internal fun compareFeelingValue(value: Int?, previous: List<Int>, samples: Int?
     return FeelingComparison(value, typical, sorted.size, samples)
 }
 
-internal data class SleepInterval(val start: Instant, val end: Instant) {
+internal data class SleepInterval(
+    val start: Instant,
+    val end: Instant,
+    val stages: SleepStages? = null
+) {
     val minutes: Int get() = Duration.between(start, end).toMinutes().toInt()
+}
+
+internal fun SleepSessionRecord.toSleepInterval(): SleepInterval {
+    var deep = 0
+    var light = 0
+    var rem = 0
+    var awake = 0
+    for (stage in stages) {
+        val mins = Duration.between(stage.startTime, stage.endTime).toMinutes().toInt().coerceAtLeast(0)
+        when (stage.stage) {
+            SleepSessionRecord.STAGE_TYPE_DEEP -> deep += mins
+            SleepSessionRecord.STAGE_TYPE_LIGHT, SleepSessionRecord.STAGE_TYPE_SLEEPING -> light += mins
+            SleepSessionRecord.STAGE_TYPE_REM -> rem += mins
+            SleepSessionRecord.STAGE_TYPE_AWAKE,
+            SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
+            SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> awake += mins
+        }
+    }
+    val parsed = SleepStages(deepMinutes = deep, lightMinutes = light, remMinutes = rem, awakeMinutes = awake)
+    return SleepInterval(startTime, endTime, parsed.takeIf { it.hasStages })
 }
 
 internal fun previousNight(sessions: List<SleepInterval>, recordedAt: ZonedDateTime): SleepInterval? {

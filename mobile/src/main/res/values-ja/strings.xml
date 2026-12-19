@@ -93,6 +93,7 @@
     <string name="history_week_none">記録なし</string>
     <string name="history_week_legend_feeling">残した気持ち</string>
     <string name="history_week_legend_no_feeling">気持ちの記録なし</string>
+    <string name="history_week_legend_sleep_score">睡眠スコア</string>
     <string name="history_section_today">今日</string>
     <string name="history_section_earlier">それ以前</string>
     <string name="history_empty_title">ま\u2060だ\u2060記\u2060録\u2060は\u200Bあ\u2060り\u2060ま\u2060せ\u2060ん</string>
@@ -300,4 +301,16 @@
     <string name="review_matches">記\u2060録\u2060と\u200B合\u2060っ\u2060て\u2060い\u2060ま\u2060す</string>
     <string name="review_unclear">ま\u2060だ\u2060は\u2060っ\u2060き\u2060り\u200Bし\u2060な\u2060い\u2060の\u2060で\u200B数\u2060え\u2060ま\u2060す</string>
     <string name="review_not_matching">記\u2060録\u2060と\u200B合\u2060わ\u2060な\u2060い\u2060の\u2060で\u200B数\u2060え\u2060て\u2060い\u2060ま\u2060せ\u2060ん</string>
+
+    <string name="sleep_score_card_title">前\u2060夜\u2060の\u200B睡\u2060眠</string>
+    <string name="sleep_score_headline_value">%1$d · %2$s</string>
+    <string name="sleep_score_a11y">前夜の睡眠、スコア%1$d、%2$s</string>
+    <string name="sleep_score_hours_only">%1$d\u2060時\u2060間</string>
+    <string name="sleep_score_stage_deep">深\u2060い\u200B睡\u2060眠 · %1$s</string>
+    <string name="sleep_score_stage_light">浅\u2060い\u200B睡\u2060眠 · %1$s</string>
+    <string name="sleep_score_stage_rem">レ\u2060ム\u200B睡\u2060眠 · %1$s</string>
+    <string name="sleep_score_stage_awake">途\u2060中\u200B覚\u2060醒 · %1$s</string>
+    <string name="sleep_score_note">Health\u00A0Connect の記録から計算した目安です。医学的な判定ではありません。</string>
+    <string name="history_week_sleep_score_a11y">睡眠スコア%1$d</string>
+    <string name="feeling_health_sleep_with_score">%1$s（%2$d）</string>
 </resources>

@@ -72,6 +72,9 @@ import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SignalVerdict
+import com.omamoripet.shared.domain.SleepScoreSummary
+import com.omamoripet.shared.domain.SleepStages
+import java.time.LocalDate
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
@@ -265,14 +268,37 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
-    private fun captureWeekGlance() {
-        setWeekGlance()
+    private fun sampleSleepScore() = SleepScoreSummary(
+        score = 82,
+        totalMinutes = 435,
+        stages = SleepStages(
+            deepMinutes = 90,
+            lightMinutes = 215,
+            remMinutes = 100,
+            awakeMinutes = 30
+        ),
+        durationPoints = 38,
+        qualityPoints = 25,
+        recoveryPoints = 12,
+        regularityPoints = 7
+    )
+
+    private fun sampleRecentSleepScores(today: LocalDate): Map<LocalDate, Int> = mapOf(
+        today to 82,
+        today.minusDays(1) to 74,
+        today.minusDays(2) to 88,
+        today.minusDays(4) to 69,
+        today.minusDays(5) to 79
+    )
+
+    private fun captureWeekGlance(withSleepScores: Boolean = false) {
+        setWeekGlance(withSleepScores = withSleepScores)
         composeRule.onRoot().captureRoboImage()
     }
 
-    private fun setWeekGlance() {
+    private fun setWeekGlance(withSleepScores: Boolean = false) {
         val zone = java.time.ZoneId.of("Asia/Tokyo")
-        val today = java.time.LocalDate.of(2026, 12, 11)
+        val today = LocalDate.of(2026, 12, 11)
         fun at(daysAgo: Long, hour: Int): Long =
             today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
         composeRule.setContent {
@@ -289,7 +315,8 @@ class MobileScreenshotTest {
                             BreathingSessionRecord("b2", at(0, 7), 60, 78, 72, false, false),
                             BreathingSessionRecord("b1", at(1, 23), 60, null, null, false, false),
                             BreathingSessionRecord("b0", at(5, 12), 60, null, null, false, false)
-                        )
+                        ),
+                        recentSleepScores = if (withSleepScores) sampleRecentSleepScores(today) else emptyMap()
                     ),
                     onTryBreathing = {},
                     onOpenFeeling = {},
@@ -444,6 +471,51 @@ class MobileScreenshotTest {
         composeRule.onRoot().captureRoboImage()
     }
 
+    /** 前夜の睡眠スコアカード（折りたたみ）：数値と睡眠時間だけ静かに見せ、評価ラベルは出さない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_sleepScore() {
+        captureHome(calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore()))
+        assertShownOnce("前夜の睡眠", "82 · 7時間15分")
+        composeRule.onAllNodes(hasVisibleText("深い睡眠")).assertCountEquals(0)
+    }
+
+    /** 前夜の睡眠スコアカード（展開）：タップでステージ内訳と注記を開く。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_sleepScore_expanded() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onNode(hasExactVisibleText("前夜の睡眠") and hasClickAction())
+            .performScrollTo()
+            .performClick()
+        composeRule.onRoot().captureRoboImage()
+        assertShownOnce("深い睡眠 · 1時間30分", "浅い睡眠 · 3時間35分", "レム睡眠 · 1時間40分", "途中覚醒 · 30分")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun home_ja_dark_sleepScore_expanded() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onNode(hasExactVisibleText("前夜の睡眠") and hasClickAction())
+            .performScrollTo()
+            .performClick()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun home_ja_sleepScore_smallDoubleText() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent { AppSurface { Home(state) } }
+        composeRule.onNode(hasExactVisibleText("前夜の睡眠") and hasClickAction())
+            .performScrollTo()
+            .performClick()
+        composeRule.onRoot().captureRoboImage()
+        assertNoTextCut()
+    }
+
     /** 一部だけ許可した端末。答え合わせ（31日分）が出るのは、許可して読み取れている端末だけ。 */
     private fun partlyAllowedHealthData() = MobileUiState(
         healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
@@ -593,6 +665,27 @@ class MobileScreenshotTest {
 
     @Test
     fun history_weekGlance() = captureWeekGlance()
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun history_ja_weekGlance_sleepScore() {
+        captureWeekGlance(withSleepScores = true)
+        listOf("82", "74", "88", "69", "79").forEach { score ->
+            composeRule.onAllNodes(hasExactVisibleText(score), useUnmergedTree = true).assertCountEquals(1)
+        }
+        composeRule.onNodeWithContentDescription("睡眠スコア82", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-night")
+    fun history_ja_dark_weekGlance_sleepScore() = captureWeekGlance(withSleepScores = true)
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp", fontScale = 2.0f)
+    fun history_ja_weekGlance_sleepScore_smallDoubleText() {
+        captureWeekGlance(withSleepScores = true)
+        assertNoTextCut()
+    }
 
     /** 心拍が高めの通知と、通知の休止の行。行頭のアイコンが心拍と休止を指すことを確かめる。 */
     @Test

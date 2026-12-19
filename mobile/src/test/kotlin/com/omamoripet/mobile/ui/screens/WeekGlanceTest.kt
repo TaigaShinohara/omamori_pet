@@ -89,4 +89,25 @@ class WeekGlanceTest {
         assertFalse(week.hasAnyRecord)
         assertEquals(0, week.breathTotal)
     }
+
+    @Test
+    fun `sleep scores map to matching days in the seven day window`() {
+        val week = buildWeekGlance(
+            feelings = emptyList(),
+            breaths = emptyList(),
+            events = emptyList(),
+            today = today,
+            zone = zone,
+            sleepScores = mapOf(
+                today to 84,
+                today.minusDays(2) to 72,
+                today.minusDays(8) to 90
+            )
+        )
+        assertTrue(week.hasAnyRecord)
+        assertTrue(week.hasAnySleepScore)
+        assertEquals(84, week.days.last().sleepScore)
+        assertEquals(72, week.days[4].sleepScore)
+        assertEquals(null, week.days.first().sleepScore)
+    }
 }

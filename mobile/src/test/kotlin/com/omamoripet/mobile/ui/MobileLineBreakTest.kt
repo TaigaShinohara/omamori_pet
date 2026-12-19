@@ -11,7 +11,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ai.AiBackendStatus
@@ -28,6 +31,8 @@ import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.screens.withoutLineBreakControls
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.domain.DayReserve
+import com.omamoripet.shared.domain.SleepScoreSummary
+import com.omamoripet.shared.domain.SleepStages
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.PraiseSelector
@@ -113,7 +118,32 @@ class MobileLineBreakTest {
     @Config(sdk = [35])
     fun homeHealthConnect_phraseBreakDevices() = checkHome(healthConnectGuide(), R.string.hc_title)
 
+    @Test
+    @Config(sdk = [30])
+    fun homeSleepScore_charBreakDevices() = checkHomeSleepScore()
+
+    @Test
+    @Config(sdk = [35])
+    fun homeSleepScore_phraseBreakDevices() = checkHomeSleepScore()
+
     private fun dayReserve() = MobileUiState(dayReserve = DayReserve(sleepShortMinutes = 110))
+
+    private fun sleepScoreState() = MobileUiState(
+        todaySleepScore = SleepScoreSummary(
+            score = 82,
+            totalMinutes = 435,
+            stages = SleepStages(
+                deepMinutes = 90,
+                lightMinutes = 215,
+                remMinutes = 100,
+                awakeMinutes = 30
+            ),
+            durationPoints = 38,
+            qualityPoints = 25,
+            recoveryPoints = 12,
+            regularityPoints = 7
+        )
+    )
 
     private fun healthConnectGuide() =
         MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE)
@@ -136,6 +166,37 @@ class MobileLineBreakTest {
             )
         }
         assertBreaksAtWordEnds(heading)
+    }
+
+    private fun checkHomeSleepScore() {
+        setScreen {
+            HomeMobileScreen(
+                uiState = sleepScoreState(),
+                onOpenBreathing = {},
+                onTriggerWatchBreathing = {},
+                onRefreshAi = {},
+                onRequestHealthConnect = {},
+                onOpenHealthConnectSettings = {},
+                onUpdateHealthConnect = {},
+                onDismissHealthConnect = {},
+                onDismissWatchGuide = {},
+                onExitDemo = {},
+                onRecordFeeling = {},
+                onUndoFeeling = {}
+            )
+        }
+        assertBreaksAtWordEnds(R.string.sleep_score_card_title)
+        assertVisibleTextBreaksAtWordEnds("82 · 7時間15分")
+
+        composeRule.onNode(hasExactVisibleText(visible(R.string.sleep_score_card_title)) and hasClickAction())
+            .performScrollTo()
+            .performClick()
+        assertVisibleTextBreaksAtWordEnds(
+            "深い睡眠 · 1時間30分",
+            "浅い睡眠 · 3時間35分",
+            "レム睡眠 · 1時間40分",
+            "途中覚醒 · 30分"
+        )
     }
 
     private fun checkSettings(deviceStyle: OnboardingDeviceStyle = OnboardingDeviceStyle.HAS_WATCH) {
@@ -282,8 +343,11 @@ class MobileLineBreakTest {
     }
 
     private fun assertBreaksAtWordEnds(@StringRes vararg ids: Int) {
-        ids.forEach { id ->
-            val text = visible(id)
+        assertVisibleTextBreaksAtWordEnds(*ids.map(::visible).toTypedArray())
+    }
+
+    private fun assertVisibleTextBreaksAtWordEnds(vararg visibleTexts: String) {
+        visibleTexts.forEach { text ->
             val nodes = composeRule.onAllNodes(hasExactVisibleText(text), useUnmergedTree = true)
                 .fetchSemanticsNodes()
             assertTrue("「$text」が画面にない", nodes.isNotEmpty())

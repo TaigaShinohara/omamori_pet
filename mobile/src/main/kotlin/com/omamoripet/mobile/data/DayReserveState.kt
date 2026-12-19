@@ -7,6 +7,7 @@ import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalDay
 import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SignalVerdict
+import com.omamoripet.shared.domain.SleepScoreSummary
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -91,3 +92,22 @@ internal fun resolveDayReserve(
 /** 段階の有効期限。次の現地 0 時。 */
 internal fun reserveValidUntil(today: LocalDate, zone: ZoneId): Long =
     today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** 日ごとの睡眠スコア。 */
+@Serializable
+internal data class DailySleepScore(
+    val epochDay: Long,
+    val summary: SleepScoreSummary
+)
+
+internal fun resolveTodaySleepScore(history: List<DailySleepScore>, today: LocalDate): SleepScoreSummary? =
+    history.firstOrNull { it.epochDay == today.toEpochDay() }?.summary
+
+/** 直近 7 日間（今日を含む）の日ごとの睡眠スコア。 */
+internal fun resolveRecentSleepScores(history: List<DailySleepScore>, today: LocalDate): Map<LocalDate, Int> {
+    val firstDay = today.minusDays(6).toEpochDay()
+    val lastDay = today.toEpochDay()
+    return history.asSequence()
+        .filter { it.epochDay in firstDay..lastDay }
+        .associate { LocalDate.ofEpochDay(it.epochDay) to it.summary.score }
+}

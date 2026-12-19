@@ -116,7 +116,7 @@ fun HomeMobileScreen(
         else -> null
     }
     // 補助に出すものがない広い画面では、空の右列を作らず主役を中央に置く
-    val hasSupport = notice != null || uiState.aiAdviceText.isNotBlank()
+    val hasSupport = notice != null || uiState.todaySleepScore != null || uiState.aiAdviceText.isNotBlank()
 
     // 主役（体の状態と次の一手）と、そのすぐ下の気持ちの記録（体とは別の軸）
     val primary: @Composable () -> Unit = {
@@ -144,6 +144,9 @@ fun HomeMobileScreen(
                 onDismiss = onDismissWatchGuide
             )
             else -> Unit
+        }
+        uiState.todaySleepScore?.let { sleepScore ->
+            SleepScoreCard(summary = sleepScore)
         }
         AiReflectionCard(
             uiState = uiState,

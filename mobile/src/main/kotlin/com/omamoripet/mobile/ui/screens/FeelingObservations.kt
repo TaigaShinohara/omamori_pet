@@ -146,8 +146,16 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                             metric = sleep.duration,
                             trailingNote = wakeText
                         ) { duration ->
-                            if (duration < 60) stringResource(R.string.feeling_health_minutes, duration)
-                            else stringResource(R.string.feeling_health_sleep_duration, duration / 60, duration % 60)
+                            val durationText = if (duration < 60) {
+                                stringResource(R.string.feeling_health_minutes, duration)
+                            } else {
+                                stringResource(R.string.feeling_health_sleep_duration, duration / 60, duration % 60)
+                            }
+                            if (sleep.score != null && duration == sleep.duration.value) {
+                                stringResource(R.string.feeling_health_sleep_with_score, durationText, sleep.score)
+                            } else {
+                                durationText
+                            }
                         }
                     }
                     if (pendingActivity.heart || health?.heart5 != null) {

@@ -15,7 +15,8 @@ data class FeelingComparison(
 @Serializable
 data class FeelingSleep(
     val duration: FeelingComparison,
-    val wokeAtEpochMs: Long
+    val wokeAtEpochMs: Long,
+    val score: Int? = null
 )
 
 @Serializable
@@ -29,7 +30,10 @@ data class FeelingHealth(
 ) {
     internal fun withUpdates(updates: FeelingHealth) = FeelingHealth(
         sleep = updates.sleep?.let {
-            it.copy(duration = sleep?.duration.withUpdates(it.duration) ?: it.duration)
+            it.copy(
+                duration = sleep?.duration.withUpdates(it.duration) ?: it.duration,
+                score = it.score ?: sleep?.score
+            )
         } ?: sleep,
         steps5 = steps5.withUpdates(updates.steps5),
         steps30 = steps30.withUpdates(updates.steps30),

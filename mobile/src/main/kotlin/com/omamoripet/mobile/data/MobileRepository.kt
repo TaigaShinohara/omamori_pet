@@ -17,12 +17,14 @@ import com.omamoripet.mobile.ai.GeminiNanoAdvisorEngine
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.HealthConnectManager
 import com.omamoripet.mobile.health.backfillSignHistory
+import com.omamoripet.mobile.health.backfillSleepScores
 import com.omamoripet.mobile.health.readFeelingPressure
 import com.omamoripet.mobile.health.resolveHealthConnectRefresh
 import com.omamoripet.mobile.sync.PhoneWearSyncClient
 import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
+import com.omamoripet.shared.domain.SleepScoreSummary
 import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
@@ -139,7 +141,11 @@ data class MobileUiState(
     val feelingRecords: List<FeelingRecord> = emptyList(),
     val dayReserve: DayReserve = DayReserve(),
     /** 体のサインと気持ちの記録の答え合わせ。 */
-    val signalReviews: List<SignalReview> = emptyList()
+    val signalReviews: List<SignalReview> = emptyList(),
+    /** 前夜の睡眠スコア（当日の睡眠データがあるときのみ）。 */
+    val todaySleepScore: SleepScoreSummary? = null,
+    /** 直近 7 日間（今日を含む）の日ごとの睡眠スコア。 */
+    val recentSleepScores: Map<LocalDate, Int> = emptyMap()
 ) {
     /** ウォッチから一度も受け取らず、接続もない（体験デモでもない）。スマホだけで使っている状態。 */
     val isWithoutWatch: Boolean
@@ -263,6 +269,7 @@ class MobileRepository(
         val ONBOARDING_ANSWERS = stringPreferencesKey("onboarding_answers_json")
         val BODY_SIGNS = stringPreferencesKey("reserve_body_signs")
         val SIGN_HISTORY = stringPreferencesKey("reserve_sign_history")
+        val SLEEP_SCORE_HISTORY = stringPreferencesKey("sleep_score_history")
     }
 
     private data class BaselinePushSignature(
@@ -285,6 +292,7 @@ class MobileRepository(
     @Volatile private var lastRealWatchPayload: WatchLivePayload? = null
     @Volatile private var bodySigns: BodySigns? = null
     @Volatile private var signHistory: List<BodySigns> = emptyList()
+    @Volatile private var sleepScoreHistory: List<DailySleepScore> = emptyList()
     private var hasConnectedWearNode: Boolean = false
     private val historyStore = MobileHistoryStore(context.mobileDataStore)
     private val permissionAttemptStore = HealthConnectPermissionAttemptStore(context.mobileDataStore)
@@ -391,6 +399,7 @@ class MobileRepository(
             ?: OnboardingAnswers()
         bodySigns = OmamoriJson.decodeOrNull<BodySigns>(prefs[Keys.BODY_SIGNS])
         signHistory = OmamoriJson.decodeOrNull<List<BodySigns>>(prefs[Keys.SIGN_HISTORY]).orEmpty()
+        sleepScoreHistory = OmamoriJson.decodeOrNull<List<DailySleepScore>>(prefs[Keys.SLEEP_SCORE_HISTORY]).orEmpty()
 
         _uiState.update { state ->
             state.copy(
@@ -418,7 +427,7 @@ class MobileRepository(
         updateDayReserve()
     }
 
-    /** 体のサインと今日の気持ちの記録から、今日の余裕を組み立て直す。 */
+    /** 体のサインと今日の気持ちの記録から、今日の余裕と睡眠スコアを組み立て直す。 */
     private fun updateDayReserve() {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
@@ -426,7 +435,9 @@ class MobileRepository(
             val reviews = reviewReserveSignals(signHistory, it.feelingRecords, today, zone)
             it.copy(
                 signalReviews = reviews,
-                dayReserve = resolveDayReserve(bodySigns, it.feelingRecords, today, zone, reviews)
+                dayReserve = resolveDayReserve(bodySigns, it.feelingRecords, today, zone, reviews),
+                todaySleepScore = resolveTodaySleepScore(sleepScoreHistory, today),
+                recentSleepScores = resolveRecentSleepScores(sleepScoreHistory, today)
             )
         }
     }
@@ -547,13 +558,18 @@ class MobileRepository(
             }
             val read = healthConnectManager.readNightSigns(granted, restingSigns)
             val signs = read.today
+            val nowZoned = ZonedDateTime.now()
             bodySigns = signs
-            signHistory = withContext(Dispatchers.Default) {
-                updateSignHistory(backfillSignHistory(signHistory, read.samples, ZonedDateTime.now()), signs)
+            val (updatedSigns, updatedSleepScores) = withContext(Dispatchers.Default) {
+                updateSignHistory(backfillSignHistory(signHistory, read.samples, nowZoned), signs) to
+                    backfillSleepScores(sleepScoreHistory, read.samples, nowZoned)
             }
+            signHistory = updatedSigns
+            sleepScoreHistory = updatedSleepScores
             context.mobileDataStore.edit {
                 it[Keys.BODY_SIGNS] = OmamoriJson.encode(signs)
                 it[Keys.SIGN_HISTORY] = OmamoriJson.encode(signHistory)
+                it[Keys.SLEEP_SCORE_HISTORY] = OmamoriJson.encode(sleepScoreHistory)
             }
             updateDayReserve()
             // 読み取りに失敗しただけなら、保存済みの基準値を消さず Watch にも送らない

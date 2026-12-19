@@ -93,6 +93,7 @@
     <string name="history_week_none">no records</string>
     <string name="history_week_legend_feeling">Feeling you noted</string>
     <string name="history_week_legend_no_feeling">No feeling noted</string>
+    <string name="history_week_legend_sleep_score">Sleep score</string>
     <string name="history_section_today">Today</string>
     <string name="history_section_earlier">Earlier</string>
     <string name="history_empty_title">No records yet</string>
@@ -300,4 +301,16 @@
     <string name="review_matches">Matches your records</string>
     <string name="review_unclear">Not clear yet, still counted</string>
     <string name="review_not_matching">Does not match, not counted</string>
+
+    <string name="sleep_score_card_title">Previous night’s sleep</string>
+    <string name="sleep_score_headline_value">%1$d · %2$s</string>
+    <string name="sleep_score_a11y">Previous night’s sleep, score %1$d, %2$s</string>
+    <string name="sleep_score_hours_only">%1$d hr</string>
+    <string name="sleep_score_stage_deep">Deep · %1$s</string>
+    <string name="sleep_score_stage_light">Light · %1$s</string>
+    <string name="sleep_score_stage_rem">REM · %1$s</string>
+    <string name="sleep_score_stage_awake">Awake · %1$s</string>
+    <string name="sleep_score_note">Estimated from your Health Connect records. Not a medical assessment.</string>
+    <string name="history_week_sleep_score_a11y">sleep score %1$d</string>
+    <string name="feeling_health_sleep_with_score">%1$s (%2$d)</string>
 </resources>

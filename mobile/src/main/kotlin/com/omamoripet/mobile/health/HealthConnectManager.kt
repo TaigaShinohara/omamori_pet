@@ -157,7 +157,7 @@ class HealthConnectManager(private val context: Context) {
         if (hrvPermission !in granted) mark(ReserveSignal.HRV, false)
         val sleepShort = read(sleepPermission, previous.sleepShortMinutes) {
             val sessions = client.readAll(SleepSessionRecord::class, from, to)
-                .map { SleepInterval(it.startTime, it.endTime) }
+                .map { it.toSleepInterval() }
             samples = samples.copy(sleep = sessions)
             val nights = sleepNights(sessions, now)
             mark(ReserveSignal.SLEEP, isComparable(nights.lastNight, nights.previousNights))

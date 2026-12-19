@@ -107,7 +107,8 @@ internal data class WeekGlanceDay(
     val isToday: Boolean,
     val feelings: List<Feeling>,
     val breathCount: Int,
-    val elevatedCount: Int
+    val elevatedCount: Int,
+    val sleepScore: Int? = null
 )
 
 internal data class WeekGlance(
@@ -116,7 +117,10 @@ internal data class WeekGlance(
     val breathToday: Int,
     val elevatedTotal: Int
 ) {
-    val hasAnyRecord: Boolean get() = days.any { it.feelings.isNotEmpty() || it.breathCount > 0 || it.elevatedCount > 0 }
+    val hasAnyRecord: Boolean get() = days.any {
+        it.feelings.isNotEmpty() || it.breathCount > 0 || it.elevatedCount > 0 || it.sleepScore != null
+    }
+    val hasAnySleepScore: Boolean get() = days.any { it.sleepScore != null }
 }
 
 private data class PreparedHistory(
@@ -136,7 +140,8 @@ internal fun buildWeekGlance(
     breaths: List<BreathingSessionRecord>,
     events: List<CalmEventRecord>,
     today: LocalDate,
-    zone: ZoneId
+    zone: ZoneId,
+    sleepScores: Map<LocalDate, Int> = emptyMap()
 ): WeekGlance {
     fun Long.toDate(): LocalDate = Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
     val firstDay = today.minusDays(6)
@@ -152,7 +157,8 @@ internal fun buildWeekGlance(
                 .sortedBy { it.recordedAtEpochMs }
                 .map { it.feeling },
             breathCount = realBreaths.count { it.startedAtEpochMs.toDate() == date },
-            elevatedCount = elevatedEvents.count { it.timestampEpochMs.toDate() == date }
+            elevatedCount = elevatedEvents.count { it.timestampEpochMs.toDate() == date },
+            sleepScore = sleepScores[date]
         )
     }
     return WeekGlance(
@@ -187,7 +193,7 @@ fun HistoryMobileScreen(
     }
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     val timeOnlyFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-    val prepared = remember(uiState.breathingSessions, uiState.calmEvents, uiState.feelingRecords, today, zoneId, formatter, timeOnlyFormatter) {
+    val prepared = remember(uiState.breathingSessions, uiState.calmEvents, uiState.feelingRecords, uiState.recentSleepScores, today, zoneId, formatter, timeOnlyFormatter) {
         val todayCutoff = today
             .atStartOfDay(zoneId)
             .toInstant()
@@ -206,12 +212,15 @@ fun HistoryMobileScreen(
             }
         }
         val demoTodayBreaths = uiState.breathingSessions.count { it.isSimulated && it.startedAtEpochMs >= todayCutoff }
+        val week = buildWeekGlance(
+            uiState.feelingRecords, uiState.breathingSessions, uiState.calmEvents, today, zoneId, uiState.recentSleepScores
+        )
         PreparedHistory(
             todayItems = todayList,
             earlierItems = earlier,
             demoTodayBreaths = demoTodayBreaths,
-            week = buildWeekGlance(uiState.feelingRecords, uiState.breathingSessions, uiState.calmEvents, today, zoneId),
-            isEmpty = timeline.isEmpty()
+            week = week,
+            isEmpty = timeline.isEmpty() && !week.hasAnySleepScore
         )
     }
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -332,10 +341,11 @@ private fun WeekGlanceCard(
     val stripDescription = buildString {
         week.days.forEachIndexed { index, day ->
             if (index > 0) append(daySeparator)
-            val parts = ArrayList<String>(3)
+            val parts = ArrayList<String>(4)
             day.feelings.forEach { parts.add(stringResource(it.labelRes)) }
             if (day.breathCount > 0) parts.add(stringResource(R.string.history_week_breaths, day.breathCount))
             if (day.elevatedCount > 0) parts.add(stringResource(R.string.history_week_elevated, day.elevatedCount))
+            day.sleepScore?.let { parts.add(stringResource(R.string.history_week_sleep_score_a11y, it)) }
             val weekday = spokenDayFormatter.format(day.date)
             append(
                 stringResource(
@@ -379,6 +389,7 @@ private fun WeekGlanceCard(
                         WeekGlanceDayColumn(
                             day = day,
                             dayLabel = dayLabels[index],
+                            showSleepScoreRow = week.hasAnySleepScore,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -409,6 +420,7 @@ private fun WeekGlanceCard(
 private fun WeekGlanceDayColumn(
     day: WeekGlanceDay,
     dayLabel: String,
+    showSleepScoreRow: Boolean,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
@@ -442,6 +454,14 @@ private fun WeekGlanceDayColumn(
             if (day.breathCount > 0) {
                 BreathMark()
             }
+        }
+        if (showSleepScoreRow) {
+            Text(
+                text = day.sleepScore?.toString() ?: "",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = cs.onSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }
@@ -478,6 +498,16 @@ private fun WeekGlanceLegend(week: WeekGlance) {
         }
         if (hasEmptyDay) {
             WeekGlanceLegendItem(stringResource(R.string.history_week_legend_no_feeling)) { NoFeelingMark() }
+        }
+        if (week.hasAnySleepScore) {
+            WeekGlanceLegendItem(stringResource(R.string.history_week_legend_sleep_score)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bedtime_rounded),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
