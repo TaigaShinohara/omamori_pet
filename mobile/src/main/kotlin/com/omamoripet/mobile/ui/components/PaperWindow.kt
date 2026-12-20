@@ -2,7 +2,9 @@ package com.omamoripet.mobile.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +49,43 @@ private fun paperColors(dark: Boolean, breathing: Boolean) = when {
     breathing -> mist
     dark -> moonlight
     else -> sunrise
+}
+
+private val skies = mapOf(
+    Sky.DAWN to listOf(0xFF78495F, 0xFFA66878, 0xFFDB9293, 0xFFFFC8B2, 0xFFFFE6CD).map { Color(it) },
+    Sky.MORNING to sunrise,
+    Sky.DAY to listOf(0xFF225367, 0xFF34778D, 0xFF5FA7B2, 0xFF9AD5D7, 0xFFDBF0DF).map { Color(it) },
+    Sky.DUSK to listOf(0xFF542E56, 0xFF8B355B, 0xFFC45054, 0xFFF78859, 0xFFFFCA83).map { Color(it) },
+    Sky.NIGHT to moonlight,
+    Sky.MIDNIGHT to listOf(0xFF171E3B, 0xFF242E57, 0xFF34426F, 0xFF485D8E, 0xFF829ACA).map { Color(it) }
+)
+
+private fun DrawScope.seasonDetail(season: Season, ink: Color) {
+    when (season) {
+        Season.SPRING -> {
+            repeat(5) {
+                rotate(it * 72f, Offset.Zero) {
+                    drawOval(ink, Offset(-4f, -12f), Size(8f, 13f))
+                }
+            }
+            drawCircle(Color(0xFFF4AB69), 2.5f, Offset.Zero)
+        }
+        Season.SUMMER -> {
+            drawCircle(ink, 3f, Offset.Zero)
+            drawCircle(ink, 1.6f, Offset(11f, -12f))
+            drawCircle(ink, 2f, Offset(-12f, -22f))
+        }
+        Season.AUTUMN -> repeat(5) {
+            rotate((it - 2) * 28f, Offset.Zero) {
+                drawOval(ink, Offset(-3f, -18f), Size(6f, 19f))
+            }
+        }
+        Season.WINTER -> repeat(3) {
+            rotate(it * 60f, Offset.Zero) {
+                drawLine(ink, Offset(0f, -8f), Offset(0f, 8f), 1.7f)
+            }
+        }
+    }
 }
 
 private fun sprig() = Path().apply {
@@ -102,12 +141,21 @@ internal fun PaperWindow(
     reaction: Int = 0,
     idle: Boolean = false,
     compact: Boolean = false,
+    scroll: ScrollState? = null,
+    tap: Int = 0,
     content: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val colors = paperColors(dark, breath != null)
+    val scene = if (breath == null) LocalPaperScene.current else null
+    val colors = remember(scene, dark, breath != null) {
+        if (scene == null) paperColors(dark, breath != null)
+        else skies.getValue(scene.sky).map {
+            if (dark) lerp(it, Color(0xFF101935), 0.36f) else it
+        }
+    }
     val surface = MaterialTheme.colorScheme.surface
     val animate = LocalAnimationsEnabled.current
+    val tilt = if (scroll != null) paperTilt(tap, animate) else null
     val ripple = remember { Animatable(0f) }
     val breeze = remember { Animatable(0f) }
     val lifecycle = LocalLifecycleOwner.current
@@ -152,6 +200,14 @@ internal fun PaperWindow(
                     cut(size.width * (0.60f - i * 0.082f), size.height * (0.49f - i * 0.044f), i)
                 }
                 val light = Offset(size.width * 0.24f, -size.height * 0.18f)
+                val night = scene?.let { it.sky == Sky.NIGHT || it.sky == Sky.MIDNIGHT } ?: dark
+                val leafInk = when (scene?.season) {
+                    Season.SPRING -> Color(0xFFFFDBE1)
+                    Season.SUMMER -> Color(0xFF98CBA1)
+                    Season.AUTUMN -> Color(0xFFE99A50)
+                    Season.WINTER -> Color(0xFFD2E3F4)
+                    null -> colors[2]
+                }
                 val glow = Brush.radialGradient(
                     listOf(Color(0xFFFFF9D9), Color.Transparent), light, size.minDimension * 0.65f
                 )
@@ -174,16 +230,20 @@ internal fun PaperWindow(
                     val closed = if (animate && breath != null) 1f - breath().coerceIn(0f, 1f) else 0f
                     val pulse = if (animate) ripple.value else 0f
                     val wind = if (animate && idle) breeze.value * 3f else 0f
+                    val dx = if (animate) (tilt?.value ?: 0f) * unit else 0f
+                    val dy = if (animate) min((scroll?.value ?: 0) * 0.05f, unit * 8f) else 0f
                     translate(center.x, center.y) {
                         layers.forEachIndexed { i, layer ->
                             val opening = 1f - closed * (0.13f + i * 0.048f)
-                            scale(opening, pivot = Offset.Zero) {
-                                drawPath(layer, colors[i])
-                                drawPath(layer, shade)
-                                // A narrow inset shadow along each cut edge.
-                                clipPath(layer) {
-                                    for (shadow in shadows) {
-                                        drawPath(layer, Color.Black.copy(alpha = 0.065f), style = shadow)
+                            translate(dx * i, dy * i / 4f) {
+                                scale(opening, pivot = Offset.Zero) {
+                                    drawPath(layer, colors[i])
+                                    drawPath(layer, shade)
+                                    // A narrow inset shadow along each cut edge.
+                                    clipPath(layer) {
+                                        for (shadow in shadows) {
+                                            drawPath(layer, Color.Black.copy(alpha = 0.065f), style = shadow)
+                                        }
                                     }
                                 }
                             }
@@ -195,14 +255,39 @@ internal fun PaperWindow(
                             }
                         }
                         if (breath == null) {
-                            drawCircle(Color(0xFFFFF1C3), 16f * unit, light)
-                            if (dark) drawCircle(colors.last(), 15f * unit, light + Offset(6f * unit, -4f * unit))
+                            val sun = light + Offset(dx * 4f, dy)
+                            val ivory = Color(0xFFFFF1C3)
+                            drawCircle(ivory, 16f * unit, sun)
+                            if (night && scene?.season != Season.AUTUMN) {
+                                drawCircle(colors.last(), 15f * unit, sun + Offset(6f * unit, -4f * unit))
+                            }
+                            if (scene?.sky == Sky.DAWN) {
+                                val fog = ivory.copy(alpha = 0.46f)
+                                drawOval(fog, sun + Offset(-30f, 4f) * unit, Size(67f * unit, 5f * unit))
+                                drawOval(fog, sun + Offset(-22f, 11f) * unit, Size(42f * unit, 3f * unit))
+                            }
+                            if (scene?.sky == Sky.DAY && scene.season == Season.SUMMER) {
+                                val cloud = Offset(-0.266f * size.width, -34f * unit)
+                                drawCircle(ivory, 9f * unit, cloud)
+                                drawCircle(ivory, 6f * unit, cloud + Offset(10f, 3f) * unit)
+                                drawOval(ivory, cloud + Offset(-20f, 2f) * unit, Size(40f * unit, 8f * unit))
+                            }
+                            if (scene?.sky == Sky.MIDNIGHT) {
+                                repeat(7) { i ->
+                                    drawCircle(ivory, unit * (1f + i % 2 * 0.5f),
+                                        Offset(-size.width * (0.19f + i * 0.031f), -unit * (22 + i * 17 % 31)))
+                                }
+                            }
                         }
                         for (side in sides) {
-                            translate(side * size.width * 0.35f, size.height * 0.34f) {
+                            translate(side * size.width * 0.35f - dx * 3f, size.height * 0.34f - dy * 0.3f) {
                                 rotate(wind + side * (8f + pulse * 10f + closed * 5f), Offset.Zero) {
                                     scale(-side * unit, unit * (1f + side * 0.12f), pivot = Offset.Zero) {
-                                        sheet(leaf, colors[2])
+                                        sheet(leaf, leafInk)
+                                        if (scene != null) translate(-12f, -87f) {
+                                            seasonDetail(scene.season, if (scene.season == Season.AUTUMN)
+                                                Color(0xFFB64936) else Color(0xFFFFF4D5))
+                                        }
                                         translate(26f, 15f) {
                                             rotate(24f, Offset.Zero) {
                                                 sheet(leaf, if (dark) colors.first() else Color(0xFFFFF3D9))
