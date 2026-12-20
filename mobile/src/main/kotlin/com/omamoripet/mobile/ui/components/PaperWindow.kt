@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -188,6 +190,13 @@ internal fun PaperWindow(
         contentAlignment = Alignment.Center,
         modifier = Modifier.fillMaxWidth().height(if (breath == null || compact) 196.dp else 276.dp)
             .clipToBounds()
+    ) {
+        // ペットの瞬きや視線移動では切り絵を再描画しない。
+        // 深呼吸は紙も毎フレーム変形するため、追加の描画バッファを使わない。
+        val paper = if (animate && breath == null) {
+            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        } else Modifier
+        Spacer(Modifier.matchParentSize().then(paper)
             .drawWithCache {
                 val leaf = sprig()
                 val center = Offset(size.width / 2, size.height / 2)
@@ -301,7 +310,9 @@ internal fun PaperWindow(
                     }
                 }
             }
-    ) { content() }
+        )
+        content()
+    }
 }
 
 @Composable

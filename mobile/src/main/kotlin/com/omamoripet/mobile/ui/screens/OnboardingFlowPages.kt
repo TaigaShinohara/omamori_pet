@@ -47,7 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -99,7 +99,10 @@ internal fun HookPage(
         visualContent = {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.scale(pulseScale.value)
+                modifier = Modifier.graphicsLayer {
+                    scaleX = pulseScale.value
+                    scaleY = pulseScale.value
+                }
             ) {
                 // 正面を向いた縦棒 2 本（心拍が少し高めの目）は一時停止の印に見えるため、
                 // ホームと同じ、あちこちを見るおだやかの顔にする
