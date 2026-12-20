@@ -1,6 +1,6 @@
 package com.omamoripet.mobile.ui.theme
 
-import android.provider.Settings
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -17,16 +17,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * 夜間や不安時にも刺激を抑え、十分なコントラスト (4.5:1 以上) を確保した
@@ -243,17 +243,10 @@ fun OmamoriM3Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val animationsEnabled by produceState(initialValue = true, context) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                Settings.Global.getFloat(
-                    context.contentResolver,
-                    Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1f
-                ) > 0f
-            }.getOrDefault(true)
-        }
+    var animationsEnabled by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        animationsEnabled = ValueAnimator.areAnimatorsEnabled()
+        onPauseOrDispose { }
     }
     val colorScheme = if (darkTheme) OmamoriDarkColorScheme else OmamoriLightColorScheme
 

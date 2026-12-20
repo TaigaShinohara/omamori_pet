@@ -68,6 +68,8 @@ import com.omamoripet.mobile.ui.screens.SettingsSampleScreen
 import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.mobile.ui.components.LocalPaperScene
+import com.omamoripet.mobile.ui.components.sceneAt
 import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
@@ -486,6 +488,35 @@ class MobileScreenshotTest {
     }
 
     /** 前夜の睡眠スコアカード（折りたたみ）：数値と睡眠時間だけ静かに見せ、評価ラベルは出さない。 */
+    private fun captureScene(month: Int, hour: Int) {
+        val scene = sceneAt(java.time.LocalDateTime.of(2026, month, 1, hour, 0))
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalPaperScene provides scene) {
+                AppSurface { Home(state) }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test @Config(qualifiers = "+ja")
+    fun scene_springDawn() = captureScene(4, 5)
+
+    @Test @Config(qualifiers = "+ja")
+    fun scene_springMorning() = captureScene(4, 8)
+
+    @Test @Config(qualifiers = "+ja")
+    fun scene_summerDay() = captureScene(7, 13)
+
+    @Test @Config(qualifiers = "+ja")
+    fun scene_autumnDusk() = captureScene(10, 17)
+
+    @Test @Config(qualifiers = "+ja-night")
+    fun scene_autumnNight() = captureScene(10, 20)
+
+    @Test @Config(qualifiers = "+ja-night")
+    fun scene_winterMidnight() = captureScene(1, 1)
+
     @Test
     @Config(qualifiers = "+ja")
     fun home_ja_sleepScore() {

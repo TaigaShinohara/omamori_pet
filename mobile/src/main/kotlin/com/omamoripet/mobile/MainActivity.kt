@@ -14,7 +14,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeIn
+import com.omamoripet.mobile.ui.components.LivePaperScene
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -155,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             OmamoriM3Theme {
-                OmamoriMobileRoot(repository = repository)
+                LivePaperScene { OmamoriMobileRoot(repository = repository) }
             }
         }
     }
@@ -414,7 +416,10 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                     }
                 }
 
-                val topEnter = if (animationsEnabled) fadeIn(tween(180)) else EnterTransition.None
+                val topEnter = if (animationsEnabled) {
+                    fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 40 } +
+                        scaleIn(tween(220), initialScale = 0.986f)
+                } else EnterTransition.None
                 val topExit = if (animationsEnabled) fadeOut(tween(140)) else ExitTransition.None
                 val modalEnter = if (animationsEnabled) {
                     fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 12 }

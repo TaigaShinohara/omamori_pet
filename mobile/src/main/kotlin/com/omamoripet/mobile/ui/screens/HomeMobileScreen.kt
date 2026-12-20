@@ -28,6 +28,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -93,7 +99,9 @@ fun HomeMobileScreen(
     onRecordFeeling: suspend (Feeling) -> Unit,
     onUndoFeeling: suspend (String) -> Unit
 ) {
-    var paperReaction by remember { mutableStateOf(0) }
+    val scroll = rememberScrollState()
+    var paperReaction by remember { mutableIntStateOf(0) }
+    var tap by remember { mutableIntStateOf(0) }
     val latestRecord = uiState.feelingRecords.firstOrNull()
     val feeling = activeFeelingFace(latestRecord)
 
@@ -121,7 +129,12 @@ fun HomeMobileScreen(
     val primary: @Composable () -> Unit = {
         HeroStatusCard(
             reaction = paperReaction,
-            onTapReaction = { paperReaction++ },
+            scroll = scroll,
+            tap = tap,
+            onTapReaction = {
+                paperReaction++
+                tap++
+            },
             uiState = uiState,
             feeling = feeling,
             onOpenBreathing = onOpenBreathing,
@@ -180,7 +193,7 @@ fun HomeMobileScreen(
                 modifier = Modifier
                     .widthIn(max = 1120.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 Column(
@@ -209,7 +222,7 @@ fun HomeMobileScreen(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 primary()
@@ -232,6 +245,8 @@ private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
 @Composable
 private fun HeroStatusCard(
     reaction: Int,
+    scroll: ScrollState,
+    tap: Int,
     onTapReaction: () -> Unit,
     uiState: MobileUiState,
     feeling: Feeling?,
@@ -339,7 +354,12 @@ private fun HeroStatusCard(
             }
 
             // 主役はペット。気持ちを記録した直後は表情だけを変え、名前は体の状態と並ばないよう下の記録カードに出す
-            PaperWindow(reaction = reaction, idle = uiState.omamoriState == OmamoriState.CALM) {
+            PaperWindow(
+                reaction = reaction,
+                idle = uiState.omamoriState == OmamoriState.CALM,
+                scroll = scroll,
+                tap = tap
+            ) {
                 OmamoriPetMobileAvatar(
                     visualState = visualState,
                     feeling = feeling,
@@ -467,7 +487,11 @@ private fun HeroStatusCard(
                         Text(stringResource(R.string.cta_breathe_open_phone), textAlign = TextAlign.Center)
                     }
                 } else {
+                    val source = remember { MutableInteractionSource() }
+                    val pressed by source.collectIsPressedAsState()
+                    val depth = animateFloatAsState(if (animationsEnabled && pressed) 1f else 0f, label = "press")
                     Button(
+                        interactionSource = source,
                         onClick = onOpenBreathing,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = cs.tertiary,
@@ -479,7 +503,13 @@ private fun HeroStatusCard(
                             horizontal = if (LocalDensity.current.fontScale > 1.5f) 16.dp else 32.dp,
                             vertical = 8.dp
                         ),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp).graphicsLayer {
+                            if (animationsEnabled) {
+                                translationY = depth.value * 2.dp.toPx()
+                                scaleX = 1f - 0.025f * depth.value
+                                scaleY = scaleX
+                            }
+                        }
                     ) {
                         Icon(painter = painterResource(R.drawable.ic_spa_rounded), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

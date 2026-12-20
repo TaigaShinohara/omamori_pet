@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.ui.components.LivePaperScene
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import org.junit.Rule
@@ -43,30 +44,32 @@ class PaperExperienceTest {
                     LocalAnimationsEnabled provides animate,
                     LocalDensity provides Density(LocalDensity.current.density, fontScale)
                 ) {
-                    Surface(Modifier.fillMaxSize()) {
-                        if (breathing.value) {
-                            BreathingMobileScreen(
-                                hapticsEnabled = false,
-                                onBack = {},
-                                onCompleted = {},
-                                elapsedRealtimeMs = { 0L }
-                            )
-                        } else {
-                            HomeMobileScreen(
-                                uiState = MobileUiState(),
-                                isExpanded = false,
-                                onOpenBreathing = { breathing.value = true },
-                                onTriggerWatchBreathing = {},
-                                onRefreshAi = {},
-                                onRequestHealthConnect = {},
-                                onOpenHealthConnectSettings = {},
-                                onUpdateHealthConnect = {},
-                                onDismissHealthConnect = {},
-                                onDismissWatchGuide = {},
-                                onExitDemo = {},
-                                onRecordFeeling = {},
-                                onUndoFeeling = {}
-                            )
+                    LivePaperScene {
+                        Surface(Modifier.fillMaxSize()) {
+                            if (breathing.value) {
+                                BreathingMobileScreen(
+                                    hapticsEnabled = false,
+                                    onBack = {},
+                                    onCompleted = {},
+                                    elapsedRealtimeMs = { 0L }
+                                )
+                            } else {
+                                HomeMobileScreen(
+                                    uiState = MobileUiState(),
+                                    isExpanded = false,
+                                    onOpenBreathing = { breathing.value = true },
+                                    onTriggerWatchBreathing = {},
+                                    onRefreshAi = {},
+                                    onRequestHealthConnect = {},
+                                    onOpenHealthConnectSettings = {},
+                                    onUpdateHealthConnect = {},
+                                    onDismissHealthConnect = {},
+                                    onDismissWatchGuide = {},
+                                    onExitDemo = {},
+                                    onRecordFeeling = {},
+                                    onUndoFeeling = {}
+                                )
+                            }
                         }
                     }
                 }
