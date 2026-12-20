@@ -202,7 +202,7 @@ fun BreathingMobileScreen(
                 .fillMaxWidth()
                 .padding(24.dp)
         ) {
-            PaperWindow(breath = breathFractionProvider) {
+            PaperWindow(breath = breathFractionProvider, reaction = celebrateCount) {
                 OmamoriPetMobileAvatar(
                     visualState = if (running) visualState.copy(mode = PetExpressionMode.BREATHING) else visualState,
                     description = null,

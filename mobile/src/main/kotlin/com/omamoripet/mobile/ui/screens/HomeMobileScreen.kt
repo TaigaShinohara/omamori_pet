@@ -93,6 +93,7 @@ fun HomeMobileScreen(
     onRecordFeeling: suspend (Feeling) -> Unit,
     onUndoFeeling: suspend (String) -> Unit
 ) {
+    var paperReaction by remember { mutableStateOf(0) }
     val latestRecord = uiState.feelingRecords.firstOrNull()
     val feeling = activeFeelingFace(latestRecord)
 
@@ -119,6 +120,8 @@ fun HomeMobileScreen(
     // 主役（体の状態と次の一手）と、そのすぐ下の気持ちの記録（体とは別の軸）
     val primary: @Composable () -> Unit = {
         HeroStatusCard(
+            reaction = paperReaction,
+            onTapReaction = { paperReaction++ },
             uiState = uiState,
             feeling = feeling,
             onOpenBreathing = onOpenBreathing,
@@ -127,7 +130,10 @@ fun HomeMobileScreen(
         )
         FeelingRecordCard(
             activeFeeling = feeling,
-            onRecord = onRecordFeeling,
+            onRecord = {
+                onRecordFeeling(it)
+                paperReaction++
+            },
             onUndo = { latestRecord?.let { onUndoFeeling(it.id) } }
         )
     }
@@ -225,6 +231,8 @@ private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroStatusCard(
+    reaction: Int,
+    onTapReaction: () -> Unit,
     uiState: MobileUiState,
     feeling: Feeling?,
     onOpenBreathing: () -> Unit,
@@ -331,11 +339,12 @@ private fun HeroStatusCard(
             }
 
             // 主役はペット。気持ちを記録した直後は表情だけを変え、名前は体の状態と並ばないよう下の記録カードに出す
-            PaperWindow {
+            PaperWindow(reaction = reaction, idle = uiState.omamoriState == OmamoriState.CALM) {
                 OmamoriPetMobileAvatar(
                     visualState = visualState,
                     feeling = feeling,
                     description = stringResource(R.string.app_name),
+                    onTapReaction = onTapReaction,
                     size = HERO_PET_SIZE
                 )
             }

@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -97,6 +98,7 @@ internal fun ChoiceQuestionPage(
                 paneTitle = title
             }
     ) {
+        PaperHills(compact = true)
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,

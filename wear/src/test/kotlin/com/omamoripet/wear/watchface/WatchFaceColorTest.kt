@@ -30,6 +30,20 @@ class WatchFaceColorTest {
         assertEquals(theme.background.rgb(), colorsIn(preview).first())
     }
 
+    @Test
+    fun paperLayersStayBehindTheComplicationAndDisappearInAmbient() {
+        val scene = parse(face).getElementsByTagName("Scene").item(0) as Element
+        val children = scene.childNodes
+        val layers = (0 until children.length).mapNotNull { children.item(it) as? Element }
+            .takeWhile { it.tagName != "ComplicationSlot" }
+            .filter { part ->
+                val oval = part.getElementsByTagName("Ellipse").item(0) as? Element
+                oval?.getAttribute("height")?.toIntOrNull() in 80..96
+            }
+        assertEquals(3, layers.size)
+        layers.forEach { assertEquals(0, ambientAlpha(it)) }
+    }
+
     /** テーマの役割の色か、ペット固有の色（体・眠りの姿）か、目の白と常時表示の黒だけを使う。 */
     @Test
     fun colorsComeFromTheThemeOrThePet() {

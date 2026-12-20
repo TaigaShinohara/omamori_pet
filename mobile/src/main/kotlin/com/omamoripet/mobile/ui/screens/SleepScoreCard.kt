@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -65,6 +66,7 @@ internal fun SleepScoreCard(summary: SleepScoreSummary) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (expanded) PaperHills(compact = true, moon = true)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

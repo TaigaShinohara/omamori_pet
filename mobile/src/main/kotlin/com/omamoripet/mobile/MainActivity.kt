@@ -31,8 +31,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -352,6 +354,10 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         TopDestination.entries.forEach { dest ->
                             val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
                             NavigationBarItem(
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                ),
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(dest.route) {
@@ -384,6 +390,10 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                         TopDestination.entries.forEach { dest ->
                             val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
                             NavigationRailItem(
+                                colors = NavigationRailItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                ),
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(dest.route) {

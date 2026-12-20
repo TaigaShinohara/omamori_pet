@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -207,6 +208,7 @@ private fun FeelingDetail(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header") {
+            PaperHills(compact = true)
             Row(
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),

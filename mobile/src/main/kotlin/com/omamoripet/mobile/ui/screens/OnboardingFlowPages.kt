@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -135,6 +136,7 @@ internal fun StepsPage(
                 paneTitle = title
             }
     ) {
+        PaperHills(compact = true)
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -360,7 +362,7 @@ internal fun TryItBreathingPage(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .size(196.dp)
                     .clip(CircleShape)
@@ -373,7 +375,7 @@ internal fun TryItBreathingPage(
                         }
                     }
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                PaperWindow(breath = { breathAnim.value }, compact = true) {
                     OmamoriPetMobileAvatar(
                         state = if (isBreathingMini || completed) OmamoriState.BREATHING else OmamoriState.CALM,
                         description = null,

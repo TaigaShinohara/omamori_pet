@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -123,6 +124,7 @@ internal fun WatchSetupScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
+                PaperHills(watch = true)
                 when (step) {
                     WatchSetupStep.CHECKING -> Checking()
                     WatchSetupStep.CONNECTED -> Connected(onDone = onBack)
