@@ -30,13 +30,17 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -121,6 +125,10 @@ private fun fibres(width: Float, height: Float, unit: Float): Path = Path().appl
     }
 }
 
+private fun DrawScope.drawCentered(layer: GraphicsLayer) {
+    translate(-layer.size.width / 2f, -layer.size.height / 2f) { drawLayer(layer) }
+}
+
 private fun DrawScope.sheet(path: Path, color: Color) {
     translate(top = 2.dp.toPx()) { drawPath(path, Color.Black.copy(alpha = 0.12f)) }
     drawPath(path, color)
@@ -192,7 +200,7 @@ internal fun PaperWindow(
             .clipToBounds()
     ) {
         // ペットの瞬きや視線移動では切り絵を再描画しない。
-        // 深呼吸は紙も毎フレーム変形するため、追加の描画バッファを使わない。
+        // 深呼吸では各層の倍率が違うため、背景全体は固定しない。
         val paper = if (animate && breath == null) {
             Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         } else Modifier
@@ -224,6 +232,40 @@ internal fun PaperWindow(
                     listOf(Color.Black.copy(alpha = 0.18f), Color.Transparent, Color.White.copy(alpha = 0.1f)),
                     startY = -center.y, endY = center.y
                 )
+                fun DrawScope.drawSheet(i: Int, layer: Path) {
+                    drawPath(layer, colors[i])
+                    drawPath(layer, shade)
+                    // A narrow inset shadow along each cut edge.
+                    clipPath(layer) {
+                        for (shadow in shadows) {
+                            drawPath(layer, Color.Black.copy(alpha = 0.065f), style = shadow)
+                        }
+                    }
+                }
+                fun DrawScope.drawTexture(pulse: Float) {
+                    clipPath(layers.first()) {
+                        drawPath(grain, Color.White.copy(alpha = 0.18f), style = stroke)
+                        drawPath(layers.first(), glow, alpha = (if (dark) 0.12f else 0.30f) + pulse * 0.36f)
+                    }
+                }
+                // 縮小すると画面外の端も見えるので、紙全体を原点の周りに記録する。
+                fun recordPaper(path: Path, paint: DrawScope.() -> Unit): GraphicsLayer {
+                    val bounds = path.getBounds()
+                    val w = ceil(maxOf(-bounds.left, bounds.right)).toInt() + 1
+                    val h = ceil(maxOf(-bounds.top, bounds.bottom)).toInt() + 1
+                    return obtainGraphicsLayer().apply {
+                        compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+                        record(size = IntSize(w * 2, h * 2)) {
+                            translate(w.toFloat(), h.toFloat()) { paint() }
+                        }
+                    }
+                }
+                // 1分間の呼吸用。大画面、初回の短い体験、動きの軽減時は追加バッファを使わない。
+                val cacheBreath = animate && breath != null && !compact && size.width * size.height <= 1_200_000f
+                val sheets = if (cacheBreath) layers.mapIndexed { i, path ->
+                    recordPaper(path) { drawSheet(i, path) }
+                } else null
+                val texture = if (cacheBreath) recordPaper(layers.first()) { drawTexture(0f) } else null
                 val hollow = Path().apply {
                     moveTo(-center.x, size.height * 0.11f)
                     cubicTo(-center.x * 0.54f, size.height * 0.14f, -center.x * 0.35f, center.y, 0f, center.y)
@@ -246,22 +288,15 @@ internal fun PaperWindow(
                             val opening = 1f - closed * (0.13f + i * 0.048f)
                             translate(dx * i, dy * i / 4f) {
                                 scale(opening, pivot = Offset.Zero) {
-                                    drawPath(layer, colors[i])
-                                    drawPath(layer, shade)
-                                    // A narrow inset shadow along each cut edge.
-                                    clipPath(layer) {
-                                        for (shadow in shadows) {
-                                            drawPath(layer, Color.Black.copy(alpha = 0.065f), style = shadow)
-                                        }
-                                    }
+                                    val cached = sheets?.get(i)
+                                    if (cached == null) drawSheet(i, layer)
+                                    else drawCentered(cached)
                                 }
                             }
                         }
                         scale(1f - closed * 0.13f, pivot = Offset.Zero) {
-                            clipPath(layers.first()) {
-                                drawPath(grain, Color.White.copy(alpha = 0.18f), style = stroke)
-                                drawPath(layers.first(), glow, alpha = (if (dark) 0.12f else 0.30f) + pulse * 0.36f)
-                            }
+                            if (texture != null && pulse == 0f) drawCentered(texture)
+                            else drawTexture(pulse)
                         }
                         if (breath == null) {
                             val sun = light + Offset(dx * 4f, dy)

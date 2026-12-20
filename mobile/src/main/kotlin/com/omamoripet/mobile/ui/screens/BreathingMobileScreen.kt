@@ -7,13 +7,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -131,7 +132,7 @@ fun BreathingMobileScreen(
     var phaseIndex by remember { mutableIntStateOf(0) }
     var cycle by remember { mutableIntStateOf(1) }
     val totalCycles = BreathingTimeline.TOTAL_CYCLES
-    val phaseProgressAnim = remember { Animatable(0f) }
+    val phaseProgress = remember { mutableFloatStateOf(0f) }
     val phaseDurations = remember { listOf(4_000, 2_000, 6_000) }
 
     // The monotonic clock owns the session; frames only draw its current position.
@@ -145,7 +146,7 @@ fun BreathingMobileScreen(
             val position = BreathingTimeline.at(elapsed)
             if (phaseIndex != position.phaseIndex) phaseIndex = position.phaseIndex
             if (cycle != position.cycle) cycle = position.cycle
-            phaseProgressAnim.snapTo(position.progress)
+            phaseProgress.floatValue = position.progress
             if (position.completed) {
                 running = false
                 completed = true
@@ -174,17 +175,16 @@ fun BreathingMobileScreen(
             if (!running) {
                 0.5f
             } else {
-                val progress = phaseProgressAnim.value.coerceIn(0f, 1f)
                 when (phaseIndex) {
-                    0 -> progress
-                    1 -> 1f
-                    else -> 1f - progress
+                    0 -> phaseProgress.floatValue
+                    1 -> 1f // 静止中は進捗を読まず、紙とペットを再描画しない。
+                    else -> 1f - phaseProgress.floatValue
                 }
             }
         }
     }
     val phaseProgressProvider = remember {
-        { phaseProgressAnim.value.coerceIn(0f, 1f) }
+        { phaseProgress.floatValue.coerceIn(0f, 1f) }
     }
 
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -229,7 +229,8 @@ fun BreathingMobileScreen(
             // 中身は切り替えで作り直されるため、読み上げは作り直されない外側の要素が受け持つ
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.clearAndSetSemantics {
+                // キーボードで開いたときも「止める」より先に最初の呼吸を案内する。
+                modifier = Modifier.focusable().clearAndSetSemantics {
                     liveRegion = LiveRegionMode.Polite
                     contentDescription = announcement
                 }
