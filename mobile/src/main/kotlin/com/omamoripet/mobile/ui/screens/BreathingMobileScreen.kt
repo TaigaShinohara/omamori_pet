@@ -139,14 +139,19 @@ fun BreathingMobileScreen(
     // Save the start and completion so rotation never restarts or re-records it.
     LaunchedEffect(running, sessionId) {
         if (!running) return@LaunchedEffect
+        val pacer = BreathFramePacer()
+        var frameNs = 0L
         while (true) {
             val now = latestClock()
             val elapsed = if (now >= startedElapsedMs) now - startedElapsedMs
                 else (System.currentTimeMillis() - startedAtEpochMs).coerceAtLeast(0L)
             val position = BreathingTimeline.at(elapsed)
+            val changed = phaseIndex != position.phaseIndex || cycle != position.cycle
             if (phaseIndex != position.phaseIndex) phaseIndex = position.phaseIndex
             if (cycle != position.cycle) cycle = position.cycle
-            phaseProgress.floatValue = position.progress
+            if (!latestAnimationsEnabled || pacer.shouldDraw(frameNs, position.cycle, changed)) {
+                phaseProgress.floatValue = position.progress
+            }
             if (position.completed) {
                 running = false
                 completed = true
@@ -166,7 +171,12 @@ fun BreathingMobileScreen(
                 lastCuedPhase = cue
                 if (latestHapticsEnabled) vibrateMobileBreathCue(vibrator, position.phaseIndex)
             }
-            if (latestAnimationsEnabled) withFrameNanos { } else kotlinx.coroutines.delay(100L)
+            if (!latestAnimationsEnabled || position.phaseIndex == 1) {
+                // No animated pose during the hold. Wake at its boundary even after a late frame.
+                kotlinx.coroutines.delay(minOf(100L, 1_000L - elapsed % 1_000L))
+            } else {
+                frameNs = withFrameNanos { it }
+            }
         }
     }
 
@@ -225,7 +235,7 @@ fun BreathingMobileScreen(
                 praiseText != null -> "$praiseText $cueText"
                 shownPhase == 0 -> stringResource(R.string.breathing_announce, cueText, cycleSummary)
                 else -> cueText
-            }
+            }.withoutLineBreakControls()
             // 中身は切り替えで作り直されるため、読み上げは作り直されない外側の要素が受け持つ
             Box(
                 contentAlignment = Alignment.Center,
