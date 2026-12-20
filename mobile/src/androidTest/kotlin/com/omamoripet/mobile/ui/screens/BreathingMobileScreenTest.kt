@@ -2,6 +2,9 @@ package com.omamoripet.mobile.ui.screens
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -9,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.platform.app.InstrumentationRegistry
 import com.omamoripet.mobile.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -48,6 +52,35 @@ class BreathingMobileScreenTest {
         compose.runOnIdle { nowMs = timeMs }
         compose.mainClock.advanceTimeBy(500L)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun sameLiveRegionAnnouncesHoldExhaleAndNextCycle() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        fun inhale(cycle: Int) = context.getString(
+            R.string.breathing_announce,
+            context.getString(R.string.breathing_inhale),
+            context.getString(R.string.breathing_cycle_progress, cycle, 5)
+        )
+        fun cue(text: String): Int {
+            val node = compose.onNodeWithContentDescription(text).fetchSemanticsNode()
+            assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
+            assertTrue(node.config.contains(SemanticsActions.RequestFocus))
+            return node.id
+        }
+
+        show()
+        val id = cue(inhale(1))
+        advanceTo(4_000L)
+        assertEquals(id, cue(context.getString(R.string.breathing_hold)))
+        advanceTo(5_999L)
+        assertEquals(id, cue(context.getString(R.string.breathing_hold)))
+        advanceTo(6_000L)
+        assertEquals(id, cue(context.getString(R.string.breathing_exhale)))
+        advanceTo(12_000L)
+        assertEquals(id, cue(inhale(2)))
+        advanceTo(60_000L)
+        assertEquals(id, cue(context.getString(R.string.breathing_complete)))
     }
 
     @Test
