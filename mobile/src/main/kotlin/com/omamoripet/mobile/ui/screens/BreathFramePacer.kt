@@ -8,17 +8,26 @@ internal class BreathFramePacer {
     private var intervals = 0
     private var late = 0
     private var limited = false
+    private var smoothNs = 0L
 
     fun shouldDraw(frameNs: Long, currentCycle: Int, phaseChanged: Boolean): Boolean {
         if (cycle != currentCycle) {
             cycle = currentCycle
             limited = false
+            smoothNs = 0L
             intervals = 0
             late = 0
         }
         // Don't count a pause during the hold or a resumed screen as rendering load.
         val gap = frameNs - previous
-        if (!phaseChanged && previous >= 0 && !limited && gap in 1L..200_000_000L) {
+        if (limited) {
+            // Observe every callback, including skipped poses. A hold cannot prove recovery.
+            smoothNs = if (!phaseChanged && gap in 1L..25_000_000L) smoothNs + gap else 0L
+            if (smoothNs >= 750_000_000L) {
+                limited = false
+                smoothNs = 0L
+            }
+        } else if (!phaseChanged && previous >= 0 && gap in 1L..200_000_000L) {
             if (gap > 25_000_000L) late++
             if (++intervals == 24) {
                 limited = late >= 4
@@ -27,8 +36,9 @@ internal class BreathFramePacer {
             }
         }
         previous = frameNs
-        // Allow a little vsync jitter at 30 Hz. Retry full speed on the next inhale.
-        if (!phaseChanged && limited && frameNs - lastDraw < 32_000_000L) return false
+        // Accept two slightly early 60 Hz ticks instead of waiting a third (~50 ms).
+        // At 90/120 Hz the usual cadence is still every third/fourth tick.
+        if (!phaseChanged && limited && frameNs - lastDraw < 29_000_000L) return false
         lastDraw = frameNs
         return true
     }
