@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,12 +19,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.ui.components.LivePaperScene
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
+import com.omamoripet.shared.domain.SleepScoreSummary
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -54,21 +58,27 @@ class PaperExperienceTest {
                                     elapsedRealtimeMs = { 0L }
                                 )
                             } else {
-                                HomeMobileScreen(
-                                    uiState = MobileUiState(),
-                                    isExpanded = false,
-                                    onOpenBreathing = { breathing.value = true },
-                                    onTriggerWatchBreathing = {},
-                                    onRefreshAi = {},
-                                    onRequestHealthConnect = {},
-                                    onOpenHealthConnectSettings = {},
-                                    onUpdateHealthConnect = {},
-                                    onDismissHealthConnect = {},
-                                    onDismissWatchGuide = {},
-                                    onExitDemo = {},
-                                    onRecordFeeling = {},
-                                    onUndoFeeling = {}
-                                )
+                                BoxWithConstraints {
+                                    HomeMobileScreen(
+                                        uiState = MobileUiState(
+                                            todaySleepScore = SleepScoreSummary(
+                                                score = 82, totalMinutes = 435, durationPoints = 35
+                                            )
+                                        ),
+                                        isExpanded = maxWidth >= ExpandedHomeWidth,
+                                        onOpenBreathing = { breathing.value = true },
+                                        onTriggerWatchBreathing = {},
+                                        onRefreshAi = {},
+                                        onRequestHealthConnect = {},
+                                        onOpenHealthConnectSettings = {},
+                                        onUpdateHealthConnect = {},
+                                        onDismissHealthConnect = {},
+                                        onDismissWatchGuide = {},
+                                        onExitDemo = {},
+                                        onRecordFeeling = {},
+                                        onUndoFeeling = {}
+                                    )
+                                }
                             }
                         }
                     }
@@ -76,8 +86,14 @@ class PaperExperienceTest {
             }
         }
         compose.mainClock.advanceTimeBy(500L)
-        compose.onNodeWithContentDescription(context.getString(R.string.app_name))
-            .assertHasClickAction().performClick()
+        val pet = compose.onNodeWithContentDescription(context.getString(R.string.app_name))
+        if (context.resources.configuration.screenWidthDp.dp >= ExpandedHomeWidth) {
+            val sleep = compose.onNodeWithText(context.getString(R.string.sleep_score_card_title))
+            val left = pet.fetchSemanticsNode().boundsInRoot
+            val right = sleep.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("The sleep card must occupy the supporting pane", right.left >= left.right)
+        }
+        pet.assertHasClickAction().performClick()
         compose.mainClock.advanceTimeBy(1_000L)
         // Scrolling needs a layout frame between attempts on short landscape screens.
         compose.mainClock.autoAdvance = true

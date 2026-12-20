@@ -1,6 +1,8 @@
 package com.omamoripet.wear.tile
 
+import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders
+import com.omamoripet.wear.MainActivity
 import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.material.CompactChip
 import androidx.wear.protolayout.material.Text
@@ -59,6 +61,19 @@ class OmamoriTileColorTest {
         )
     }
 
+    @Test
+    fun chipLaunchesBreathingOnSmallAndLargeRoundScreens() {
+        for (width in listOf(192, 227)) {
+            val (_, chip) = buildTile(WatchUiState(), width)
+            val action = chip.clickable.onClick as ActionBuilders.LaunchAction
+            val target = checkNotNull(action.androidActivity)
+            assertEquals(RuntimeEnvironment.getApplication().packageName, target.packageName)
+            assertEquals(MainActivity::class.java.name, target.className)
+            val flag = target.keyToExtraMapping[MainActivity.EXTRA_OPEN_BREATHING]
+            assertEquals(true, (flag as ActionBuilders.AndroidBooleanExtra).value)
+        }
+    }
+
     private fun watchState(bpm: Int?, motion: MotionState): WatchUiState {
         val snapshot = BiometricSnapshot(
             currentHeartRateBpm = bpm,
@@ -74,12 +89,12 @@ class OmamoriTileColorTest {
         return base.copy(evaluation = base.evaluate(snapshot))
     }
 
-    private fun buildTile(state: WatchUiState): Pair<List<Text>, CompactChip> {
+    private fun buildTile(state: WatchUiState, width: Int = 227): Pair<List<Text>, CompactChip> {
         val request = RequestBuilders.TileRequest.Builder()
             .setDeviceConfiguration(
                 DeviceParametersBuilders.DeviceParameters.Builder()
-                    .setScreenWidthDp(227)
-                    .setScreenHeightDp(227)
+                    .setScreenWidthDp(width)
+                    .setScreenHeightDp(width)
                     .setScreenDensity(2f)
                     .setScreenShape(DeviceParametersBuilders.SCREEN_SHAPE_ROUND)
                     .build()

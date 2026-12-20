@@ -52,11 +52,14 @@ internal fun sceneAt(time: LocalDateTime) = PaperScene(
 internal val LocalPaperScene = compositionLocalOf<PaperScene?> { null }
 
 @Composable
-internal fun LivePaperScene(content: @Composable () -> Unit) {
+internal fun LivePaperScene(
+    now: () -> LocalDateTime = { LocalDateTime.now() },
+    content: @Composable () -> Unit
+) {
     val context = LocalContext.current
-    var scene by remember { mutableStateOf(sceneAt(LocalDateTime.now())) }
+    var scene by remember { mutableStateOf(sceneAt(now())) }
     LifecycleResumeEffect(context) {
-        fun refresh() { scene = sceneAt(LocalDateTime.now()) }
+        fun refresh() { scene = sceneAt(now()) }
         val clock = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = refresh()
         }

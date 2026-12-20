@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -117,8 +118,8 @@ fun BreathingMobileScreen(
     val latestOnCompleted by rememberUpdatedState(onCompleted)
     val latestClock by rememberUpdatedState(elapsedRealtimeMs)
     var sessionId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
-    var startedElapsedMs by rememberSaveable { mutableStateOf(elapsedRealtimeMs()) }
-    var startedAtEpochMs by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
+    var startedElapsedMs by rememberSaveable { mutableLongStateOf(elapsedRealtimeMs()) }
+    var startedAtEpochMs by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var startedInDemo by rememberSaveable { mutableStateOf(simulated) }
     var preBpm by rememberSaveable { mutableStateOf(if (startedInDemo) null else readBpmAt(startedAtEpochMs)) }
     val latestReadBpm by rememberUpdatedState(readBpmAt)

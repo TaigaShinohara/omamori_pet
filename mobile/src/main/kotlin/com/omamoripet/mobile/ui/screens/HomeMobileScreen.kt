@@ -81,6 +81,8 @@ import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.text.DateFormat
 import java.util.Date
 
+internal val ExpandedHomeWidth = 840.dp
+
 @Composable
 fun HomeMobileScreen(
     uiState: MobileUiState,

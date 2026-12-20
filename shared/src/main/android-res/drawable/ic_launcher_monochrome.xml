@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- テーマアイコン用の単色版。前景（ic_launcher_foreground）と同じ円のシルエット。 -->
+<!-- Use the foreground's eye paths. Offset the circle before rotating so its center stays at 54,54. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillType="evenOdd"
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,28A26,26 0 1,1 53.99,28Z M54,40l8,1.4 -2.3,13 -8,-1.4Z M66,43l7,1.2 -2,11 -7,-1.2Z" />
+    <group android:pivotX="61" android:pivotY="48" android:rotation="10">
+        <path
+            android:fillType="evenOdd"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M55.148,29.124A26,26 0 1,1 55.138,29.124Z
+                M53,41 h5 a2,2 0 0,1 2,2 v9 a2,2 0 0,1 -2,2 h-5 a2,2 0 0,1 -2,-2 v-9 a2,2 0 0,1 2,-2 z
+                M65,42 h4 a1.8,1.8 0 0,1 1.8,1.8 v7.5 a1.8,1.8 0 0,1 -1.8,1.8 h-4 a1.8,1.8 0 0,1 -1.8,-1.8 v-7.5 a1.8,1.8 0 0,1 1.8,-1.8 z" />
+    </group>
 </vector>

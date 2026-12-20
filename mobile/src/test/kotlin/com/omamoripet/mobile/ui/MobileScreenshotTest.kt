@@ -1,7 +1,17 @@
 package com.omamoripet.mobile.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import com.omamoripet.mobile.ui.screens.ExpandedHomeWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
+import com.omamoripet.mobile.ui.components.PaperWindow
+import com.omamoripet.mobile.ui.components.PaperScene
+import com.omamoripet.mobile.ui.components.Season
+import com.omamoripet.mobile.ui.components.Sky
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -10,6 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -488,6 +507,104 @@ class MobileScreenshotTest {
     }
 
     /** 前夜の睡眠スコアカード（折りたたみ）：数値と睡眠時間だけ静かに見せ、評価ラベルは出さない。 */
+    @Test @Config(qualifiers = "+ja-w960dp-h840dp-mdpi")
+    fun expandedHomeWithSleep() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent {
+            AppSurface {
+                BoxWithConstraints {
+                    Home(state, isExpanded = maxWidth >= ExpandedHomeWidth)
+                }
+            }
+        }
+        val pet = composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.app_name))
+            .assertHasClickAction().fetchSemanticsNode().boundsInRoot
+        val sleep = composeRule.onNodeWithText(composeRule.activity.getString(R.string.sleep_score_card_title))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(sleep.left >= pet.right && sleep.width > 0f && pet.width > 0f)
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test @Config(qualifiers = "+w360dp-h120dp-xhdpi")
+    fun paperLauncherMasks() {
+        val icon = composeRule.activity.getDrawable(R.mipmap.ic_launcher)
+            as android.graphics.drawable.AdaptiveIconDrawable
+        val original = icon.toBitmap(240, 240).asImageBitmap()
+        // Adaptive icons expose the central 72 of 108 units at rest.
+        val layer = checkNotNull(icon.monochrome).toBitmap(360, 360)
+        val mono = android.graphics.Bitmap.createBitmap(layer, 60, 60, 240, 240).asImageBitmap()
+        composeRule.setContent {
+            AppSurface {
+                Row {
+                    Image(original, null, Modifier.size(120.dp).clip(CircleShape))
+                    Image(original, null, Modifier.size(120.dp).clip(RoundedCornerShape(26.dp)))
+                    Image(mono, null, Modifier.size(120.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.primary))
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test fun paperTextContrast() {
+        fun checkPair(label: String, a: Color, b: Color) {
+            val light = maxOf(a.luminance(), b.luminance())
+            val dark = minOf(a.luminance(), b.luminance())
+            val ratio = (light + 0.05f) / (dark + 0.05f)
+            assertTrue("$label contrast $ratio", ratio >= 4.5f)
+        }
+        composeRule.setContent {
+            listOf(true, false).forEach { dark ->
+                OmamoriM3Theme(darkTheme = dark) {
+                    val colors = MaterialTheme.colorScheme
+                    checkPair("status", colors.onSurface, colors.surface)
+                    checkPair("support", colors.onSurfaceVariant, colors.surfaceContainer)
+                    checkPair("primary action", colors.onTertiary, colors.tertiary)
+                    checkPair("watch link", colors.tertiary, colors.surface)
+                    checkPair("breath", colors.onSecondary, colors.secondary)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    // Rows are seasons, columns run from dawn to midnight. No dependence on wall time.
+    private fun capturePaperGrid() {
+        composeRule.setContent {
+            AppSurface {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) {
+                    Column {
+                        Season.entries.forEach { season ->
+                            Row {
+                                Sky.entries.forEach { sky ->
+                                    val tone = PetBodyTone.entries[(season.ordinal + sky.ordinal) % PetBodyTone.entries.size]
+                                    CompositionLocalProvider(LocalPaperScene provides PaperScene(sky, season)) {
+                                        Column(Modifier.width(300.dp)) {
+                                            PaperWindow {
+                                                OmamoriPetMobileAvatar(
+                                                    visualState = PetVisualState(tone, PetExpressionMode.CALM),
+                                                    interactive = false,
+                                                    size = 152.dp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test @Config(qualifiers = "+w1800dp-h784dp-mdpi")
+    fun paperGrid_light() = capturePaperGrid()
+
+    @Test @Config(qualifiers = "+w1800dp-h784dp-night-mdpi")
+    fun paperGrid_dark() = capturePaperGrid()
+
     private fun captureScene(month: Int, hour: Int) {
         val scene = sceneAt(java.time.LocalDateTime.of(2026, month, 1, hour, 0))
         val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())

@@ -137,3 +137,11 @@ wear（`wear/src/test/kotlin/com/omamoripet/wear/`）：
   golden は SDK 35 で撮る。Android 12 以前の見え方は、`@Config(sdk = [30])` を付けた一時テストで
   撮って見比べる（golden には足さない）。端末ごとの文節改行と、`\u2060` を含む文言の
   TalkBack の読み上げは実機で確かめる。
+
+## 「呼吸する切り絵」の追加検証（2026-12-20）
+
+- `MobileScreenshotTest.paperGrid_light` と `paperGrid_dark` は、上から春・夏・秋・冬、左から早朝・朝・昼・夕方・夜・深夜を並べる。5種類の体色を順に配置して背景との境界を比較する。状態を再現する画面ではなく、外見を比べるための見本。
+- `expandedHomeWithSleep` は幅960dpで、睡眠カードがペットの右側にあることも検証する。ペインを分ける境界はアプリと共通の `ExpandedHomeWidth`。操作テスト `PaperExperienceTest` でも幅に応じて同じ分岐を通す。
+- `paperLauncherMasks` は丸型、角丸、テーマ用の単色を比較する。テーマ用はアダプティブアイコンの中央72/108だけを表示する。`paperTextContrast` は両テーマの主要な文字と背景の組み合わせを4.5以上で照合する。
+- `PaperLifecycleTest` は時刻、日付、タイムゾーンの変更通知と復帰、仮想重力センサーの左右の変化、連打、5秒経過時と動きの軽減時の登録解除を検証する。
+- `OmamoriTileColorTest` は円形192dp・227dpのタイルからの遷移先と深呼吸を開く引数を検証する。`WatchFaceColorTest` は常時表示での三層の非表示と文字のコントラストをXMLで照合する。OSの文字盤選択、タイル追加、ペアリング、TalkBackの音声は別途エミュレーター上で確認する。
