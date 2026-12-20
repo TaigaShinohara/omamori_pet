@@ -390,14 +390,6 @@ class MobileScreenshotTest {
         composeRule.onAllNodesWithText("あと", substring = true).assertCountEquals(count)
     }
 
-    private fun inhaleAnnouncement(cycle: Int): String = with(composeRule.activity) {
-        getString(
-            R.string.breathing_announce,
-            getString(R.string.breathing_inhale),
-            getString(R.string.breathing_cycle_progress, cycle, 5)
-        )
-    }
-
     @Test
     @Config(qualifiers = "+ja")
     fun breathing_ja_openWindow() {
@@ -417,7 +409,7 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja")
     fun breathing_ja_motion() {
         captureBreathing(elapsedMs = 26_000L, animationsEnabled = true)
-        assertAnnounced(inhaleAnnouncement(3))
+        assertAnnounced("ゆっくり吸う。5セット中 3セット目")
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.breathing_cycle_progress, 3, 5)
         ).assertExists()
@@ -1365,7 +1357,7 @@ class MobileScreenshotTest {
     fun breathing_ja_dark() {
         captureBreathing()
         // 動きを減らす設定では、ペットの伸縮の代わりに残り秒数が出る
-        assertAnnounced(composeRule.activity.getString(R.string.breathing_exhale))
+        assertAnnounced("長く吐く")
         assertSecondsShown(1)
     }
 

@@ -63,7 +63,7 @@ class BreathingMobileScreenTest {
             context.getString(R.string.breathing_cycle_progress, cycle, 5)
         )
         fun cue(text: String): Int {
-            val node = compose.onNodeWithContentDescription(text).fetchSemanticsNode()
+            val node = compose.onNodeWithContentDescription(text.withoutLineBreakControls()).fetchSemanticsNode()
             assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
             assertTrue(node.config.contains(SemanticsActions.RequestFocus))
             return node.id

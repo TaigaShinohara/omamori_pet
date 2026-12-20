@@ -109,7 +109,7 @@ class PaperExperienceTest {
             context.getString(R.string.breathing_cycle_progress, 1, 5)
         )
         // The breathing loop keeps drawing. Advance a bounded gesture instead of waiting for idle.
-        val cue = compose.onNodeWithContentDescription(announcement)
+        val cue = compose.onNodeWithContentDescription(announcement.withoutLineBreakControls())
         if (!cue.isDisplayed()) {
             compose.onRoot().performTouchInput { swipeUp() }
             compose.mainClock.advanceTimeBy(500L)
