@@ -33,7 +33,7 @@ class OmamoriTileColorTest {
         val (texts, chip) = buildTile(watchState(bpm = 98, motion = MotionState.STILL_CONFIRMED))
 
         // 状態名、心拍、静止の状況の順
-        assertEquals(listOf(0xFFECE8DF.toInt(), 0xFFECE8DF.toInt(), 0xFFB4BCC4.toInt()), texts.map { it.color!!.argb })
+        assertEquals(listOf(0xFFF9E9D6.toInt(), 0xFFF9E9D6.toInt(), 0xFFD5D8E5.toInt()), texts.map { it.color!!.argb })
         assertEquals("98 bpm (+33)", texts[1].text.value)
         assertEquals(0xFF8FD3B6.toInt(), chip.chipColors.backgroundColor.argb)
         assertEquals(0xFF0A261B.toInt(), chip.chipColors.contentColor.argb)
@@ -89,6 +89,11 @@ class OmamoriTileColorTest {
             .build().layout!!.root!!
         val layout = PrimaryLayout.fromLayoutElement(root)!!
         val content = layout.content as LayoutElementBuilders.Column
+        val window = content.contents.first() as LayoutElementBuilders.Box
+        val layers = window.contents.map { (it as LayoutElementBuilders.Image).resourceId!!.value }
+        assertEquals(2, layers.size)
+        assertEquals("paper_backdrop", layers.first())
+        assertEquals(true, layers.last().startsWith("pet_"))
         val texts = content.contents.mapNotNull { Text.fromLayoutElement(it) }
         return texts to CompactChip.fromLayoutElement(layout.primaryChipContent!!)!!
     }

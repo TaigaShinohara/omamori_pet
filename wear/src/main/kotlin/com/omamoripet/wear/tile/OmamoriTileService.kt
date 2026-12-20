@@ -35,8 +35,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.guava.future
 
-private const val RESOURCES_VERSION = "6"
-private val petDrawables = intArrayOf(
+private const val RESOURCES_VERSION = "7"
+private val tileDrawables = intArrayOf(
+    R.drawable.paper_backdrop,
     R.drawable.pet_calm,
     R.drawable.pet_elevated,
     R.drawable.pet_strain_yellow,
@@ -79,7 +80,7 @@ class OmamoriTileService : TileService() {
 
     private val cachedTileResources: ResourceBuilders.Resources by lazy {
         val tileResources = ResourceBuilders.Resources.Builder().setVersion(RESOURCES_VERSION)
-        for (drawable in petDrawables) {
+        for (drawable in tileDrawables) {
             tileResources.addIdToImageMapping(
                 resources.getResourceEntryName(drawable),
                 ResourceBuilders.ImageResource.Builder()
@@ -153,10 +154,21 @@ internal fun buildTileEntry(
     val contentBuilder = LayoutElementBuilders.Column.Builder()
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .addContent(
-            LayoutElementBuilders.Image.Builder()
-                .setResourceId(petResourceId)
-                .setWidth(DimensionBuilders.dp(56f))
-                .setHeight(DimensionBuilders.dp(56f))
+            LayoutElementBuilders.Box.Builder()
+                .addContent(
+                    LayoutElementBuilders.Image.Builder()
+                        .setResourceId(context.resources.getResourceEntryName(R.drawable.paper_backdrop))
+                        .setWidth(DimensionBuilders.dp(100f))
+                        .setHeight(DimensionBuilders.dp(56f))
+                        .build()
+                )
+                .addContent(
+                    LayoutElementBuilders.Image.Builder()
+                        .setResourceId(petResourceId)
+                        .setWidth(DimensionBuilders.dp(56f))
+                        .setHeight(DimensionBuilders.dp(56f))
+                        .build()
+                )
                 .build()
         )
         .addContent(

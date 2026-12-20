@@ -240,12 +240,7 @@ fun HistoryMobileScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(32.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_history_rounded),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
-                )
+                PaperHills()
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.history_empty_title),

@@ -1,5 +1,6 @@
 package com.omamoripet.mobile.ui.screens
 
+import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -332,9 +333,11 @@ private fun SettingsColumn(modifier: Modifier = Modifier, content: @Composable C
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
-            content = content
-        )
+                .padding(bottom = 24.dp)
+        ) {
+            PaperHills(compact = true)
+            content()
+        }
     }
 }
 

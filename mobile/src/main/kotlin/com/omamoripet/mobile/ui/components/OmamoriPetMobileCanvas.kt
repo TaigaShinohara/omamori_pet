@@ -84,7 +84,8 @@ fun OmamoriPetMobileAvatar(
     interactive: Boolean = true,
     size: Dp = 112.dp,
     celebrateTrigger: Int = 0,
-    inBreathingSession: Boolean = visualState.mode == PetExpressionMode.BREATHING
+    inBreathingSession: Boolean = visualState.mode == PetExpressionMode.BREATHING,
+    onTapReaction: () -> Unit = {}
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -279,6 +280,7 @@ fun OmamoriPetMobileAvatar(
                     tapStreak.register(SystemClock.uptimeMillis())
                     reaction = PetReaction.TAP
                     reactionId++
+                    onTapReaction()
                 }
             )
         !description.isNullOrBlank() -> Modifier.semantics { contentDescription = description }

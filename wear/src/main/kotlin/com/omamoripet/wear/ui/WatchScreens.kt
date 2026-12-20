@@ -384,6 +384,7 @@ private fun WatchPetHeader(
         modifier = modifier.padding(top = 2.dp, bottom = 2.dp)
     ) {
         OmamoriPetWearAvatar(
+            modifier = Modifier.watchPaper(),
             visualState = visualState,
             feeling = feeling,
             contentDescriptionText = stringResource(R.string.app_name),
@@ -742,6 +743,7 @@ fun BreathingWatchScreen(
                 ) {
                     if (isCompleted) {
                         OmamoriPetWearAvatar(
+                            modifier = Modifier.watchPaper { 0.5f },
                             visualState = visualState,
                             contentDescriptionText = null,
                             interactive = false,
@@ -793,6 +795,9 @@ fun BreathingWatchScreen(
                         OmamoriPetWearAvatar(
                             visualState = visualState.copy(mode = PetExpressionMode.BREATHING),
                             contentDescriptionText = null,
+                            modifier = Modifier.watchPaper {
+                                if (animationsEnabled) breathFractionProvider() else 1f
+                            },
                             breathProgressProvider = breathFractionProvider,
                             interactive = false,
                             size = if (smallScreen) 52.dp else 70.dp
