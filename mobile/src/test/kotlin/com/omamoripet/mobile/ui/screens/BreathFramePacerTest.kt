@@ -21,11 +21,47 @@ class BreathFramePacerTest {
         repeat(50) { assertTrue(tick(16)) }
     }
 
-    @Test
-    fun sustainedDelaysPaceOnlyUntilNextCycle() {
+    private fun triggerLimit() {
         assertTrue(tick(0))
         repeat(20) { assertTrue(tick(17)) }
         repeat(4) { assertTrue(tick(33)) }
+    }
+
+    @Test
+    fun slightlyEarlyTicksDoNotCostAnExtraFrame() {
+        triggerLimit()
+        repeat(10) {
+            assertFalse(tick(15))
+            assertTrue(tick(16))
+        }
+    }
+
+    @Test
+    fun stableCallbacksRestoreFullRateWithinTheSameCycle() {
+        triggerLimit()
+        repeat(23) {
+            assertFalse(tick(16))
+            assertTrue(tick(16))
+        }
+        repeat(12) { assertTrue(tick(16)) }
+    }
+
+    @Test
+    fun stallsAndHoldsDoNotCountTowardsRecovery() {
+        triggerLimit()
+        for (pause in listOf(34L, 2_000L)) {
+            repeat(20) {
+                assertFalse(tick(16))
+                assertTrue(tick(16))
+            }
+            assertTrue(tick(pause, changed = pause == 2_000L))
+        }
+        assertFalse(tick(16))
+    }
+
+    @Test
+    fun phaseBoundariesDrawImmediatelyAndNextCycleResetsTheLimit() {
+        triggerLimit()
         assertFalse(tick(16))
         assertTrue(tick(17))
         assertTrue(tick(16, changed = true))
