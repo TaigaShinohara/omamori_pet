@@ -8,11 +8,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.omamoripet.mobile.R
@@ -72,8 +76,12 @@ class PaperExperienceTest {
         compose.onNodeWithContentDescription(context.getString(R.string.app_name))
             .assertHasClickAction().performClick()
         compose.mainClock.advanceTimeBy(1_000L)
-        compose.onNodeWithText(context.getString(R.string.cta_breathe_phone))
-            .performScrollTo().assertIsDisplayed().performClick()
+        // Scrolling needs a layout frame between attempts on short landscape screens.
+        compose.mainClock.autoAdvance = true
+        val start = compose.onNodeWithText(context.getString(R.string.cta_breathe_phone))
+        start.performScrollTo().assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        start.performClick()
         compose.mainClock.advanceTimeBy(500L)
         // The cue and cycle are exposed as one live region to avoid competing announcements.
         val announcement = context.getString(
@@ -81,7 +89,12 @@ class PaperExperienceTest {
             context.getString(R.string.breathing_inhale),
             context.getString(R.string.breathing_cycle_progress, 1, 5)
         )
-        compose.onNodeWithContentDescription(announcement)
-            .performScrollTo().assertIsDisplayed()
+        // The breathing loop keeps drawing. Advance a bounded gesture instead of waiting for idle.
+        val cue = compose.onNodeWithContentDescription(announcement)
+        if (!cue.isDisplayed()) {
+            compose.onRoot().performTouchInput { swipeUp() }
+            compose.mainClock.advanceTimeBy(500L)
+        }
+        cue.assertIsDisplayed()
     }
 }
