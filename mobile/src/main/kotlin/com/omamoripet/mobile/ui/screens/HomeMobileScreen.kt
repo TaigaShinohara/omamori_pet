@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -36,7 +35,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.ui.components.PaperWindow
 import com.omamoripet.mobile.ai.canRegenerateAdvice
 import com.omamoripet.mobile.ai.splitAdviceLead
 import com.omamoripet.mobile.R
@@ -72,7 +71,6 @@ import com.omamoripet.mobile.ui.theme.OmamoriMotion
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
-import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.text.DateFormat
 import java.util.Date
@@ -235,27 +233,10 @@ private fun HeroStatusCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val animationsEnabled = LocalAnimationsEnabled.current
-    val colorSpec = if (animationsEnabled) {
-        OmamoriMotion.effectsSlow<androidx.compose.ui.graphics.Color>()
-    } else {
-        snap()
-    }
-
     val hasWatchData = uiState.lastWatchSyncMs != null
     val isPhoneOnlyIdle = !hasWatchData && !uiState.isSimulated
     val visualState = uiState.petVisualState
-    val targetContainerColor = if (visualState.tone == PetBodyTone.DATA_MISSING) {
-        cs.surfaceContainerHigh
-    } else {
-        cs.primaryContainer
-    }
-    val targetContentColor = if (visualState.tone == PetBodyTone.DATA_MISSING) {
-        cs.onSurface
-    } else {
-        cs.onPrimaryContainer
-    }
-    val containerColor by animateColorAsState(targetContainerColor, animationSpec = colorSpec, label = "heroBg")
-    val contentColor by animateColorAsState(targetContentColor, animationSpec = colorSpec, label = "heroFg")
+    val contentColor = cs.onSurface
 
     val heartRate = uiState.currentHeartRateBpm.takeUnless { isPhoneOnlyIdle }
     // ウォッチがない人には体の状態がないので、見出しと説明のひと続きでアプリの使いどころを言う。
@@ -294,9 +275,9 @@ private fun HeroStatusCard(
     val canOpenOnWatch = uiState.isWatchConnected && !uiState.isSimulated && !isBreathing &&
         (!hasWatchData || uiState.motionState != MotionState.OFF_BODY)
 
-    ElevatedCard(
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = containerColor,
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = cs.surface,
             contentColor = contentColor
         ),
         shape = MaterialTheme.shapes.extraLarge,
@@ -350,12 +331,14 @@ private fun HeroStatusCard(
             }
 
             // 主役はペット。気持ちを記録した直後は表情だけを変え、名前は体の状態と並ばないよう下の記録カードに出す
-            OmamoriPetMobileAvatar(
-                visualState = visualState,
-                feeling = feeling,
-                description = stringResource(R.string.app_name),
-                size = HERO_PET_SIZE
-            )
+            PaperWindow {
+                OmamoriPetMobileAvatar(
+                    visualState = visualState,
+                    feeling = feeling,
+                    description = stringResource(R.string.app_name),
+                    size = HERO_PET_SIZE
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -478,8 +461,8 @@ private fun HeroStatusCard(
                     Button(
                         onClick = onOpenBreathing,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = cs.primary,
-                            contentColor = cs.onPrimary
+                            containerColor = cs.tertiary,
+                            contentColor = cs.onTertiary
                         ),
                         // 塗りのボタンは 1 つだけなので幅は文字なりにし、ペットより重くしない。
                         // とても大きな文字では左右の余白を詰めて、2 行の大きな面になるのを避ける
@@ -616,7 +599,7 @@ private fun AiReflectionCard(
         enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
         exit = ExitTransition.None
     ) {
-        // Hero (ElevatedCard) との優先順位の差を出すため、補助カードはシャドウなしの Filled Card を使う
+        // 切り絵と競合しないよう、補助カードはシャドウなしの Filled Card を使う
         Card(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow

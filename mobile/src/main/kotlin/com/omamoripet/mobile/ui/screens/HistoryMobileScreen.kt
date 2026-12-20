@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.omamoripet.mobile.ui.components.PaperHills
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
@@ -363,6 +364,7 @@ private fun WeekGlanceCard(
         shape = MaterialTheme.shapes.large,
         modifier = modifier
     ) {
+        PaperHills()
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(16.dp)
