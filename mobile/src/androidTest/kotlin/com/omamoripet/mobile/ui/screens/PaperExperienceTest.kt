@@ -75,7 +75,13 @@ class PaperExperienceTest {
         compose.onNodeWithText(context.getString(R.string.cta_breathe_phone))
             .performScrollTo().assertIsDisplayed().performClick()
         compose.mainClock.advanceTimeBy(500L)
-        compose.onNodeWithText(context.getString(R.string.breathing_inhale))
+        // The cue and cycle are exposed as one live region to avoid competing announcements.
+        val announcement = context.getString(
+            R.string.breathing_announce,
+            context.getString(R.string.breathing_inhale),
+            context.getString(R.string.breathing_cycle_progress, 1, 5)
+        )
+        compose.onNodeWithContentDescription(announcement)
             .performScrollTo().assertIsDisplayed()
     }
 }
