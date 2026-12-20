@@ -79,6 +79,7 @@ import com.omamoripet.mobile.sync.runWatchConnectionRefresh
 import com.omamoripet.mobile.ui.screens.BreathingMobileScreen
 import com.omamoripet.mobile.ui.screens.HistoryMobileScreen
 import com.omamoripet.mobile.ui.screens.FeelingDetailScreen
+import com.omamoripet.mobile.ui.screens.ExpandedHomeWidth
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
@@ -319,7 +320,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
-        val isExpanded = maxWidth >= 840.dp
+        val isExpanded = maxWidth >= ExpandedHomeWidth
 
         Scaffold(
             modifier = if (showTopLevelNav) {
