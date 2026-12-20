@@ -42,6 +42,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Decorative paper only. Health and feeling colours belong to the avatar.
@@ -124,6 +125,10 @@ private fun fibres(width: Float, height: Float, unit: Float): Path = Path().appl
         relativeLineTo(unit * (1f + random.nextFloat() * 3f), unit * (random.nextFloat() - 0.5f) * 3f)
     }
 }
+
+// Bound the paper buffers at the previous pixel budget. Keep the pet at native resolution.
+internal fun paperCacheScale(width: Float, height: Float): Float =
+    sqrt(1_200_000f / (width * height)).coerceAtMost(1f)
 
 private fun DrawScope.drawCentered(layer: GraphicsLayer) {
     translate(-layer.size.width / 2f, -layer.size.height / 2f) { drawLayer(layer) }
@@ -249,19 +254,22 @@ internal fun PaperWindow(
                     }
                 }
                 // 縮小すると画面外の端も見えるので、紙全体を原点の周りに記録する。
+                val paperScale = paperCacheScale(size.width, size.height)
                 fun recordPaper(path: Path, paint: DrawScope.() -> Unit): GraphicsLayer {
                     val bounds = path.getBounds()
-                    val w = ceil(maxOf(-bounds.left, bounds.right)).toInt() + 1
-                    val h = ceil(maxOf(-bounds.top, bounds.bottom)).toInt() + 1
+                    val w = ceil(maxOf(-bounds.left, bounds.right) * paperScale).toInt() + 1
+                    val h = ceil(maxOf(-bounds.top, bounds.bottom) * paperScale).toInt() + 1
                     return obtainGraphicsLayer().apply {
                         compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
                         record(size = IntSize(w * 2, h * 2)) {
-                            translate(w.toFloat(), h.toFloat()) { paint() }
+                            translate(w.toFloat(), h.toFloat()) {
+                                scale(paperScale, pivot = Offset.Zero) { paint() }
+                            }
                         }
                     }
                 }
-                // 1分間の呼吸用。大画面、初回の短い体験、動きの軽減時は追加バッファを使わない。
-                val cacheBreath = animate && breath != null && !compact && size.width * size.height <= 1_200_000f
+                // 1分間の呼吸用。半分未満の解像度になる場合、初回の短い体験、動きの軽減時は追加バッファを使わない。
+                val cacheBreath = animate && breath != null && !compact && paperScale >= 0.5f
                 val sheets = if (cacheBreath) layers.mapIndexed { i, path ->
                     recordPaper(path) { drawSheet(i, path) }
                 } else null
@@ -290,13 +298,14 @@ internal fun PaperWindow(
                                 scale(opening, pivot = Offset.Zero) {
                                     val cached = sheets?.get(i)
                                     if (cached == null) drawSheet(i, layer)
-                                    else drawCentered(cached)
+                                    else scale(1f / paperScale, pivot = Offset.Zero) { drawCentered(cached) }
                                 }
                             }
                         }
                         scale(1f - closed * 0.13f, pivot = Offset.Zero) {
-                            if (texture != null && pulse == 0f) drawCentered(texture)
-                            else drawTexture(pulse)
+                            if (texture != null && pulse == 0f) {
+                                scale(1f / paperScale, pivot = Offset.Zero) { drawCentered(texture) }
+                            } else drawTexture(pulse)
                         }
                         if (breath == null) {
                             val sun = light + Offset(dx * 4f, dy)
