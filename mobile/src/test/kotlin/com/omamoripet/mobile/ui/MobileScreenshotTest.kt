@@ -377,7 +377,21 @@ class MobileScreenshotTest {
         )
     }
 
-    /** 進み具合はペットと点だけ（3回目の「吸う」の途中）。秒数は出さない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_openWindow() {
+        captureBreathing(elapsedMs = 5_000L, animationsEnabled = true)
+        assertSecondsShown(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun breathing_ja_closingWindow() {
+        captureBreathing(elapsedMs = 11_500L, animationsEnabled = true)
+        assertSecondsShown(0)
+    }
+
+    /** 進み具合はペットと切り絵と点だけ（3回目の「吸う」の途中）。秒数は出さない。 */
     @Test
     @Config(qualifiers = "+ja")
     fun breathing_ja_motion() {

@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.ui.components.PaperWindow
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.shared.model.OmamoriState
@@ -101,12 +102,14 @@ internal fun HookPage(
             ) {
                 // 正面を向いた縦棒 2 本（心拍が少し高めの目）は一時停止の印に見えるため、
                 // ホームと同じ、あちこちを見るおだやかの顔にする
-                OmamoriPetMobileAvatar(
-                    state = OmamoriState.CALM,
-                    description = null,
-                    interactive = false,
-                    size = 136.dp
-                )
+                PaperWindow {
+                    OmamoriPetMobileAvatar(
+                        state = OmamoriState.CALM,
+                        description = null,
+                        interactive = false,
+                        size = 136.dp
+                    )
+                }
             }
         },
         onNext = onNext

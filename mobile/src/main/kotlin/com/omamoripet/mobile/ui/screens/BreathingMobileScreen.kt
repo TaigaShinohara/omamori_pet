@@ -53,6 +53,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +68,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.omamoripet.mobile.ui.components.PaperWindow
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
@@ -183,10 +186,12 @@ fun BreathingMobileScreen(
         { phaseProgressAnim.value.coerceIn(0f, 1f) }
     }
 
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
+            .background(if (dark) Color(0xFF142932) else Color(0xFFEEF2E5))
             .verticalScroll(rememberScrollState())
     ) {
         Column(
@@ -197,16 +202,18 @@ fun BreathingMobileScreen(
                 .fillMaxWidth()
                 .padding(24.dp)
         ) {
-            OmamoriPetMobileAvatar(
-                visualState = if (running) visualState.copy(mode = PetExpressionMode.BREATHING) else visualState,
-                description = null,
-                breathFractionProvider = breathFractionProvider,
-                interactive = false,
-                size = 160.dp,
-                celebrateTrigger = celebrateCount,
-                // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
-                inBreathingSession = true
-            )
+            PaperWindow(breath = breathFractionProvider) {
+                OmamoriPetMobileAvatar(
+                    visualState = if (running) visualState.copy(mode = PetExpressionMode.BREATHING) else visualState,
+                    description = null,
+                    breathFractionProvider = breathFractionProvider,
+                    interactive = false,
+                    size = 160.dp,
+                    celebrateTrigger = celebrateCount,
+                    // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
+                    inBreathingSession = true
+                )
+            }
 
             val shownPhase = if (completed) -1 else phaseIndex
             val cueText = breathingCueText(shownPhase)
@@ -252,6 +259,7 @@ fun BreathingMobileScreen(
                         }
                         Text(
                             text = breathingCueText(targetPhase),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             style = MaterialTheme.typography.headlineMedium,
                             textAlign = TextAlign.Center
                         )
