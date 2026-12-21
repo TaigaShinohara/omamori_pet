@@ -18,15 +18,15 @@ android {
         versionName = "1.1.0"
     }
 
-    // 専用鍵は .local/ に置く（リポジトリには入れない）。鍵がある環境では
-    // その鍵で署名し、無い環境では既定の署名に任せる。
+    // 1Password から復元した専用鍵を使用する。
     signingConfigs {
-        if (rootProject.file(".local/omamori.keystore").exists()) {
+        if (rootProject.extra.has("omamoriSigningProperties")) {
+            val properties = rootProject.extra["omamoriSigningProperties"] as java.util.Properties
             create("project") {
-                storeFile = rootProject.file(".local/omamori.keystore")
-                storePassword = "android"
-                keyAlias = "omamori"
-                keyPassword = "android"
+                storeFile = rootProject.extra["omamoriSigningKey"] as java.io.File
+                storePassword = properties.getProperty("storePassword")
+                keyAlias = properties.getProperty("keyAlias")
+                keyPassword = properties.getProperty("keyPassword")
             }
         }
     }
