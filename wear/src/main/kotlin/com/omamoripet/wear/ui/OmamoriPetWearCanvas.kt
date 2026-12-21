@@ -276,8 +276,9 @@ fun OmamoriPetWearAvatar(
         colorScheme.secondary
     } else {
         when (visualState.tone) {
-            PetBodyTone.DATA_MISSING -> colorScheme.outline
-            PetBodyTone.GREEN -> colorScheme.primary
+            // Keep the original avatar palette independent of paper and action colors.
+            PetBodyTone.DATA_MISSING -> Color(0xFF59699F)
+            PetBodyTone.GREEN -> Color(PetPalette.BODY_GREEN_ARGB)
             PetBodyTone.YELLOW -> Color(PetPalette.BODY_YELLOW_ARGB)
             PetBodyTone.RED -> Color(PetPalette.BODY_RED_ARGB)
             PetBodyTone.PURPLE -> Color(PetPalette.BODY_PURPLE_ARGB)

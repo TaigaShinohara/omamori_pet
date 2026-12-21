@@ -20,6 +20,7 @@ import org.w3c.dom.Node
 class WatchFaceColorTest {
 
     private val theme = OmamoriWearColorScheme
+    private val paper = File("src/main/res/drawable/paper_backdrop.xml")
     private val face = File("../watchface/src/main/res/raw/watchface.xml")
     private val preview = File("../watchface/src/main/res/drawable/watchface_preview.xml")
 
@@ -37,14 +38,22 @@ class WatchFaceColorTest {
         val layers = (0 until children.length).mapNotNull { children.item(it) as? Element }
             .takeWhile { it.tagName != "ComplicationSlot" }
             .filter { part ->
-                val oval = part.getElementsByTagName("Ellipse").item(0) as? Element
-                oval?.getAttribute("height")?.toIntOrNull() in 80..96
+                val image = part.getElementsByTagName("Image").item(0) as? Element
+                image?.getAttribute("resource") == "paper_dusk"
             }
-        assertEquals(3, layers.size)
-        layers.forEach { assertEquals(0, ambientAlpha(it)) }
+        val backdrop = layers.single()
+        assertEquals(0, ambientAlpha(backdrop))
+        assertEquals(225, backdrop.getAttribute("x").toInt() + backdrop.getAttribute("width").toInt() / 2)
+        assertTrue(File(preview.parentFile, "paper_dusk.png").isFile)
+        val previewXml = preview.readText()
+        val paths = parse(paper).getElementsByTagName("path")
+        for (index in 0 until paths.length) {
+            val path = paths.item(index) as Element
+            assertTrue(previewXml.contains(path.getAttribute("android:pathData")))
+        }
     }
 
-    /** テーマの役割の色か、ペット固有の色（体・眠りの姿）か、目の白と常時表示の黒だけを使う。 */
+    /** 切り絵・テーマの役割の色か、ペット固有の色（体・眠りの姿）か、目の白と常時表示の黒だけを使う。 */
     @Test
     fun colorsComeFromTheThemeOrThePet() {
         val themeColors = listOf(
@@ -53,10 +62,10 @@ class WatchFaceColorTest {
             theme.tertiary, theme.error
         ).map { it.rgb() }
         val petColors = listOf(
-            PetPalette.BODY_YELLOW_ARGB, PetPalette.BODY_RED_ARGB, PetPalette.BODY_PURPLE_ARGB
+            PetPalette.BODY_GREEN_ARGB, PetPalette.BODY_YELLOW_ARGB, PetPalette.BODY_RED_ARGB, PetPalette.BODY_PURPLE_ARGB
         ).map { "%06X".format(it and 0xFFFFFF) }
         val restingPet = colorsIn(File("src/main/res/drawable/pet_resting.xml"))
-        val allowed = (themeColors + petColors + restingPet + "FFFFFF" + "000000").toSet()
+        val allowed = (themeColors + petColors + restingPet + colorsIn(paper) + "FFFFFF" + "000000").toSet()
 
         listOf(face, preview).forEach { file ->
             assertEquals("${file.name} のテーマにない色", emptyList<String>(), colorsIn(file).filter { it !in allowed }.distinct())
@@ -68,12 +77,12 @@ class WatchFaceColorTest {
     fun heartMatchesTheHomeScreen() {
         val expected = "#FF${theme.onSurfaceVariant.rgb()}"
         val images = parse(face).getElementsByTagName("PartImage")
-        // 枠の種類（RANGED_VALUE・SHORT_TEXT・EMPTY）ごとに 1 つずつ、すべて同じ色で描く
+        // 専用心拍・旧スコア・短文・未設定のいずれでも同じ色で描く
         val hearts = (0 until images.length).map { images.item(it) as Element }
             .filter { image ->
                 (image.getElementsByTagName("Image").item(0) as Element).getAttribute("resource") == "ic_watchface_heart"
             }
-        assertEquals(3, hearts.size)
+        assertEquals(4, hearts.size)
         for (heart in hearts) {
             assertEquals(expected, heart.getAttribute("tintColor"))
             // 図形なので、常時表示の黒地でも 3:1 以上

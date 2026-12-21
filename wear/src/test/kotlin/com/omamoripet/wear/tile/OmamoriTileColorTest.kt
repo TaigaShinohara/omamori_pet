@@ -35,10 +35,10 @@ class OmamoriTileColorTest {
         val (texts, chip) = buildTile(watchState(bpm = 98, motion = MotionState.STILL_CONFIRMED))
 
         // 状態名、心拍、静止の状況の順
-        assertEquals(listOf(0xFFF9E9D6.toInt(), 0xFFF9E9D6.toInt(), 0xFFD5D8E5.toInt()), texts.map { it.color!!.argb })
+        assertEquals(listOf(0xFFF9E9D6.toInt(), 0xFFF9E9D6.toInt(), 0xFFE8D2D7.toInt()), texts.map { it.color!!.argb })
         assertEquals("98 bpm (+33)", texts[1].text.value)
-        assertEquals(0xFF8FD3B6.toInt(), chip.chipColors.backgroundColor.argb)
-        assertEquals(0xFF0A261B.toInt(), chip.chipColors.contentColor.argb)
+        assertEquals(0xFFFFB69B.toInt(), chip.chipColors.backgroundColor.argb)
+        assertEquals(0xFF411D22.toInt(), chip.chipColors.contentColor.argb)
     }
 
     /** 心拍を待つ間は見出しの「待機中」だけで伝え、下に同じ意味を重ねない。 */

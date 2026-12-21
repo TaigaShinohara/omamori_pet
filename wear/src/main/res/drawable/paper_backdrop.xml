@@ -1,7 +1,18 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="100dp" android:height="56dp"
-    android:viewportWidth="100" android:viewportHeight="56">
-    <path android:fillColor="#293458" android:pathData="M0,28 C0,8 31,1 50,1 S100,12 100,28 S76,55 50,55 S0,44 0,28Z"/>
-    <path android:fillColor="#3C4976" android:pathData="M9,28 C9,13 29,3 50,3 S91,14 91,28 S76,53 50,53 S9,44 9,28Z"/>
-    <path android:fillColor="#59699F" android:pathData="M18,28 C18,13 30,5 50,5 S82,12 82,28 S70,51 50,51 S18,45 18,28Z"/>
+    android:width="144dp" android:height="56dp"
+    android:viewportWidth="300" android:viewportHeight="116">
+    <!-- 紙の縁、夕空、奥の山 -->
+    <path android:fillColor="#492E49" android:pathData="M1,63 C9,17 93,0 151,3 C225,5 288,17 299,57 C307,88 221,111 153,114 C82,116 0,99 1,63 Z"/>
+    <path android:fillColor="#875169" android:pathData="M12,62 C20,31 80,9 147,9 C208,9 276,19 287,57 C290,86 218,107 148,108 C80,109 7,91 12,62 Z"/>
+    <path android:fillColor="#C06F78" android:pathData="M23,68 C24,37 89,13 144,16 C208,17 272,28 278,60 C276,84 217,102 144,101 C76,100 25,89 23,68 Z"/>
+    <path android:fillColor="#F6AC81" android:pathData="M43,67 C65,40 101,26 154,23 C205,21 252,42 259,63 C259,82 202,97 144,97 C80,96 45,84 43,67 Z"/>
+    <path android:fillColor="#FFDFAB" android:pathData="M63,70 C95,40 134,35 167,34 C208,33 213,53 237,65 C209,93 99,104 63,70 Z"/>
+    <!-- 月と星 -->
+    <path android:fillColor="#FFF2CD" android:pathData="M83,26 C65,27 64,52 82,54 C89,55 95,51 97,46 C83,49 75,36 83,26 Z M223,24 L225,30 L231,32 L225,34 L223,40 L221,34 L215,32 L221,30 Z M249,40 L250,43 L253,44 L250,45 L249,48 L248,45 L245,44 L248,43 Z M45,46 L46,50 L50,51 L46,52 L45,56 L44,52 L40,51 L44,50 Z"/>
+    <path android:fillColor="#A75970" android:pathData="M26,70 C80,40 89,75 139,75 C196,77 205,43 274,64 C249,99 61,128 26,70 Z"/>
+    <path android:fillColor="#593651" android:pathData="M11,76 C41,54 86,67 112,85 C143,102 181,88 216,72 C241,61 267,62 290,74 C255,112 66,129 11,76 Z"/>
+    <!-- 前景の葉 -->
+    <path android:fillColor="#F9D4AD" android:pathData="M71,101 C49,85 43,72 40,61 C50,63 58,73 56,82 C60,72 65,67 69,66 C71,75 66,83 60,87 L72,98 Z M57,90 C46,78 37,79 27,80 C34,90 43,93 57,90 Z M234,99 C248,88 256,73 261,55 C248,60 243,71 245,82 C240,68 236,64 227,60 C226,73 234,83 242,86 Z M245,91 C255,76 267,73 278,75 C270,86 260,92 245,91 Z"/>
+    <path android:fillColor="#D98886" android:pathData="M79,103 C71,91 73,80 82,74 C87,87 82,96 79,103 Z M221,102 C212,92 211,81 215,73 C225,79 228,93 221,102 Z"/>
+    <path android:fillColor="#35233C" android:pathData="M38,94 C75,89 104,99 147,101 C204,104 230,86 265,93 C230,112 187,115 143,115 C102,114 65,107 38,94 Z"/>
 </vector>

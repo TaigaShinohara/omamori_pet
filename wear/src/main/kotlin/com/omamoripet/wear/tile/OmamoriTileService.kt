@@ -35,7 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.guava.future
 
-private const val RESOURCES_VERSION = "7"
+private const val RESOURCES_VERSION = "8"
 private val tileDrawables = intArrayOf(
     R.drawable.paper_backdrop,
     R.drawable.pet_calm,
@@ -158,7 +158,7 @@ internal fun buildTileEntry(
                 .addContent(
                     LayoutElementBuilders.Image.Builder()
                         .setResourceId(context.resources.getResourceEntryName(R.drawable.paper_backdrop))
-                        .setWidth(DimensionBuilders.dp(100f))
+                        .setWidth(DimensionBuilders.dp(144f))
                         .setHeight(DimensionBuilders.dp(56f))
                         .build()
                 )

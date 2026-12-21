@@ -6,59 +6,72 @@
     android:viewportHeight="240">
     <!-- 背景と外周リング -->
     <path
-        android:fillColor="#101729"
+        android:fillColor="#1B1222"
         android:pathData="M120,0A120,120 0 1,1 119.99,0Z" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M120,16A104,104 0 1,1 119.99,16Z"
-        android:strokeColor="#303D61"
-        android:strokeWidth="6" />
+        android:pathData="M120,7.5A112.5,112.5 0 1,1 119.99,7.5Z"
+        android:strokeColor="#50334D"
+        android:strokeWidth="2" />
 
-    <path android:fillColor="#212E4A" android:pathData="M120,37A63,31 0 1,1 119.99,37Z" />
-    <path android:fillColor="#303D61" android:pathData="M120,38A53,30 0 1,1 119.99,38Z" />
-    <path android:fillColor="#414E72" android:pathData="M120,39A41,29 0 1,1 119.99,39Z" />
-    <!-- 上部：お守りペットのオーラとシルエット -->
-    <path
-        android:fillColor="#248FD3B6"
-        android:pathData="M120,38A30,30 0 1,1 119.99,38Z" />
-    <path
-        android:fillColor="#8FD3B6"
-        android:pathData="M120,44A24,24 0 1,1 119.99,44Z" />
-    <group
-        android:pivotX="126"
-        android:pivotY="62"
-        android:rotation="10">
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M118,56 h4.5 a1.8,1.8 0 0,1 1.8,1.8 v8 a1.8,1.8 0 0,1 -1.8,1.8 h-4.5 a1.8,1.8 0 0,1 -1.8,-1.8 v-8 a1.8,1.8 0 0,1 1.8,-1.8 z" />
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M129,57 h3.5 a1.5,1.5 0 0,1 1.5,1.5 v6.5 a1.5,1.5 0 0,1 -1.5,1.5 h-3.5 a1.5,1.5 0 0,1 -1.5,-1.5 v-6.5 a1.5,1.5 0 0,1 1.5,-1.5 z" />
+    <group android:scaleX="0.53333" android:scaleY="0.53333" android:translateX="40" android:translateY="12">
+        <!-- 紙の縁、夕空、奥の山 -->
+        <path android:fillColor="#492E49" android:pathData="M1,63 C9,17 93,0 151,3 C225,5 288,17 299,57 C307,88 221,111 153,114 C82,116 0,99 1,63 Z"/>
+        <path android:fillColor="#875169" android:pathData="M12,62 C20,31 80,9 147,9 C208,9 276,19 287,57 C290,86 218,107 148,108 C80,109 7,91 12,62 Z"/>
+        <path android:fillColor="#C06F78" android:pathData="M23,68 C24,37 89,13 144,16 C208,17 272,28 278,60 C276,84 217,102 144,101 C76,100 25,89 23,68 Z"/>
+        <path android:fillColor="#F6AC81" android:pathData="M43,67 C65,40 101,26 154,23 C205,21 252,42 259,63 C259,82 202,97 144,97 C80,96 45,84 43,67 Z"/>
+        <path android:fillColor="#FFDFAB" android:pathData="M63,70 C95,40 134,35 167,34 C208,33 213,53 237,65 C209,93 99,104 63,70 Z"/>
+        <!-- 月と星 -->
+        <path android:fillColor="#FFF2CD" android:pathData="M83,26 C65,27 64,52 82,54 C89,55 95,51 97,46 C83,49 75,36 83,26 Z M223,24 L225,30 L231,32 L225,34 L223,40 L221,34 L215,32 L221,30 Z M249,40 L250,43 L253,44 L250,45 L249,48 L248,45 L245,44 L248,43 Z M45,46 L46,50 L50,51 L46,52 L45,56 L44,52 L40,51 L44,50 Z"/>
+        <path android:fillColor="#A75970" android:pathData="M26,70 C80,40 89,75 139,75 C196,77 205,43 274,64 C249,99 61,128 26,70 Z"/>
+        <path android:fillColor="#593651" android:pathData="M11,76 C41,54 86,67 112,85 C143,102 181,88 216,72 C241,61 267,62 290,74 C255,112 66,129 11,76 Z"/>
+        <!-- 前景の葉 -->
+        <path android:fillColor="#F9D4AD" android:pathData="M71,101 C49,85 43,72 40,61 C50,63 58,73 56,82 C60,72 65,67 69,66 C71,75 66,83 60,87 L72,98 Z M57,90 C46,78 37,79 27,80 C34,90 43,93 57,90 Z M234,99 C248,88 256,73 261,55 C248,60 243,71 245,82 C240,68 236,64 227,60 C226,73 234,83 242,86 Z M245,91 C255,76 267,73 278,75 C270,86 260,92 245,91 Z"/>
+        <path android:fillColor="#D98886" android:pathData="M79,103 C71,91 73,80 82,74 C87,87 82,96 79,103 Z M221,102 C212,92 211,81 215,73 C225,79 228,93 221,102 Z"/>
+        <path android:fillColor="#35233C" android:pathData="M38,94 C75,89 104,99 147,101 C204,104 230,86 265,93 C230,112 187,115 143,115 C102,114 65,107 38,94 Z"/>
     </group>
-
-    <!-- 中央：時刻と日付 -->
+    <group android:scaleX="0.74" android:scaleY="0.74" android:translateX="31.2" android:translateY="-7.5">
+        <!-- 上部：お守りペットのオーラとシルエット -->
+        <path
+            android:fillColor="#248FD3B6"
+            android:pathData="M120,38A30,30 0 1,1 119.99,38Z" />
+        <path
+            android:fillColor="#8FD3B6"
+            android:pathData="M120,44A24,24 0 1,1 119.99,44Z" />
+        <group
+            android:pivotX="126"
+            android:pivotY="62"
+            android:rotation="10">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M118,56 h4.5 a1.8,1.8 0 0,1 1.8,1.8 v8 a1.8,1.8 0 0,1 -1.8,1.8 h-4.5 a1.8,1.8 0 0,1 -1.8,-1.8 v-8 a1.8,1.8 0 0,1 1.8,-1.8 z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M129,57 h3.5 a1.5,1.5 0 0,1 1.5,1.5 v6.5 a1.5,1.5 0 0,1 -1.5,1.5 h-3.5 a1.5,1.5 0 0,1 -1.5,-1.5 v-6.5 a1.5,1.5 0 0,1 1.5,-1.5 z" />
+        </group>
+    </group>
+    <!-- 10:08 -->
+    <path android:strokeColor="#F9E9D6" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M76,84 L83,79 L83,105 M101,79 C89,79 89,105 101,105 C113,105 113,79 101,79 Z M120,88 L120,88.2 M120,98 L120,98.2 M139,79 C127,79 127,105 139,105 C151,105 151,79 139,79 Z M161,91 C151,91 151,79 161,79 C171,79 171,91 161,91 C149,91 149,105 161,105 C173,105 173,91 161,91 Z" />
     <path
-        android:fillColor="#F9E9D6"
-        android:pathData="M78,88 h84 a4,4 0 0,1 4,4 v14 a4,4 0 0,1 -4,4 h-84 a4,4 0 0,1 -4,-4 v-14 a4,4 0 0,1 4,-4 z" />
-    <path
-        android:fillColor="#D5D8E5"
+        android:fillColor="#E8D2D7"
         android:pathData="M94,115 h52 a2.5,2.5 0 0,1 2.5,2.5 v0 a2.5,2.5 0 0,1 -2.5,2.5 h-52 a2.5,2.5 0 0,1 -2.5,-2.5 v0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
 
     <!-- 下部：左にハートと状況、右に心拍数を分けるカプセル -->
-    <path android:fillColor="#212E4A" android:strokeColor="#414E72" android:strokeWidth="1"
+    <path android:fillColor="#38263D" android:strokeColor="#80576C" android:strokeWidth="1"
         android:pathData="M55,135 H185 A20,20 0,0 1,185 175 H55 A20,20 0,0 1,55 135 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#D5D8E5" android:strokeWidth="1.6"
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1.6"
         android:pathData="M87,149 C81,141 74,147 79,153 L87,161 L95,153 C100,147 93,141 87,149 Z" />
-    <path android:fillColor="#D5D8E5" android:pathData="M74,165 H100 V168 H74 Z" />
-    <path android:strokeColor="#59699F" android:strokeWidth="0.8" android:pathData="M119,143 V168" />
+    <path android:fillColor="#E8D2D7" android:pathData="M74,165 H100 V168 H74 Z" />
+    <path android:strokeColor="#B88496" android:strokeWidth="0.8" android:pathData="M119,143 V168" />
     <path android:fillColor="#F9E9D6" android:pathData="M133,148 H157 V164 H133 Z M162,156 H180 V161 H162 Z" />
 
     <!-- 枠より下へ寄せた電池アイコン・残量と、画面内の短い弧ゲージ -->
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#D5D8E5" android:strokeWidth="1"
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1"
         android:pathData="M99,198 H110 V204 H99 Z" />
-    <path android:fillColor="#D5D8E5" android:pathData="M111,200 H113 V202 H111 Z M101,200 H103 V202 H101 Z M118,199 H140 V203 H118 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#303D61" android:strokeWidth="2.8" android:strokeLineCap="round"
+    <path android:fillColor="#E8D2D7" android:pathData="M111,200 H113 V202 H111 Z M101,200 H103 V202 H101 Z M118,199 H140 V203 H118 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#50334D" android:strokeWidth="2.8" android:strokeLineCap="round"
         android:pathData="M54,198 A105,105 0,0 0,186 198" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#D5D8E5" android:strokeWidth="2.8" android:strokeLineCap="round"
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="2.8" android:strokeLineCap="round"
         android:pathData="M54,198 A105,105 0,0 0,150 218" />
 </vector>
