@@ -7,7 +7,7 @@
     <Metadata key="CLOCK_TYPE" value="DIGITAL" />
     <Metadata key="STEP_COUNT_DISPLAY" value="FALSE" />
 
-    <Scene backgroundColor="#FF101729">
+    <Scene backgroundColor="#FF1B1222">
         <!-- WFF v2ではSceneの色を変換せず、Ambient専用の黒い背景を重ねる。 -->
         <PartDraw alpha="0" height="450" width="450" x="0" y="0">
             <Rectangle height="450" width="450" x="0" y="0">
@@ -29,31 +29,17 @@
                 x="14"
                 y="14">
                 <Stroke
-                    color="#FF303D61"
-                    thickness="8" />
+                    color="#FF50334D"
+                    thickness="4" />
             </Ellipse>
             <Variant mode="AMBIENT" target="alpha" value="0" />
         </PartDraw>
 
-        <!-- 紙の窓は点灯時のみ。上部のコンプリケーションの背面に置く。 -->
-        <PartDraw alpha="255" height="450" width="450" x="0" y="0">
-            <Ellipse width="202" height="96" x="124" y="32">
-                <Fill color="#FF212E4A" />
-            </Ellipse>
+        <!-- Wearの切り絵を1枚に合成。常時表示には描かない。 -->
+        <PartImage alpha="255" height="116" width="300" x="75" y="22">
+            <Image resource="paper_dusk" />
             <Variant mode="AMBIENT" target="alpha" value="0" />
-        </PartDraw>
-        <PartDraw alpha="255" height="450" width="450" x="0" y="0">
-            <Ellipse width="164" height="92" x="143" y="34">
-                <Fill color="#FF303D61" />
-            </Ellipse>
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-        </PartDraw>
-        <PartDraw alpha="255" height="450" width="450" x="0" y="0">
-            <Ellipse width="126" height="88" x="162" y="36">
-                <Fill color="#FF414E72" />
-            </Ellipse>
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-        </PartDraw>
+        </PartImage>
 
         <!-- 要素 1（上部）：お守りペット状態スロット（4状態・非威圧） -->
         <ComplicationSlot
@@ -87,6 +73,12 @@
 
                     <!-- 他社 RANGED_VALUE 差し替え時はテキスト表示へフォールバック -->
                     <Compare expression="is_external_ranged">
+                        <PartDraw height="64" width="140" x="0" y="16">
+                            <RoundRectangle cornerRadiusX="32" cornerRadiusY="32" height="64" width="140" x="0" y="0">
+                                <Fill color="#FF38263D" />
+                            </RoundRectangle>
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                        </PartDraw>
                         <PartText
                             alpha="255"
                             height="44"
@@ -416,6 +408,12 @@
             </Complication>
 
             <Complication type="MONOCHROMATIC_IMAGE">
+                <PartDraw height="92" width="92" x="24" y="2">
+                    <Ellipse height="92" width="92" x="0" y="0">
+                        <Fill color="#FF38263D" />
+                    </Ellipse>
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                </PartDraw>
                 <PartImage
                     alpha="255"
                     height="78"
@@ -429,6 +427,12 @@
             </Complication>
 
             <Complication type="SHORT_TEXT">
+                <PartDraw height="64" width="140" x="0" y="16">
+                    <RoundRectangle cornerRadiusX="32" cornerRadiusY="32" height="64" width="140" x="0" y="0">
+                        <Fill color="#FF38263D" />
+                    </RoundRectangle>
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                </PartDraw>
                 <PartText
                     alpha="255"
                     height="56"
@@ -455,11 +459,11 @@
             height="100"
             width="320"
             x="65"
-            y="120">
+            y="128">
             <TimeText
                 align="CENTER"
                 format="hh:mm"
-                height="86"
+                height="90"
                 hourFormat="SYNC_TO_DEVICE"
                 width="320"
                 x="0"
@@ -467,7 +471,7 @@
                 <Font
                     color="#FFF9E9D6"
                     family="SYNC_TO_DEVICE"
-                    size="76"
+                    size="82"
                     weight="SEMI_BOLD" />
             </TimeText>
             <Variant mode="AMBIENT" target="alpha" value="175" />
@@ -478,10 +482,10 @@
             height="28"
             width="240"
             x="105"
-            y="211">
+            y="216">
             <Text align="CENTER" ellipsis="TRUE" maxLines="1">
                 <Font
-                    color="#FFD5D8E5"
+                    color="#FFE8D2D7"
                     family="SYNC_TO_DEVICE"
                     size="20"
                     weight="NORMAL">
@@ -495,17 +499,10 @@
         <Group name="heartFrame" height="78" width="320" x="65" y="253">
             <PartDraw height="78" width="320" x="0" y="0">
                 <RoundRectangle cornerRadiusX="39" cornerRadiusY="39" height="76" width="318" x="1" y="1">
-                    <Fill color="#FF212E4A" />
-                    <Stroke color="#FF414E72" thickness="1.8" />
+                    <Fill color="#FF38263D" />
+                    <Stroke color="#FF80576C" thickness="1.8" />
                 </RoundRectangle>
                 <Variant mode="AMBIENT" target="alpha" value="0" />
-            </PartDraw>
-            <!-- ハートは Wear ホームと同じ onSurfaceVariant。緑はペットの状態の色なので、心拍の目印には使わない。 -->
-            <PartDraw height="48" width="2" x="148" y="15">
-                <Line startX="1" startY="0" endX="1" endY="48">
-                    <Stroke color="#FF59699F" thickness="1.2" />
-                </Line>
-                <Variant mode="AMBIENT" target="alpha" value="100" />
             </PartDraw>
         </Group>
         <ComplicationSlot
@@ -525,78 +522,86 @@
                 primaryProvider="com.omamoripet.app/com.omamoripet.wear.complication.WatchFaceHeartRateComplicationService"
                 primaryProviderType="RANGED_VALUE" />
             <Complication type="RANGED_VALUE">
-                <!-- 拍動：値（bpm）の間隔で1拍ごとに7%だけふくらむ。0なら止める。振幅と色は心拍の高さで変えない。 -->
-                <PartImage height="34" tintColor="#FFD5D8E5" width="34" x="50" y="10">
-                    <Image resource="ic_watchface_heart" />
-                    <Transform target="width" value="34 + 2.38 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                    <Transform target="height" value="34 + 2.38 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                    <Transform target="x" value="50 - 1.19 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                    <Transform target="y" value="10 - 1.19 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                    <Variant mode="AMBIENT" target="alpha" value="150" />
-                    <Variant mode="AMBIENT" target="width" value="34" />
-                    <Variant mode="AMBIENT" target="height" value="34" />
-                    <Variant mode="AMBIENT" target="x" value="50" />
-                    <Variant mode="AMBIENT" target="y" value="10" />
-                </PartImage>
-                <PartText height="25" width="116" x="9" y="44">
-                    <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFD5D8E5" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
-                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
-                        </Font>
-                    </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="160" />
-                </PartText>
-                <PartText height="58" width="83" x="149" y="10">
-                    <Text align="END" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD">
-                            <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
-                        </Font>
-                    </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="175" />
-                </PartText>
-                <PartText height="32" width="64" x="240" y="27">
-                    <Text align="START" maxLines="1">
-                        <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="20" weight="MEDIUM">bpm</Font>
-                    </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="175" />
-                </PartText>
+                <Condition>
+                    <Expressions>
+                        <Expression name="dedicated_bpm">[COMPLICATION.RANGED_VALUE_MAX] == 200</Expression>
+                    </Expressions>
+                    <Compare expression="dedicated_bpm">
+                        <!-- 拍動：値（bpm）の間隔で1拍ごとに7%だけふくらむ。0なら止める。振幅と色は心拍の高さで変えない。 -->
+                        <PartImage height="34" tintColor="#FFE8D2D7" width="34" x="50" y="10">
+                            <Image resource="ic_watchface_heart" />
+                            <Transform target="width" value="34 + 2.38 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
+                            <Transform target="height" value="34 + 2.38 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
+                            <Transform target="x" value="50 - 1.19 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
+                            <Transform target="y" value="10 - 1.19 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
+                            <Variant mode="AMBIENT" target="alpha" value="150" />
+                            <Variant mode="AMBIENT" target="width" value="34" />
+                            <Variant mode="AMBIENT" target="height" value="34" />
+                            <Variant mode="AMBIENT" target="x" value="50" />
+                            <Variant mode="AMBIENT" target="y" value="10" />
+                        </PartImage>
+                        <PartText height="25" width="116" x="9" y="44">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
+                                </Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="160" />
+                        </PartText>
+                        <PartText height="58" width="83" x="149" y="10">
+                            <Text align="END" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="175" />
+                        </PartText>
+                        <PartText height="32" width="64" x="240" y="27">
+                            <Text align="START" maxLines="1">
+                                <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="20" weight="MEDIUM">bpm</Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="175" />
+                        </PartText>
+                    </Compare>
+                    <!-- 旧プロバイダーの値はスコア。拍動を付けず単位込みの文言をそのまま表示。 -->
+                    <Default>
+                        <PartImage height="34" tintColor="#FFE8D2D7" width="34" x="34" y="22">
+                            <Image resource="ic_watchface_heart" />
+                            <Variant mode="AMBIENT" target="alpha" value="150" />
+                        </PartImage>
+                        <PartText height="34" width="228" x="76" y="22">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="22" weight="MEDIUM">
+                                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                                </Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="175" />
+                        </PartText>
+                    </Default>
+                </Condition>
             </Complication>
             <Complication type="SHORT_TEXT">
-                <PartImage height="34" tintColor="#FFD5D8E5" width="34" x="50" y="10">
+                <PartImage height="34" tintColor="#FFE8D2D7" width="34" x="34" y="22">
                     <Image resource="ic_watchface_heart" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
-                <PartText height="25" width="116" x="9" y="44">
+                <PartText height="34" width="228" x="76" y="22">
                     <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFD5D8E5" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
-                            <Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template>
-                        </Font>
-                    </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="160" />
-                </PartText>
-                <PartText height="58" width="83" x="149" y="10">
-                    <Text align="END" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="42" weight="SEMI_BOLD">
+                        <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="22" weight="MEDIUM">
                             <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
                         </Font>
-                    </Text>
-                    <Variant mode="AMBIENT" target="alpha" value="175" />
-                </PartText>
-                <PartText height="32" width="64" x="240" y="27">
-                    <Text align="START" maxLines="1">
-                        <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="20" weight="MEDIUM">bpm</Font>
                     </Text>
                     <Variant mode="AMBIENT" target="alpha" value="175" />
                 </PartText>
             </Complication>
             <Complication type="EMPTY">
-                <PartImage height="34" tintColor="#FFD5D8E5" width="34" x="50" y="10">
+                <PartImage height="34" tintColor="#FFE8D2D7" width="34" x="50" y="10">
                     <Image resource="ic_watchface_heart" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
                 <PartText height="25" width="116" x="9" y="44">
                     <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-                        <Font color="#FFD5D8E5" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
+                        <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="18" weight="NORMAL">
                             <Template>%s<Parameter expression="heart_waiting" /></Template>
                         </Font>
                     </Text>
@@ -622,7 +627,7 @@
             <!-- 弧の下地は残量に依らず共通。boundsは弧（丸端を含む）が収まる範囲。 -->
             <PartDraw height="64" width="278" x="86" y="366">
                 <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                    <Stroke color="#FF303D61" thickness="5" cap="ROUND" />
+                    <Stroke color="#FF50334D" thickness="5" cap="ROUND" />
                 </Arc>
                 <Variant mode="AMBIENT" target="alpha" value="0" />
             </PartDraw>
@@ -723,14 +728,14 @@
                         <PartDraw height="24" width="30" x="181" y="374">
                             <Variant mode="AMBIENT" target="y" value="340" />
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
-                                <Stroke color="#FFD5D8E5" thickness="1.8" />
+                                <Stroke color="#FFE8D2D7" thickness="1.8" />
                             </RoundRectangle>
                             <RoundRectangle cornerRadiusX="0.8" cornerRadiusY="0.8" height="5" width="3" x="26" y="9">
-                                <Fill color="#FFD5D8E5" />
+                                <Fill color="#FFE8D2D7" />
                             </RoundRectangle>
                             <Rectangle height="7" width="18" x="4" y="8">
                                 <Transform target="width" value="18.0 * [BATTERY_PERCENT] / 100.0" />
-                                <Fill color="#FFD5D8E5" />
+                                <Fill color="#FFE8D2D7" />
                             </Rectangle>
                         </PartDraw>
                         <PartText height="28" width="62" x="216" y="370">
@@ -739,7 +744,7 @@
                                 <Parameter expression="[BATTERY_PERCENT]" />
                             </ScreenReader>
                             <Text align="START" maxLines="1">
-                                <Font color="#FFD5D8E5" family="SYNC_TO_DEVICE" size="21" weight="NORMAL">
+                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="21" weight="NORMAL">
                                     <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
                                 </Font>
                             </Text>
@@ -747,7 +752,7 @@
                         <Group name="watchBatteryArcs" height="64" width="278" x="86" y="366">
                             <PartDraw height="64" width="278" x="0" y="0">
                                 <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                                    <Stroke color="#FFD5D8E5" thickness="5" cap="ROUND" />
+                                    <Stroke color="#FFE8D2D7" thickness="5" cap="ROUND" />
                                     <Transform target="endAngle" value="222 - 84 * [BATTERY_PERCENT] / 100.0" />
                                 </Arc>
                                 <Transform target="alpha" value="[BATTERY_PERCENT] &gt; 0 ? 255 : 0" />
