@@ -1,6 +1,6 @@
 import unittest
 
-from breathing_stalls import MS, PENDING, intervals, summarize
+from breathing_stalls import MS, PENDING, frame_rows, intervals, stages, summarize
 
 
 def frame(actual, ready):
@@ -32,3 +32,28 @@ class StallReportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StageTest(unittest.TestCase):
+    def setUp(self):
+        self.rows = list(frame_rows([
+            "---PROFILEDATA---",
+            "Flags,HandleInputStart,DrawStart,SyncQueued,SyncStart,SwapBuffers,",
+            "1,3000000,4000000,6000000,9000000,13000000,",
+            "0,3000000,4000000,6000000,9000000,13000000,",
+        ]))
+
+    def test_only_one_swap_in_ready_window(self):
+        lines = [frame(10, 2), frame(112, 13)]
+        self.assertEqual(list(stages(lines, self.rows)), [(1, 2, 3, 4)])
+        self.assertEqual(list(stages(lines, self.rows * 2)), [None])
+        self.assertEqual(list(stages(lines, [])), [None])
+
+    def test_unknown_start_and_previous_swap_are_unmatched(self):
+        for start in (0, 13):
+            lines = [frame(15, start), frame(125, 50)]
+            self.assertEqual(list(stages(lines, self.rows)), [None])
+
+    def test_skip_short_gaps_and_long_post_ready_waits(self):
+        lines = [frame(10, 1), frame(110, 13), frame(230, 120)]
+        self.assertEqual(list(stages(lines, self.rows)), [])
