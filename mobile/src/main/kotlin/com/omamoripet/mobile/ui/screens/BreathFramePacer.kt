@@ -1,5 +1,7 @@
 package com.omamoripet.mobile.ui.screens
 
+private const val SMOOTH_NS = 25_000_000L
+
 /** Only pace the animated pose. Cues and completion always use elapsed real time. */
 internal class BreathFramePacer {
     private var cycle = 0
@@ -22,13 +24,13 @@ internal class BreathFramePacer {
         val gap = frameNs - previous
         if (limited) {
             // Observe every callback, including skipped poses. A hold cannot prove recovery.
-            smoothNs = if (!phaseChanged && gap in 1L..25_000_000L) smoothNs + gap else 0L
+            smoothNs = if (!phaseChanged && gap in 1L..SMOOTH_NS) smoothNs + gap else 0L
             if (smoothNs >= 750_000_000L) {
                 limited = false
                 smoothNs = 0L
             }
         } else if (!phaseChanged && previous >= 0 && gap in 1L..200_000_000L) {
-            if (gap > 25_000_000L) late++
+            if (gap > SMOOTH_NS) late++
             if (++intervals == 24) {
                 limited = late >= 4
                 intervals = 0
@@ -38,7 +40,12 @@ internal class BreathFramePacer {
         previous = frameNs
         // Accept two slightly early 60 Hz ticks instead of waiting a third (~50 ms).
         // At 90/120 Hz the usual cadence is still every third/fourth tick.
-        if (!phaseChanged && limited && frameNs - lastDraw < 29_000_000L) return false
+        // A single late callback already reduced the rate. Skipping it again
+        // turns e.g. 27 + 27 ms into a visible 54 ms gap. Test the callback
+        // gap separately so three normal 120 Hz ticks still don't trigger a draw.
+        if (!phaseChanged && limited && gap <= SMOOTH_NS && frameNs - lastDraw < 29_000_000L) {
+            return false
+        }
         lastDraw = frameNs
         return true
     }

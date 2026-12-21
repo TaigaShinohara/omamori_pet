@@ -37,6 +37,25 @@ class BreathFramePacerTest {
     }
 
     @Test
+    fun lateCallbacksAreNotThrottledTwice() {
+        triggerLimit()
+        for (gap in listOf(26L, 27L, 28L, 27L, 45L)) {
+            assertTrue(tick(gap))
+        }
+        assertFalse(tick(16))
+        assertTrue(tick(17))
+    }
+
+    @Test
+    fun highRefreshRateStillGroupsNormalCallbacks() {
+        triggerLimit()
+        repeat(2) { assertFalse(tick(11)) }
+        assertTrue(tick(11))
+        repeat(3) { assertFalse(tick(9)) }
+        assertTrue(tick(9))
+    }
+
+    @Test
     fun stableCallbacksRestoreFullRateWithinTheSameCycle() {
         triggerLimit()
         repeat(23) {

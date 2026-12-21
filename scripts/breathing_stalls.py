@@ -8,8 +8,7 @@ MS = 1_000_000
 PENDING = (1 << 63) - 1
 
 
-def intervals(lines):
-    """Yield (actual interval, time ready before presentation) in nanoseconds."""
+def windows(lines):
     previous = None
     for line in lines:
         fields = line.split()
@@ -20,10 +19,46 @@ def intervals(lines):
             # Never infer a stall across a missing or still-pending frame.
             previous = None
             continue
-        if previous is not None and actual > previous:
+        if previous is not None and actual > previous[0]:
             wait = actual - ready if 0 < ready <= actual else None
-            yield actual - previous, wait
-        previous = actual
+            yield actual - previous[0], wait, previous[1], ready
+        previous = actual, ready if 0 < ready <= actual else None
+
+
+def intervals(lines):
+    """Yield (actual interval, time ready before presentation) in nanoseconds."""
+    for gap, wait, _, _ in windows(lines):
+        yield gap, wait
+
+
+def frame_rows(lines):
+    header = None
+    for line in lines:
+        fields = line.strip().rstrip(",").split(",")
+        if fields[0] == "---PROFILEDATA---":
+            header = None
+        elif fields[0] == "Flags":
+            header = fields
+        elif header and fields[0] == "0" and len(fields) == len(header):
+            yield dict(zip(header, map(int, fields)))
+
+
+def stages(lines, rows):
+    """Temporal candidates only. Android 11 provides no shared frame ID here."""
+    for gap, wait, start, end in windows(lines):
+        if gap <= 100 * MS or wait is None or wait > 100 * MS:
+            continue
+        matches = [r for r in rows if start and start < r["SwapBuffers"] <= end]
+        if len(matches) != 1:
+            yield None
+            continue
+        r = matches[0]
+        points = [r[k] for k in ("HandleInputStart", "DrawStart", "SyncQueued",
+                                  "SyncStart", "SwapBuffers")]
+        if points[0] <= 0 or points != sorted(points):
+            yield None
+            continue
+        yield tuple(round((b - a) / MS, 2) for a, b in zip(points, points[1:]))
 
 
 def summarize(samples):
@@ -47,11 +82,20 @@ def summarize(samples):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("captures", type=Path, nargs="+")
+    parser.add_argument("--stages", action="store_true",
+                        help="compare each capture with its sibling gfxinfo .stats file")
     args = parser.parse_args()
+    if args.stages:
+        print("candidate ms: input_to_draw draw_to_sync_queue sync_wait sync_to_swap")
     samples = []
     for path in args.captures:
-        with path.open() as lines:
-            window = list(intervals(lines))
+        lines = path.read_text().splitlines()
+        window = list(intervals(lines))
+        if args.stages:
+            with path.with_suffix(".stats").open() as stats:
+                rows = list(frame_rows(stats))
+            for result in stages(lines, rows):
+                print(path.name, result if result is not None else "unmatched")
         if not window:
             parser.error(f"{path}: no consecutive presentation timestamps")
         samples.extend(window)
