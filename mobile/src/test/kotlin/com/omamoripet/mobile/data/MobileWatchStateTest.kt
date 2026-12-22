@@ -2,6 +2,7 @@ package com.omamoripet.mobile.data
 
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.health.RestingHeartRateBaseline
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -9,6 +10,7 @@ import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
 import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
+import com.omamoripet.shared.sync.OmamoriJson
 import com.omamoripet.shared.sync.WatchLivePayload
 import org.junit.Assert.*
 import org.junit.Test
@@ -264,5 +266,18 @@ class MobileWatchStateTest {
         assertEquals(65, updated.restingBaselineBpm)
         assertEquals(BaselineSource.WATCH_LEARNED, updated.baselineSource)
         assertEquals(PetHeartRateColor.RED, updated.petHeartRateColor)
+    }
+
+    @Test
+    fun `the phone shows the activity sent by the watch and tolerates older watches`() {
+        fun state(json: String) = MobileUiState(activityLevel = ActivityLevel.STILL)
+            .withWatchMeasurements(OmamoriJson.decodeOrNull<WatchLivePayload>(json)!!)
+        val base = """"currentHeartRateBpm":90,"restingBaselineBpm":65,"baselineSource":"WATCH_LEARNED",""" +
+            """"motionState":"RECENT_MOVEMENT","omamoriState":"ELEVATED_AT_REST","calmScore":70,"isWatchOnBody":true,""" +
+            """"isSimulated":false,"updatedAtEpochMs":1000,"petHeartRateColor":"YELLOW""""
+        val light = state("""{$base,"activityLevel":"LIGHT"}""")
+        assertEquals(ActivityLevel.LIGHT, light.activityLevel)
+        assertEquals(PetHeartRateColor.YELLOW, light.petHeartRateColor)
+        assertNull(state("{$base}").activityLevel)
     }
 }

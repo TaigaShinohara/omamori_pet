@@ -52,6 +52,22 @@ enum class MotionState {
     OFF_BODY
 }
 
+/**
+ * いまの動きの強さ。[MotionState] は通知の判定に使う静止の確認、こちらは文字盤とペットの表示で
+ * 「動いている間も判断できるか」を決めるのに使う。
+ */
+@Serializable
+enum class ActivityLevel {
+    /** 3 分以上じっとしている */
+    STILL,
+    /** 机仕事・家事・会話などの軽い動き。同じくらい動いているときのいつもの心拍と比べる */
+    LIGHT,
+    /** 歩行・運動中。心拍だけでは緊張と見分けられないので、気持ちは言わない */
+    ACTIVE,
+    /** 歩行・運動のあと、心拍が落ち着くのを待っている */
+    RECOVERING
+}
+
 @Serializable
 enum class AlertSuppressionReason {
     NONE,
@@ -77,7 +93,13 @@ data class BiometricSnapshot(
     val sustainedElevationSeconds: Int,
     val sampledAtEpochMs: Long,
     val isSimulated: Boolean = false,
-    val sustainedPetElevationSeconds: Int = 0
+    val sustainedPetElevationSeconds: Int = 0,
+    /** 動きの強さ。分からないとき（古い保存や計測前）は null。 */
+    val activityLevel: ActivityLevel? = null,
+    /** 軽く動いているときのいつもの心拍。null なら安静時の基準から見積もる。 */
+    val lightBaselineBpm: Int? = null,
+    /** 軽い動きの基準より高い状態が、じっとしている間も含めて続いた秒数。 */
+    val sustainedLightElevationSeconds: Int = 0
 )
 
 @Serializable

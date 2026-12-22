@@ -60,7 +60,9 @@
 
     <string name="baseline_label">Base %1$d bpm</string>
     <string name="still_confirmed">Still 3m+</string>
-    <string name="recent_movement">Rest not confirmed</string>
+    <string name="motion_light">Light movement</string>
+    <string name="motion_active">Active</string>
+    <string name="motion_recovering">Settling down</string>
     <string name="off_body">Off wrist</string>
     <string name="demo_badge">DEMO</string>
     <string name="state_title_demo">%1$s (%2$s)</string>
@@ -89,7 +91,8 @@
     <string name="comp_context_needs_permission">Needs access</string>
     <string name="tile_quiet_hours">Quiet hours</string>
     <string name="tile_needs_permission">Heart rate access needed</string>
-    <string name="comp_context_moving">Rest unknown</string>
+    <string name="comp_context_moving">Active</string>
+    <string name="comp_context_recovering">Settling</string>
     <string name="comp_context_breathing">Breathing</string>
     <string name="comp_context_slightly_restless">A bit restless</string>
     <string name="comp_context_tense">Maybe tense</string>

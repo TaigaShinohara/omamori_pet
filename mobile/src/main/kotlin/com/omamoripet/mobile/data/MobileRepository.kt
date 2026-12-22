@@ -25,6 +25,7 @@ import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SleepScoreSummary
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MeasurementFreshness
@@ -96,6 +97,8 @@ data class MobileUiState(
     val restingBaselineBpm: Int = 65,
     val baselineSource: BaselineSource = BaselineSource.DEFAULT_FALLBACK,
     val motionState: MotionState = MotionState.OFF_BODY,
+    /** 動きの強さ。古いウォッチは送らない。 */
+    val activityLevel: ActivityLevel? = null,
     val calmScore: Int = 0,
     val isSimulated: Boolean = false,
     val demoMode: MobileDemoMode = MobileDemoMode.LIVE_WATCH,
@@ -752,6 +755,7 @@ class MobileRepository(
                     currentHeartRateBpm = base + 24,
                     restingBaselineBpm = base,
                     motionState = MotionState.RECENT_MOVEMENT,
+                    activityLevel = ActivityLevel.RECOVERING,
                     calmScore = 84,
                     isSimulated = true
                 )

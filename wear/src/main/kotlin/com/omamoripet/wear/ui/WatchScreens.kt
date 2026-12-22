@@ -86,6 +86,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
@@ -285,6 +286,7 @@ fun HomeWatchScreen(
                         bpm = bpm,
                         delta = delta,
                         motionState = motionState,
+                        activity = uiState.snapshot.activityLevel,
                         baselineBpm = baselineBpm,
                         transformation = transformation,
                         modifier = Modifier
@@ -428,6 +430,7 @@ private fun BiometricSummaryPanel(
     bpm: Int?,
     delta: Int?,
     motionState: MotionState,
+    activity: ActivityLevel?,
     baselineBpm: Int,
     transformation: SurfaceTransformation,
     modifier: Modifier = Modifier
@@ -442,11 +445,7 @@ private fun BiometricSummaryPanel(
     } else {
         null
     }
-    val motionText = when (motionState) {
-        MotionState.STILL_CONFIRMED -> stringResource(R.string.still_confirmed)
-        MotionState.RECENT_MOVEMENT -> stringResource(R.string.recent_movement)
-        MotionState.OFF_BODY -> stringResource(R.string.off_body)
-    }
+    val motionText = stringResource(resolveMotionLabelRes(motionState, activity))
 
     WatchStatusSurface(transformation = transformation, modifier = modifier) {
         if (bpmLine != null) {

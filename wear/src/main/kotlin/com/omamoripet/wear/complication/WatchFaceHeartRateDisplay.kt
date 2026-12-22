@@ -1,5 +1,6 @@
 package com.omamoripet.wear.complication
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -16,7 +17,7 @@ internal data class WatchFaceHeartRateDisplay(
 private const val BEAT_BPM_MIN = 30
 private const val BEAT_BPM_MAX = 200
 
-/** 静止中に心拍が高めのときの言葉。心拍だけで気持ちは決められないので、言い切らない。 */
+/** 心拍が高めのときの言葉。心拍だけで気持ちは決められないので、言い切らない。 */
 private fun elevatedLabel(color: PetHeartRateColor?): Int = when (color) {
     null -> R.string.comp_context_slightly_restless
     PetHeartRateColor.YELLOW -> R.string.comp_context_tense
@@ -29,7 +30,8 @@ internal fun resolveWatchFaceHeartRateDisplay(
     motion: MotionState,
     state: OmamoriState,
     pause: MonitoringPause = MonitoringPause.NONE,
-    petHeartRateColor: PetHeartRateColor? = null
+    petHeartRateColor: PetHeartRateColor? = null,
+    activity: ActivityLevel? = null
 ): WatchFaceHeartRateDisplay {
     // Off-body readings can be cached; never show them as a current measurement.
     if (bpm == null || bpm <= 0 || motion == MotionState.OFF_BODY) {
@@ -43,7 +45,9 @@ internal fun resolveWatchFaceHeartRateDisplay(
         return WatchFaceHeartRateDisplay("--", reason)
     }
     val label = when {
-        motion == MotionState.RECENT_MOVEMENT -> R.string.comp_context_moving
+        // 軽く動いている間は判断を続ける。歩行・運動とその直後だけ、気持ちを言わない
+        motion == MotionState.RECENT_MOVEMENT && activity == ActivityLevel.RECOVERING -> R.string.comp_context_recovering
+        motion == MotionState.RECENT_MOVEMENT && activity != ActivityLevel.LIGHT -> R.string.comp_context_moving
         state == OmamoriState.BREATHING -> R.string.comp_context_breathing
         state == OmamoriState.ELEVATED_AT_REST -> elevatedLabel(petHeartRateColor)
         else -> R.string.comp_context_calm

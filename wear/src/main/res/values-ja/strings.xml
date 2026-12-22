@@ -60,7 +60,9 @@
 
     <string name="baseline_label">目\u2060安\u00A0%1$d\u00A0bpm</string>
     <string name="still_confirmed">静\u2060止\u00A03\u2060分+</string>
-    <string name="recent_movement">静\u2060止\u2060を\u200B確\u2060認\u2060中</string>
+    <string name="motion_light">軽\u2060い\u200B動\u2060き</string>
+    <string name="motion_active">活\u2060動\u2060中</string>
+    <string name="motion_recovering">ひ\u2060と\u2060休\u2060み\u2060中</string>
     <string name="off_body">未装着</string>
     <string name="demo_badge">デモ中</string>
     <string name="state_title_demo">%1$s（%2$s）</string>
@@ -89,7 +91,8 @@
     <string name="comp_context_needs_permission">許可が必要</string>
     <string name="tile_quiet_hours">おやすみ時間</string>
     <string name="tile_needs_permission">心拍の許可が必要</string>
-    <string name="comp_context_moving">静止を確認中</string>
+    <string name="comp_context_moving">活動中</string>
+    <string name="comp_context_recovering">ひと休み中</string>
     <string name="comp_context_breathing">深呼吸中</string>
     <string name="comp_context_slightly_restless">少しそわそわ</string>
     <string name="comp_context_tense">緊張ぎみかも</string>

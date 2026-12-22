@@ -269,7 +269,8 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
                 uiState.snapshot.motionState,
                 uiState.evaluation.state,
                 uiState.monitoringPause,
-                uiState.evaluation.petHeartRateColor
+                uiState.evaluation.petHeartRateColor,
+                uiState.snapshot.activityLevel
             ),
             launchWatchAppPendingIntent(this, openBreathing = false),
             uiState.glanceExpiresAt
@@ -278,7 +279,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
         if (type == ComplicationType.SHORT_TEXT || type == ComplicationType.RANGED_VALUE) {
-            buildData(type, resolveWatchFaceHeartRateDisplay(68, MotionState.RECENT_MOVEMENT, OmamoriState.CALM))
+            buildData(type, resolveWatchFaceHeartRateDisplay(68, MotionState.STILL_CONFIRMED, OmamoriState.CALM))
         } else null
 
     /**

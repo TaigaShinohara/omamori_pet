@@ -1,5 +1,6 @@
 package com.omamoripet.shared.domain
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.AlertSuppressionReason
 import com.omamoripet.shared.model.BaselineSource
@@ -245,5 +246,44 @@ class CalmStateEvaluatorTest {
         assertEquals(OmamoriState.BREATHING, result.state)
         assertFalse(result.shouldTriggerAlert)
         assertEquals(AlertSuppressionReason.ALREADY_BREATHING, result.suppressionReason)
+    }
+
+    private fun light(bpm: Int, seconds: Int, level: ActivityLevel? = ActivityLevel.LIGHT) = CalmStateEvaluator.evaluate(
+        baseSnapshot(bpm = bpm, motion = MotionState.RECENT_MOVEMENT).copy(
+            activityLevel = level, lightBaselineBpm = 78, sustainedLightElevationSeconds = seconds
+        ),
+        false, 0L, 14, defaultPrefs
+    )
+
+    @Test
+    fun `light movement is judged against the usual heart rate for light movement and never alerts`() {
+        assertEquals(OmamoriState.CALM, light(87, 600).state) // 安静時 +23 でも、軽い動きのいつもより +9
+        assertEquals(OmamoriState.CALM, light(90, 59).state)
+        val colors = mapOf(88 to null, 93 to PetHeartRateColor.YELLOW, 108 to PetHeartRateColor.RED, 118 to PetHeartRateColor.PURPLE)
+        for ((bpm, color) in colors) {
+            val result = light(bpm, 600)
+            assertEquals(OmamoriState.ELEVATED_AT_REST, result.state)
+            assertEquals(color, result.petHeartRateColor)
+            assertFalse(result.shouldTriggerAlert)
+        }
+    }
+
+    @Test
+    fun `walking and its recovery never read a high heart rate as tension`() {
+        for (level in listOf(ActivityLevel.ACTIVE, ActivityLevel.RECOVERING, null)) {
+            val result = light(130, 600, level)
+            assertEquals(OmamoriState.CALM, result.state)
+            assertNull(result.petHeartRateColor)
+        }
+    }
+
+    @Test
+    fun `a high state carries over when light movement becomes still`() {
+        val still = baseSnapshot(bpm = 92).copy(
+            activityLevel = ActivityLevel.STILL, lightBaselineBpm = 78, sustainedLightElevationSeconds = 200
+        )
+        val result = CalmStateEvaluator.evaluate(still, false, 0L, 14, defaultPrefs)
+        assertEquals(OmamoriState.ELEVATED_AT_REST, result.state)
+        assertFalse(result.shouldTriggerAlert) // 通知は、じっとしている間の継続時間だけで決める
     }
 }
