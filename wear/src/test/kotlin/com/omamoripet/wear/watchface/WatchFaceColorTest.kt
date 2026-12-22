@@ -103,6 +103,10 @@ class WatchFaceColorTest {
         val gauges = (0 until slots.length).map { slots.item(it) as Element }.filter { it.getAttribute("slotId") in setOf("4", "5") }
         assertEquals(listOf("heart_gauge_slot", "sleep_gauge_slot"), gauges.map { it.getAttribute("name") })
         for ((slot, start) in gauges.zip(listOf("236", "124"))) {
+            // 実機はタップ範囲の外を描かないので、弧の下端まで枠全体を含める
+            val bounds = slot.getElementsByTagName("BoundingBox").item(0) as Element
+            assertEquals(slot.getAttribute("height"), bounds.getAttribute("height"))
+            assertEquals(slot.getAttribute("width"), bounds.getAttribute("width"))
             val arcs = slot.getElementsByTagName("Arc")
             assertTrue(arcs.length > 0)
             for (index in 0 until arcs.length) {

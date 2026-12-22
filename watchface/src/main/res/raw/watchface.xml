@@ -564,6 +564,7 @@
         </ComplicationSlot>
 
         <!-- 左右のふちのゲージ。心拍は40〜140 bpm、睡眠スコアは0〜100を下から上へ。常時表示では弧を隠す。 -->
+        <!-- BoundingBox は描画も切り取る（実機のPixel Watch 4で確認）。タップ範囲を狭める目的で縮めない。 -->
         <ComplicationSlot
             displayName="@string/slot_heart_name"
             height="236"
@@ -574,7 +575,7 @@
             width="92"
             x="16"
             y="110">
-            <BoundingBox height="150" width="92" x="0" y="0" />
+            <BoundingBox height="236" width="92" x="0" y="0" />
             <DefaultProviderPolicy
                 defaultSystemProvider="HEART_RATE"
                 defaultSystemProviderType="SHORT_TEXT"
@@ -689,7 +690,7 @@
             width="92"
             x="342"
             y="110">
-            <BoundingBox height="150" width="92" x="0" y="0" />
+            <BoundingBox height="236" width="92" x="0" y="0" />
             <DefaultProviderPolicy
                 defaultSystemProvider="EMPTY"
                 defaultSystemProviderType="EMPTY"
