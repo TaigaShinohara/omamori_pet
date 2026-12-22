@@ -75,6 +75,7 @@ import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriMotion
 import com.omamoripet.shared.domain.CalmStateEvaluator
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -460,7 +461,13 @@ private fun HeroStatusCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             val motionText = stringResource(
-                                if (isRecentMovement) R.string.motion_moving else R.string.motion_still
+                                when {
+                                    !isRecentMovement -> R.string.motion_still
+                                    uiState.activityLevel == ActivityLevel.LIGHT -> R.string.motion_light
+                                    uiState.activityLevel == ActivityLevel.ACTIVE -> R.string.motion_active
+                                    uiState.activityLevel == ActivityLevel.RECOVERING -> R.string.motion_recovering
+                                    else -> R.string.motion_moving
+                                }
                             )
                             Text(text = "$motionText\u00A0·", style = motionStyle)
                         }

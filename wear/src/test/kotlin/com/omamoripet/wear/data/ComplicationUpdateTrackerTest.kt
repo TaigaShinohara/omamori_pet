@@ -1,5 +1,6 @@
 package com.omamoripet.wear.data
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.AlertSuppressionReason
 import com.omamoripet.shared.model.CalmEvaluation
 import com.omamoripet.shared.model.MotionState
@@ -206,5 +207,17 @@ class ComplicationUpdateTrackerTest {
         assertEquals(1f, resolvePetComplicationCode(OmamoriState.ELEVATED_AT_REST))
         assertEquals(2f, resolvePetComplicationCode(OmamoriState.RESTING))
         assertEquals(3f, resolvePetComplicationCode(OmamoriState.BREATHING))
+    }
+
+    @Test
+    fun `activity changes refresh the words but not more often than every 30 seconds`() {
+        val tracker = ComplicationUpdateTracker()
+        fun push(level: ActivityLevel, nowMs: Long) = tracker.evaluateTargetsAndMark(
+            OmamoriState.CALM, MotionState.RECENT_MOVEMENT, 72, 90, nowMs, activityLevel = level
+        ).heartRate
+        assertTrue(push(ActivityLevel.LIGHT, 1_000_000L))
+        assertFalse(push(ActivityLevel.ACTIVE, 1_015_000L))
+        assertTrue(push(ActivityLevel.ACTIVE, 1_030_000L))
+        assertFalse(push(ActivityLevel.ACTIVE, 1_065_000L))
     }
 }

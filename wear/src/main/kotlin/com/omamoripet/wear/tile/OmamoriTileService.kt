@@ -29,6 +29,7 @@ import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.data.withoutReading
 import com.omamoripet.wear.ui.OmamoriWearColorScheme
 import com.omamoripet.wear.ui.resolvePetDrawableRes
+import com.omamoripet.wear.ui.resolveMotionLabelRes
 import com.omamoripet.wear.ui.resolvePetStateLabelRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,8 +129,7 @@ internal fun buildTileEntry(
             MonitoringPause.QUIET_HOURS -> context.getString(R.string.tile_quiet_hours)
             MonitoringPause.NONE -> null
         }
-        uiState.snapshot.motionState == MotionState.STILL_CONFIRMED -> context.getString(R.string.still_confirmed)
-        else -> context.getString(R.string.recent_movement)
+        else -> context.getString(resolveMotionLabelRes(uiState.snapshot.motionState, uiState.snapshot.activityLevel))
     }
     val petResourceId = context.resources.getResourceEntryName(
         resolvePetDrawableRes(state, petHeartRateColor = petHeartRateColor)

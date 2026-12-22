@@ -5,6 +5,7 @@ import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.MotionState
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 /**
@@ -173,8 +174,74 @@ data class LearnedDay(
 /** 保存する学習の中身。日ごとの件数だけを持ち、時刻や生の並びは持たない。 */
 @Serializable
 data class LearnedBaseline(
-    val days: List<LearnedDay> = emptyList()
+    val days: List<LearnedDay> = emptyList(),
+    /** 軽く動いているときの心拍（[LightActivityBaselineLearner]）。 */
+    val lightDays: List<LearnedDay> = emptyList()
 )
+
+/** 心拍の件数を日ごとに [daysKept] 日ぶんだけ持つ。 */
+internal class DailyHeartRates(private val daysKept: Int, private val zone: () -> ZoneId) {
+    private val days = sortedMapOf<Long, MutableMap<Int, Int>>()
+
+    fun load(saved: List<LearnedDay>) {
+        days.clear()
+        saved.forEach { day ->
+            val counts = day.counts.filter { (bpm, count) -> bpm in LEARNABLE_BPM && count > 0 }
+            if (counts.isNotEmpty()) days[day.epochDay] = counts.toMutableMap()
+        }
+    }
+
+    /** 学習した場合は true。範囲外の値だけを捨てる。 */
+    fun record(bpm: Int, atEpochMs: Long): Boolean {
+        if (bpm !in LEARNABLE_BPM) return false
+        val day = epochDay(atEpochMs)
+        val counts = days.getOrPut(day) { mutableMapOf() }
+        counts[bpm] = (counts[bpm] ?: 0) + 1
+        days.headMap(day - daysKept + 1).clear()
+        return true
+    }
+
+    fun snapshot(): List<LearnedDay> = days.map { (day, counts) -> LearnedDay(day, counts.toMap()) }
+
+    fun sampleCount(nowEpochMs: Long): Int = recent(nowEpochMs).sumOf { it.values.sum() }
+
+    /**
+     * 件数が [minSamplesPerDay] 以上ある日の [percentile] を出し、日をまたいだ中央値を返す。
+     * 足りる日がまだなければ null。
+     */
+    fun typicalBpm(percentile: Double, minSamplesPerDay: Int, nowEpochMs: Long): Int? =
+        DayReserveRules.median(
+            recent(nowEpochMs).filter { it.values.sum() >= minSamplesPerDay }.mapNotNull { percentileOf(it, percentile) }
+        )
+
+    /** 日を分けずに、いまある件数だけで出す値。1 件もなければ null。 */
+    fun pooledBpm(percentile: Double, nowEpochMs: Long): Int? {
+        val pooled = mutableMapOf<Int, Int>()
+        recent(nowEpochMs).forEach { day -> day.forEach { (bpm, count) -> pooled.merge(bpm, count, Int::plus) } }
+        return percentileOf(pooled, percentile)
+    }
+
+    private fun recent(nowEpochMs: Long): Collection<Map<Int, Int>> {
+        val today = epochDay(nowEpochMs)
+        return days.subMap(today - daysKept + 1, today + 1).values
+    }
+
+    private fun percentileOf(counts: Map<Int, Int>, percentile: Double): Int? {
+        val index = ((counts.values.sum() - 1) * percentile).toInt()
+        var seen = 0
+        for ((bpm, count) in counts.toSortedMap()) {
+            seen += count
+            if (seen > index) return bpm
+        }
+        return null
+    }
+
+    private fun epochDay(epochMs: Long): Long = Instant.ofEpochMilli(epochMs).atZone(zone()).toLocalDate().toEpochDay()
+
+    private companion object {
+        val LEARNABLE_BPM = 38..140
+    }
+}
 
 /**
  * 起きて静止しているときの、本人の「いつもの心拍」をウォッチで学習する。
@@ -187,6 +254,7 @@ data class LearnedBaseline(
  *   高い値の影響は、日ごとの 30 パーセンタイルと日をまたいだ中央値で抑える。
  * - Health Connect の安静時心拍は睡眠中に近い値で、起きて静止しているときより低く出やすい。
  *   比べる条件が違うので、ウォッチで学習した日がまだないときの仮の基準にだけ使う。
+ * - 学習した日がまだない間も、測るたびに仮の基準を本人の値へ寄せる（[minSamplesPerDay] 件で置き換わる）。
  */
 class RestingBaselineLearner(
     private val defaultFallbackBpm: Int = 65,
@@ -200,19 +268,14 @@ class RestingBaselineLearner(
         /** 基準に使う日数（今日を含む）。 */
         const val DAYS_KEPT = 14
         private const val DAY_PERCENTILE = 0.30
-        private val LEARNABLE_BPM = 38..140
     }
 
-    private val days = sortedMapOf<Long, MutableMap<Int, Int>>()
+    private val days = DailyHeartRates(daysKept, zone)
     private var healthConnectBaselineBpm: Int? = null
     private var healthConnectMeasuredAtMs: Long? = null
 
     fun loadInitial(learned: LearnedBaseline, healthConnectBpm: Int?, measuredAtEpochMs: Long? = null) {
-        days.clear()
-        learned.days.forEach { day ->
-            val counts = day.counts.filter { (bpm, count) -> bpm in LEARNABLE_BPM && count > 0 }
-            if (counts.isNotEmpty()) days[day.epochDay] = counts.toMutableMap()
-        }
+        days.load(learned.days)
         updateHealthConnectBaseline(healthConnectBpm, measuredAtEpochMs)
     }
 
@@ -222,14 +285,8 @@ class RestingBaselineLearner(
     }
 
     /** 学習した場合は true。範囲外の値だけを捨てる。 */
-    fun recordStillSample(bpm: Int, atEpochMs: Long = System.currentTimeMillis()): Boolean {
-        if (bpm !in LEARNABLE_BPM) return false
-        val day = epochDay(atEpochMs)
-        val counts = days.getOrPut(day) { mutableMapOf() }
-        counts[bpm] = (counts[bpm] ?: 0) + 1
-        days.headMap(day - daysKept + 1).clear()
-        return true
-    }
+    fun recordStillSample(bpm: Int, atEpochMs: Long = System.currentTimeMillis()): Boolean =
+        days.record(bpm, atEpochMs)
 
     fun updateHealthConnectBaseline(bpm: Int?, measuredAtEpochMs: Long? = System.currentTimeMillis()) {
         healthConnectBaselineBpm = bpm?.takeIf { it in 38..120 }
@@ -244,38 +301,27 @@ class RestingBaselineLearner(
     }
 
     /** 保存用の中身。 */
-    fun snapshot(): LearnedBaseline =
-        LearnedBaseline(days.map { (day, counts) -> LearnedDay(day, counts.toMap()) })
+    fun snapshot(): LearnedBaseline = LearnedBaseline(days.snapshot())
 
     fun resolveBaseline(nowEpochMs: Long = System.currentTimeMillis()): ResolvedBaseline {
-        learnedBpmOrNull(nowEpochMs)?.let { return ResolvedBaseline(bpm = it, source = BaselineSource.WATCH_LEARNED) }
+        days.typicalBpm(DAY_PERCENTILE, minSamplesPerDay, nowEpochMs)?.let {
+            return ResolvedBaseline(bpm = it, source = BaselineSource.WATCH_LEARNED)
+        }
         val hc = healthConnectBaselineBpm?.takeIf {
             MeasurementFreshness.isFresh(healthConnectMeasuredAtMs, nowEpochMs, MeasurementFreshness.HEALTH_CONNECT_MAX_AGE_MS)
         }
-        if (hc != null) return ResolvedBaseline(bpm = hc, source = BaselineSource.HEALTH_CONNECT)
-        return ResolvedBaseline(bpm = defaultFallbackBpm, source = BaselineSource.DEFAULT_FALLBACK)
+        return ResolvedBaseline(
+            bpm = refineProvisional(hc ?: defaultFallbackBpm, nowEpochMs),
+            source = if (hc != null) BaselineSource.HEALTH_CONNECT else BaselineSource.DEFAULT_FALLBACK
+        )
     }
 
-    private fun learnedBpmOrNull(nowEpochMs: Long): Int? {
-        val today = epochDay(nowEpochMs)
-        val dayValues = days.subMap(today - daysKept + 1, today + 1).values.mapNotNull(::dayPercentile)
-        return DayReserveRules.median(dayValues)
+    /** 仮の基準 [provisionalBpm] を、これまでに測れた件数のぶんだけ本人の値へ寄せる。 */
+    private fun refineProvisional(provisionalBpm: Int, nowEpochMs: Long): Int {
+        val measured = days.pooledBpm(DAY_PERCENTILE, nowEpochMs) ?: return provisionalBpm
+        val weight = (days.sampleCount(nowEpochMs).toDouble() / minSamplesPerDay).coerceAtMost(1.0)
+        return (provisionalBpm + (measured - provisionalBpm) * weight).roundToInt()
     }
-
-    /** 1 日分の 30 パーセンタイル。件数が足りない日は null。 */
-    private fun dayPercentile(counts: Map<Int, Int>): Int? {
-        val total = counts.values.sum()
-        if (total < minSamplesPerDay) return null
-        val index = ((total - 1) * DAY_PERCENTILE).toInt()
-        var seen = 0
-        for ((bpm, count) in counts.toSortedMap()) {
-            seen += count
-            if (seen > index) return bpm
-        }
-        return null
-    }
-
-    private fun epochDay(epochMs: Long): Long = Instant.ofEpochMilli(epochMs).atZone(zone()).toLocalDate().toEpochDay()
 }
 
 /**

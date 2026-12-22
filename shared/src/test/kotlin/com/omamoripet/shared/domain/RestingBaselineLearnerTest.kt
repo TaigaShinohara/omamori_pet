@@ -101,4 +101,14 @@ class RestingBaselineLearnerTest {
     private companion object {
         const val DAY_MS = 86_400_000L
     }
+
+    @Test
+    fun `the provisional baseline moves toward the wearer with every reading`() {
+        val learner = learner()
+        val seen = (0 until 5).map { minute ->
+            learner.recordStillSample(75, at(100, 600L + minute))
+            learner.resolveBaseline(at(100)).bpm
+        }
+        assertEquals(listOf(67, 69, 71, 73, 75), seen)
+    }
 }

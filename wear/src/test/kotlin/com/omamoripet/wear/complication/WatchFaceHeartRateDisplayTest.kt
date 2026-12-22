@@ -1,5 +1,6 @@
 package com.omamoripet.wear.complication
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -81,5 +82,18 @@ class WatchFaceHeartRateDisplayTest {
             assertEquals(WatchFaceHeartRateDisplay("68", R.string.comp_context_calm, 68),
                 resolveWatchFaceHeartRateDisplay(68, MotionState.STILL_CONFIRMED, OmamoriState.CALM, pause))
         }
+    }
+
+    @Test
+    fun `light movement keeps the words and only walking or its recovery replaces them`() {
+        fun labelOf(activity: ActivityLevel?, state: OmamoriState, color: PetHeartRateColor? = null) =
+            resolveWatchFaceHeartRateDisplay(97, MotionState.RECENT_MOVEMENT, state, petHeartRateColor = color, activity = activity)
+                .contextLabelRes
+        assertEquals(R.string.comp_context_calm, labelOf(ActivityLevel.LIGHT, OmamoriState.CALM))
+        assertEquals(R.string.comp_context_tense,
+            labelOf(ActivityLevel.LIGHT, OmamoriState.ELEVATED_AT_REST, PetHeartRateColor.YELLOW))
+        assertEquals(R.string.comp_context_breathing, labelOf(ActivityLevel.LIGHT, OmamoriState.BREATHING))
+        assertEquals(R.string.comp_context_moving, labelOf(ActivityLevel.ACTIVE, OmamoriState.CALM))
+        assertEquals(R.string.comp_context_recovering, labelOf(ActivityLevel.RECOVERING, OmamoriState.CALM))
     }
 }

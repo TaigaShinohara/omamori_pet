@@ -25,6 +25,9 @@
 
     <string name="motion_still">3⁠分⁠以⁠上​じ⁠っ⁠と</string>
     <string name="motion_moving">じ⁠っ⁠と​し⁠て⁠い⁠る⁠か​確⁠認⁠中</string>
+    <string name="motion_light">軽\u2060い\u200B動\u2060き</string>
+    <string name="motion_active">活\u2060動\u2060中</string>
+    <string name="motion_recovering">ひ\u2060と\u2060休\u2060み\u2060中</string>
 
     <string name="cta_breathe_phone">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="cta_breathe_watch">ウ\u2060ォ\u2060ッ\u2060チ\u2060で\u200B開\u2060く</string>

@@ -49,6 +49,7 @@ internal fun MobileUiState.withWatchMeasurements(payload: WatchLivePayload): Mob
         restingBaselineBpm = baselineBpm,
         baselineSource = baselineSource,
         motionState = payload.motionState,
+        activityLevel = payload.activityLevel,
         calmScore = if (staleReading) 0 else payload.calmScore,
         isSimulated = payload.isSimulated,
         lastWatchSyncMs = payload.liveAtEpochMs,

@@ -1,5 +1,6 @@
 package com.omamoripet.shared.sync
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
@@ -42,7 +43,9 @@ data class WatchLivePayload(
     /** watch が送った時刻。[updatedAtEpochMs] は計測時刻。古い watch は送らない。 */
     val publishedAtEpochMs: Long? = null,
     /** アプリを閉じている間の計測を休んでいる理由。古い watch は送らない。 */
-    val monitoringPause: MonitoringPause = MonitoringPause.NONE
+    val monitoringPause: MonitoringPause = MonitoringPause.NONE,
+    /** 動きの強さ。古い watch は送らない。 */
+    val activityLevel: ActivityLevel? = null
 ) {
     /** watch が生きて状態を知らせた時刻。接続と状態の鮮度はこれで判定する。 */
     val liveAtEpochMs: Long get() = publishedAtEpochMs ?: updatedAtEpochMs
@@ -67,7 +70,8 @@ fun BiometricSnapshot.toWatchLivePayload(
     updatedAtEpochMs = if (isSimulated) publishedAtEpochMs else sampledAtEpochMs,
     petHeartRateColor = petHeartRateColor,
     publishedAtEpochMs = publishedAtEpochMs,
-    monitoringPause = monitoringPause
+    monitoringPause = monitoringPause,
+    activityLevel = activityLevel
 )
 
 @Serializable

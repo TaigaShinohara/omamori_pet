@@ -26,12 +26,14 @@ import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.omamoripet.shared.domain.ActivityLevelTracker
 import com.omamoripet.shared.domain.BaselineLearningHours
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.MotionStillnessTracker
 import com.omamoripet.shared.domain.FreshHeartRateTracker
 import com.omamoripet.shared.domain.RestingBaselineLearner
 import com.omamoripet.shared.domain.SustainedElevationTracker
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.CalmEventAction
 import com.omamoripet.shared.model.CalmEventRecord
@@ -138,6 +140,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
     private val stillnessTracker = MotionStillnessTracker(requiredStillMs = 180_000L, accelVarianceThreshold = 0.35)
     private val motionWindow = MotionSampleWindow()
+    private val stepWindow = StepWindow()
+    private val activityTracker = ActivityLevelTracker()
     private val bodyStateTracker = WatchBodyStateTracker()
 
     private val sensorStateLock = Any()
@@ -154,8 +158,13 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private var screenOnElapsedMs: Long? = null
     private var lastEvaluationElapsedMs = 0L
     private var latestMotionState: MotionState = MotionState.RECENT_MOVEMENT
+    private var latestActivityLevel: ActivityLevel? = null
     private val alertElevationTracker = SustainedElevationTracker()
     private val petElevationTracker = SustainedElevationTracker()
+    /** じっとしている間と軽く動いている間を通して数える。手首を動かすたびに数え直さない。 */
+    private val lightElevationTracker = SustainedElevationTracker()
+    @Volatile
+    private var stepDetectorRegistered = false
     private var accelRegistered = false
     private var offBodySensorRegistered = false
     private var currentAccelBatchLatencyUs = ACCEL_BATCH_LATENCY_INTERACTIVE_US
@@ -181,6 +190,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private var lastSyncedPetHeartRateColor: PetHeartRateColor? = null
     private var lastSyncedBaselineBpm: Int? = null
     private var lastSyncedMotion: MotionState? = null
+    private var lastSyncedActivity: ActivityLevel? = null
     private var lastSyncedOnBody: Boolean? = null
     private var lastSyncedPause: MonitoringPause? = null
     private var lastSyncedBpm: Int? = null
@@ -416,6 +426,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             if (accelRegistered) {
                 currentAccelBatchLatencyUs = batchLatencyUs
             }
+            // 歩行の見分けに使う。ない端末では加速度だけで見分ける
+            stepDetectorRegistered = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)?.let {
+                manager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL, batchLatencyUs, handler)
+            } ?: false
         }
     }
 
@@ -425,16 +439,20 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             if (accelRegistered) {
                 manager?.unregisterListener(this)
                 accelRegistered = false
+                stepDetectorRegistered = false
             }
         }
         motionWindow.clear()
+        stepWindow.clear()
     }
 
     private fun unregisterSensors() {
         changeHeartRateMode(HeartRateMode.STOPPED)
         stillnessTracker.reset()
+        activityTracker.reset()
         alertElevationTracker.reset()
         petElevationTracker.reset()
+        lightElevationTracker.reset()
         unregisterAccelerometer()
         unregisterOffBodySensor()
         val resetState = bodyStateTracker.reset()
@@ -444,6 +462,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (event.sensor.type == Sensor.TYPE_STEP_DETECTOR) {
+            stepWindow.record(event.timestamp / 1_000_000L)
+            return
+        }
         if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
         val x = event.values[0].toDouble()
         val y = event.values[1].toDouble()
@@ -453,6 +475,20 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private fun recordActivity(atElapsed: Long, variance: Double?, lightBaselineBpm: Int): ActivityLevel? =
+        activityTracker.record(
+            atMs = atElapsed,
+            accelVariance = variance,
+            recentSteps = if (stepDetectorRegistered) {
+                stepWindow.stepsWithin(atElapsed, ActivityLevelTracker.STEP_WINDOW_MS)
+            } else {
+                null
+            },
+            isStillConfirmed = latestMotionState == MotionState.STILL_CONFIRMED,
+            bpm = heartRates.current(atElapsed)?.bpm,
+            lightBaselineBpm = lightBaselineBpm
+        )
 
     private fun computeAccelVariance(nowElapsed: Long): Double? =
         motionWindow.variance(nowElapsed, currentAccelBatchLatencyUs / 1_000L + 6_000L, ACCEL_VARIANCE_SAMPLES)
@@ -573,7 +609,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             ) {
                 val now = System.currentTimeMillis()
                 val empty = old.copy(currentHeartRateBpm = null, motionState = MotionState.RECENT_MOVEMENT,
-                    sampledAtEpochMs = now, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
+                    sampledAtEpochMs = now, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0,
+                    activityLevel = null, sustainedLightElevationSeconds = 0)
                 val evaluation = repository.updateSensorSnapshot(empty)
                 pushLiveStateIfNeeded(empty, evaluation, forceUrgent = true, now = now)
             } else {
@@ -595,12 +632,15 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
         val previousEvaluationElapsedMs = lastEvaluationElapsedMs
         val gapDecision = TickGapPolicy.evaluate(previousEvaluationElapsedMs, nowElapsed)
+        val lightBaselineBpm = repository.resolveLightBaseline(baseline.bpm)
         if (gapDecision.resetStillness) {
             stillnessTracker.reset()
+            activityTracker.reset()
         }
         if (gapDecision.resetElevation) {
             alertElevationTracker.reset()
             petElevationTracker.reset()
+            lightElevationTracker.reset()
         }
         lastEvaluationElapsedMs = nowElapsed
 
@@ -608,8 +648,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             heartRates.drainNew()
             unregisterAccelerometer()
             stillnessTracker.reset()
+            activityTracker.reset()
             alertElevationTracker.reset()
             petElevationTracker.reset()
+            lightElevationTracker.reset()
             lastEvaluationElapsedMs = 0L
             if (isExplicitlyOffBody) {
                 repository.feelingContext.movement(now, MotionState.OFF_BODY)
@@ -659,6 +701,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         EvaluationSchedule.motionCatchUpPoints(previousEvaluationElapsedMs, nowElapsed).forEach { atElapsed ->
             val pastVariance = computeAccelVariance(atElapsed) ?: return@forEach
             latestMotionState = stillnessTracker.recordSample(atElapsed, pastVariance)
+            recordActivity(atElapsed, pastVariance, lightBaselineBpm)
             repository.feelingContext.movement(now - (nowElapsed - atElapsed), latestMotionState)
         }
 
@@ -668,6 +711,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             sensorManager?.flush(this)
         } else {
             latestMotionState = stillnessTracker.recordSample(nowElapsed, variance)
+            latestActivityLevel = recordActivity(nowElapsed, variance, lightBaselineBpm)
         }
         when {
             isExplicitlyOffBody -> repository.feelingContext.movement(now, MotionState.OFF_BODY)
@@ -680,11 +724,17 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val isStillOnBody = isWatchOnBody && latestMotionState == MotionState.STILL_CONFIRMED
         // 値の大きさでは学習を拒まない（いまの基準が低すぎると、拒んだ分だけ二度と直らなくなる）。
         // 高い値は学習側の日ごとの 30 パーセンタイルと日をまたいだ中央値で抑え、夜は睡眠中の心拍を混ぜない
-        if (!currentState.isCalibrating && bpm != null && isStillOnBody &&
+        val isLightOnBody = isWatchOnBody && !isStillOnBody && latestActivityLevel == ActivityLevel.LIGHT
+        if (!currentState.isCalibrating && bpm != null && (isStillOnBody || isLightOnBody) &&
             BaselineLearningHours.isLearningHour(LocalTime.now().hour, currentState.preferences)
         ) {
             heartRates.takeForLearning(nowElapsed, BASELINE_LEARNING_INTERVAL_MS)?.let {
-                repository.recordStillHeartRateSample(it.bpm, bootClock.toEpochMs(it.measuredAtElapsedMs))
+                val measuredAtMs = bootClock.toEpochMs(it.measuredAtElapsedMs)
+                if (isStillOnBody) {
+                    repository.recordStillHeartRateSample(it.bpm, measuredAtMs)
+                } else {
+                    repository.recordLightHeartRateSample(it.bpm, measuredAtMs)
+                }
             }
         }
         val sustainedSec = alertElevationTracker.recordReadings(
@@ -692,6 +742,15 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         )
         val sustainedPetSec = petElevationTracker.recordReadings(
             newReadings, isStillOnBody, baseline.bpm, CalmStateEvaluator.PET_ELEVATION_THRESHOLD_BPM, nowElapsed
+        )
+        // まとめて遅れて届いた、歩いている間の心拍は数えない
+        val judgeableSince = activityTracker.judgeableSinceMs
+        val sustainedLightSec = lightElevationTracker.recordReadings(
+            newReadings.filter { judgeableSince != null && it.measuredAtElapsedMs >= judgeableSince },
+            isStillOnBody || isLightOnBody,
+            lightBaselineBpm,
+            CalmStateEvaluator.LIGHT_ELEVATION_THRESHOLD_BPM,
+            nowElapsed
         )
 
         val effectiveMotion = if (isWatchOnBody) latestMotionState else MotionState.OFF_BODY
@@ -706,6 +765,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 prevSnap.isWatchOnBody == isWatchOnBody &&
                 prevSnap.sustainedElevationSeconds == sustainedSec &&
                 prevSnap.sustainedPetElevationSeconds == sustainedPetSec &&
+                prevSnap.sustainedLightElevationSeconds == sustainedLightSec &&
+                prevSnap.activityLevel == latestActivityLevel &&
                 !prevSnap.isSimulated
             if (unchangedNoReading) prevSnap.sampledAtEpochMs else now
         }
@@ -719,7 +780,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             sustainedElevationSeconds = sustainedSec,
             sustainedPetElevationSeconds = sustainedPetSec,
             sampledAtEpochMs = sampledAtMs,
-            isSimulated = false
+            isSimulated = false,
+            activityLevel = latestActivityLevel,
+            lightBaselineBpm = lightBaselineBpm,
+            sustainedLightElevationSeconds = sustainedLightSec
         )
 
         val evaluation = repository.updateSensorSnapshot(snapshot)
@@ -752,6 +816,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             currentState.isCalibrating ||
             sustainedSec > 0 ||
             sustainedPetSec > 0 ||
+            sustainedLightSec > 0 ||
             evaluation.state == OmamoriState.ELEVATED_AT_REST
         registerAccelerometer(
             if (stayActive) ACCEL_BATCH_LATENCY_INTERACTIVE_US else ACCEL_BATCH_LATENCY_IDLE_US
@@ -782,6 +847,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             lastSyncedMotion != snapshot.motionState ||
             lastSyncedOnBody != snapshot.isWatchOnBody ||
             lastSyncedPause != pause
+        // 動きの強さだけの変化は急がずに送る（通知や接続の判断には使わない）
+        val activityChanged = lastSyncedActivity != snapshot.activityLevel
         val bpmDelta = abs((snapshot.currentHeartRateBpm ?: -1) - (lastSyncedBpm ?: -1))
         val elapsed = now - lastSyncPushMs
         val minBpmInterval = if (isScreenInteractive) SYNC_MIN_BPM_DELTA_INTERACTIVE_MS else SYNC_MIN_BPM_DELTA_SCREEN_OFF_MS
@@ -790,7 +857,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val heartbeatInterval = if (isScreenInteractive) SYNC_HEARTBEAT_INTERVAL_MS else SYNC_HEARTBEAT_SCREEN_OFF_INTERVAL_MS
         val heartbeatDue = snapshot.isWatchOnBody && now - lastUrgentPushMs >= heartbeatInterval
 
-        if (forceUrgent || stateChanged || significantBpmChange || heartbeatDue) {
+        if (forceUrgent || stateChanged || activityChanged || significantBpmChange || heartbeatDue) {
             val urgent = forceUrgent || stateChanged || heartbeatDue
             val sent = syncClient.pushLiveState(
                 payload = snapshot.toWatchLivePayload(
@@ -809,6 +876,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 lastSyncedPetHeartRateColor = evaluation.petHeartRateColor
                 lastSyncedBaselineBpm = snapshot.restingBaselineBpm
                 lastSyncedMotion = snapshot.motionState
+                lastSyncedActivity = snapshot.activityLevel
                 lastSyncedOnBody = snapshot.isWatchOnBody
                 lastSyncedPause = pause
                 lastSyncedBpm = snapshot.currentHeartRateBpm

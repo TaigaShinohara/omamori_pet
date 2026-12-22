@@ -14,11 +14,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.omamoripet.shared.domain.forReserve
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.ReserveLevel
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.domain.ResolvedBaseline
 import com.omamoripet.shared.domain.LearnedBaseline
+import com.omamoripet.shared.domain.LightActivityBaselineLearner
 import com.omamoripet.shared.domain.RestingBaselineLearner
 import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BaselineSource
@@ -162,7 +164,8 @@ internal fun WatchUiState.forDisplay(now: Long = System.currentTimeMillis()): Wa
 }
 
 internal fun WatchUiState.withoutReading(): WatchUiState {
-    val missing = snapshot.copy(currentHeartRateBpm = null, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
+    val missing = snapshot.copy(currentHeartRateBpm = null, sustainedElevationSeconds = 0,
+        sustainedPetElevationSeconds = 0, sustainedLightElevationSeconds = 0)
     return copy(snapshot = missing, evaluation = evaluate(missing))
 }
 
@@ -225,6 +228,7 @@ class WatchStateRepository(
         val ALERT_COUNT = intPreferencesKey("alert_count")
         val LAST_LIVE_BPM = intPreferencesKey("last_live_bpm")
         val LAST_MOTION_STATE = stringPreferencesKey("last_motion_state")
+        val LAST_ACTIVITY_LEVEL = stringPreferencesKey("last_activity_level")
         val LAST_ON_BODY = booleanPreferencesKey("last_on_body")
         val LAST_SAMPLE_EPOCH_MS = longPreferencesKey("last_sample_epoch_ms")
         val LAST_SIM_SCENARIO = stringPreferencesKey("last_sim_scenario")
@@ -246,6 +250,7 @@ class WatchStateRepository(
     internal val feelingContext = WatchFeelingContext(context, scope)
     private val baselineLock = Any()
     private val baselineLearner = RestingBaselineLearner()
+    private val lightLearner = LightActivityBaselineLearner()
 
     private val petStateRequester by lazy {
         ComplicationDataSourceUpdateRequester.create(
@@ -433,6 +438,7 @@ class WatchStateRepository(
         val hcBaseline = prefs[Keys.HC_BASELINE_BPM]?.toIntOrNull()
         val resolved = synchronized(baselineLock) {
             baselineLearner.loadInitial(learned ?: LearnedBaseline(), hcBaseline, prefs[Keys.HC_MEASURED_AT])
+            lightLearner.load(learned?.lightDays.orEmpty())
             if (legacySamples.isNotEmpty()) {
                 baselineLearner.loadLegacySamples(legacySamples)
                 samplesDirty = true
@@ -464,6 +470,11 @@ class WatchStateRepository(
         } else {
             MotionState.RECENT_MOVEMENT
         }
+        val restoredActivity = if (isFreshSnapshot) {
+            ActivityLevel.entries.firstOrNull { it.name == prefs[Keys.LAST_ACTIVITY_LEVEL] }
+        } else {
+            null
+        }
         val restoredOnBody = if (isFreshSnapshot) (prefs[Keys.LAST_ON_BODY] ?: true) else true
         val restoredSustainedSec = if (isFreshSnapshot) (prefs[Keys.LAST_SUSTAINED_ELEVATION_SEC] ?: 0) else 0
         val restoredSustainedPetSec = if (isFreshSnapshot) (prefs[Keys.LAST_SUSTAINED_PET_ELEVATION_SEC] ?: 0) else 0
@@ -474,6 +485,8 @@ class WatchStateRepository(
                 restingBaselineBpm = resolved.bpm,
                 baselineSource = resolved.source,
                 motionState = restoredMotion,
+                activityLevel = restoredActivity,
+                lightBaselineBpm = resolveLightBaseline(resolved.bpm),
                 isWatchOnBody = restoredOnBody,
                 sustainedElevationSeconds = restoredSustainedSec,
                 sustainedPetElevationSeconds = restoredSustainedPetSec,
@@ -502,10 +515,25 @@ class WatchStateRepository(
         baselineLearner.resolveBaseline()
     }
 
-    fun recordStillHeartRateSample(bpm: Int, measuredAtEpochMs: Long = System.currentTimeMillis()) {
+    /** 軽く動いているときのいつもの心拍。測れた分だけ仮の値から本人の値へ近づく。 */
+    fun resolveLightBaseline(restingBpm: Int): Int = synchronized(baselineLock) {
+        lightLearner.resolve(restingBpm)
+    }
+
+    fun recordStillHeartRateSample(bpm: Int, measuredAtEpochMs: Long = System.currentTimeMillis()) =
+        learn { baselineLearner.recordStillSample(bpm, measuredAtEpochMs) }
+
+    fun recordLightHeartRateSample(bpm: Int, measuredAtEpochMs: Long = System.currentTimeMillis()) =
+        learn { lightLearner.record(bpm, measuredAtEpochMs) }
+
+    /** 保存する学習の中身。[baselineLock] を持って呼ぶ。 */
+    private fun learnedSnapshot(): LearnedBaseline =
+        baselineLearner.snapshot().copy(lightDays = lightLearner.snapshot())
+
+    private inline fun learn(record: () -> Unit) {
         val now = System.currentTimeMillis()
         val shouldFlush = synchronized(baselineLock) {
-            baselineLearner.recordStillSample(bpm, measuredAtEpochMs)
+            record()
             samplesDirty = true
             (now - lastSamplesPersistMs >= MIN_SAMPLE_PERSIST_INTERVAL_MS).also {
                 if (it) lastSamplesPersistMs = now
@@ -528,7 +556,7 @@ class WatchStateRepository(
             context.watchDataStore.edit { prefs ->
                 synchronized(baselineLock) {
                     if (samplesDirty) {
-                        prefs[Keys.LEARNED_BASELINE] = OmamoriJson.encode(baselineLearner.snapshot())
+                        prefs[Keys.LEARNED_BASELINE] = OmamoriJson.encode(learnedSnapshot())
                         prefs.remove(Keys.LEARNED_SAMPLES)
                         samplesDirty = false
                         lastSamplesPersistMs = System.currentTimeMillis()
@@ -669,8 +697,10 @@ class WatchStateRepository(
                 restingBaselineBpm = baseline.bpm,
                 baselineSource = baseline.source,
                 motionState = MotionState.RECENT_MOVEMENT,
+                activityLevel = null,
                 sustainedElevationSeconds = 0,
                 sustainedPetElevationSeconds = 0,
+                sustainedLightElevationSeconds = 0,
                 sampledAtEpochMs = now,
                 isSimulated = false
             )
@@ -702,7 +732,8 @@ class WatchStateRepository(
                 isWatchOnBody = true,
                 sustainedElevationSeconds = 120,
                 sampledAtEpochMs = now,
-                isSimulated = true
+                isSimulated = true,
+                activityLevel = ActivityLevel.RECOVERING
             )
         }
         _uiState.update { it.copy(simulationScenario = scenario) }
@@ -837,7 +868,7 @@ class WatchStateRepository(
             if (samplesDirty) {
                 samplesDirty = false
                 lastSamplesPersistMs = now
-                baselineLearner.snapshot()
+                learnedSnapshot()
             } else {
                 null
             }
@@ -853,6 +884,12 @@ class WatchStateRepository(
                         prefs.remove(Keys.LAST_LIVE_BPM)
                     }
                     prefs[Keys.LAST_MOTION_STATE] = snapshot.motionState.name
+                    val activity = snapshot.activityLevel
+                    if (activity != null) {
+                        prefs[Keys.LAST_ACTIVITY_LEVEL] = activity.name
+                    } else {
+                        prefs.remove(Keys.LAST_ACTIVITY_LEVEL)
+                    }
                     prefs[Keys.LAST_ON_BODY] = snapshot.isWatchOnBody
                     prefs[Keys.LAST_SAMPLE_EPOCH_MS] = snapshot.sampledAtEpochMs
                     prefs[Keys.LAST_SIM_SCENARIO] = scenario.name
@@ -885,7 +922,8 @@ class WatchStateRepository(
             bpm = shown.snapshot.currentHeartRateBpm,
             calmScore = shown.evaluation.calmScore,
             nowMs = nowMs,
-            petHeartRateColor = shown.evaluation.petHeartRateColor
+            petHeartRateColor = shown.evaluation.petHeartRateColor,
+            activityLevel = shown.snapshot.activityLevel
         )
         // Renew the display deadline while fresh, unchanged samples continue arriving.
         val allTargeted = targets.petState && targets.heartRate && targets.tile
@@ -939,6 +977,7 @@ internal class ComplicationUpdateTracker {
     private var lastState: OmamoriState? = null
     private var lastPetHeartRateColor: PetHeartRateColor? = null
     private var lastMotionState: MotionState? = null
+    private var lastActivityLevel: ActivityLevel? = null
     private var lastHasBpm: Boolean? = null
     private var lastBpmBucket: Int? = null
     private var lastCalmBucket: Int? = null
@@ -993,7 +1032,8 @@ internal class ComplicationUpdateTracker {
         bpm: Int?,
         calmScore: Int,
         nowMs: Long,
-        petHeartRateColor: PetHeartRateColor? = null
+        petHeartRateColor: PetHeartRateColor? = null,
+        activityLevel: ActivityLevel? = null
     ): ComplicationRefreshTargets {
         val hasBpm = bpm != null
         val bpmBucket = bpm?.let { it / 3 }
@@ -1010,8 +1050,10 @@ internal class ComplicationUpdateTracker {
         val heartbeatElapsed = elapsed >= 300_000L
 
         val pushPetState = urgentTransition || (elapsed >= 30_000L && calmChanged) || heartbeatElapsed
-        val pushHeartRate = urgentTransition || (elapsed >= 30_000L && bpmChanged) || heartbeatElapsed
-        val pushTile = urgentTransition ||
+        // 立ち止まりながら歩くと細かく入れ替わるので、動きの強さだけの変化は間隔を空ける
+        val activityChanged = elapsed >= 30_000L && lastActivityLevel != activityLevel
+        val pushHeartRate = urgentTransition || activityChanged || (elapsed >= 30_000L && bpmChanged) || heartbeatElapsed
+        val pushTile = urgentTransition || activityChanged ||
             (tileElapsed >= 90_000L && ((bpmBucket != null && bpmBucket != lastTileBpmBucket) || calmBucket != lastTileCalmBucket)) ||
             tileElapsed >= 300_000L
 
@@ -1021,6 +1063,7 @@ internal class ComplicationUpdateTracker {
             lastMotionState = motionState
             lastHasBpm = hasBpm
             if (pushHeartRate) lastBpmBucket = bpmBucket
+            if (pushHeartRate) lastActivityLevel = activityLevel
             if (pushPetState) lastCalmBucket = calmBucket
             lastPushedMs = nowMs
         }

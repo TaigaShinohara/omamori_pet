@@ -1,5 +1,6 @@
 package com.omamoripet.shared.domain
 
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.AlertSuppressionReason
 import com.omamoripet.shared.model.BiometricSnapshot
@@ -17,6 +18,10 @@ object CalmStateEvaluator {
     const val PET_ELEVATION_THRESHOLD_BPM = 7
     private const val PET_YELLOW_THRESHOLD_BPM = 10
     private const val PET_ELEVATION_REQUIRED_SECONDS = 30
+    /** 軽く動いている間は心拍が揺れやすいので、じっとしているときより差も長さも大きく取る。 */
+    const val LIGHT_ELEVATION_THRESHOLD_BPM = 10
+    private const val LIGHT_YELLOW_THRESHOLD_BPM = 15
+    const val LIGHT_ELEVATION_REQUIRED_SECONDS = 60
     const val MAX_ALERTS_PER_DAY = 3
 
     fun evaluate(
@@ -39,23 +44,40 @@ object CalmStateEvaluator {
 
         val currentBpm = snapshot.currentHeartRateBpm
         val delta = currentBpm - snapshot.restingBaselineBpm
-        val calmScore = computeCalmScore(delta = delta, motionState = snapshot.motionState, isBreathingActive = isBreathingActive)
         val isStill = snapshot.motionState == MotionState.STILL_CONFIRMED
+        // 軽く動いている間は、同じくらい動いているときのいつもの心拍と比べる
+        val isLight = !isStill && snapshot.activityLevel == ActivityLevel.LIGHT
+        val lightDelta = currentBpm -
+            (snapshot.lightBaselineBpm ?: LightActivityBaselineLearner.provisionalBpm(snapshot.restingBaselineBpm))
+        val calmScore = computeCalmScore(
+            delta = if (isLight) lightDelta else delta,
+            isMoving = !isStill && !isLight,
+            isBreathingActive = isBreathingActive
+        )
+        val lightElevationReached = lightDelta >= LIGHT_ELEVATION_THRESHOLD_BPM &&
+            snapshot.sustainedLightElevationSeconds >= LIGHT_ELEVATION_REQUIRED_SECONDS
         val alertElevationReached = isStill &&
             delta >= preferences.elevationThresholdBpm &&
             snapshot.sustainedElevationSeconds >= preferences.requiredSustainedSeconds
         val petElevationReached = isStill &&
             delta >= PET_ELEVATION_THRESHOLD_BPM &&
-            snapshot.sustainedPetElevationSeconds >= PET_ELEVATION_REQUIRED_SECONDS
-        val petHeartRateColor = if (isStill) {
-            resolvePetHeartRateColor(
+            // 軽く動いている間から高いままなら、じっとした直後に数え直さない
+            (snapshot.sustainedPetElevationSeconds >= PET_ELEVATION_REQUIRED_SECONDS || lightElevationReached)
+        val petHeartRateColor = when {
+            isStill -> resolvePetHeartRateColor(
                 delta = delta,
                 alertElevationReached = alertElevationReached,
                 petElevationReached = petElevationReached,
                 elevationThresholdBpm = preferences.elevationThresholdBpm
             )
-        } else {
-            null
+            isLight && lightElevationReached -> resolvePetHeartRateColor(
+                delta = lightDelta,
+                alertElevationReached = lightDelta >= preferences.elevationThresholdBpm &&
+                    snapshot.sustainedLightElevationSeconds >= preferences.requiredSustainedSeconds,
+                petElevationReached = lightDelta >= LIGHT_YELLOW_THRESHOLD_BPM,
+                elevationThresholdBpm = preferences.elevationThresholdBpm
+            )
+            else -> null
         }
 
         if (isBreathingActive) {
@@ -69,13 +91,15 @@ object CalmStateEvaluator {
             )
         }
 
+        // 動いている間は通知しない。軽い動きなら、ペットと文字盤の言葉だけを変える
         if (!isStill) {
             return CalmEvaluation(
-                state = OmamoriState.CALM,
+                state = if (isLight && lightElevationReached) OmamoriState.ELEVATED_AT_REST else OmamoriState.CALM,
                 calmScore = calmScore,
                 deltaFromRestingBpm = delta,
                 shouldTriggerAlert = false,
-                suppressionReason = AlertSuppressionReason.RECENT_MOVEMENT
+                suppressionReason = AlertSuppressionReason.RECENT_MOVEMENT,
+                petHeartRateColor = petHeartRateColor
             )
         }
 
@@ -157,13 +181,13 @@ object CalmStateEvaluator {
 
     private fun computeCalmScore(
         delta: Int,
-        motionState: MotionState,
+        isMoving: Boolean,
         isBreathingActive: Boolean
     ): Int {
         // 歩行・活動中の心拍上昇は自然な反応なのでスコアを大きく落とさない
         val effectiveDelta = when {
             isBreathingActive -> (delta * 0.5f).roundToInt().coerceAtLeast(0)
-            motionState == MotionState.RECENT_MOVEMENT -> (delta * 0.35f).roundToInt().coerceAtLeast(0)
+            isMoving -> (delta * 0.35f).roundToInt().coerceAtLeast(0)
             else -> delta.coerceAtLeast(0)
         }
         return (100 - effectiveDelta * 2).coerceIn(25, 100)
