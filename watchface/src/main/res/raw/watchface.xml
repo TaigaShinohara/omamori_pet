@@ -477,13 +477,14 @@
             <Variant mode="AMBIENT" target="alpha" value="175" />
         </DigitalClock>
 
+        <!-- 日付は右端を244にそろえ、12あけて右に電池を並べる。 -->
         <PartText
             alpha="255"
             height="28"
-            width="240"
-            x="105"
+            width="146"
+            x="98"
             y="216">
-            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Text align="END" ellipsis="TRUE" maxLines="1">
                 <Font
                     color="#FFE8D2D7"
                     family="SYNC_TO_DEVICE"
@@ -762,7 +763,7 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- 電池は図柄と残量だけ。下端はOSが通知や充電のアイコンを重ねるので、何も置かない。 -->
+        <!-- 電池は図柄と残量だけを、日付の右に置く。言葉の枠より下はOSが通知や充電のアイコンを重ねるので、何も置かない。 -->
         <Group name="watchBattery" height="450" width="450" x="0" y="0">
             <Condition>
                 <Expressions>
@@ -777,8 +778,7 @@
                 <!-- 10%以下：柔らかな赤（error トークン）で残量低下を知らせる -->
                 <Compare expression="battery_critical">
                     <Group name="watchBatteryCritical" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="367">
-                            <Variant mode="AMBIENT" target="y" value="340" />
+                        <PartDraw height="24" width="30" x="256" y="219">
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFF2B8B5" thickness="1.8" />
                             </RoundRectangle>
@@ -790,13 +790,12 @@
                                 <Fill color="#FFF2B8B5" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="363">
-                            <Variant mode="AMBIENT" target="y" value="336" />
+                        <PartText height="28" width="62" x="291" y="216">
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
                             </ScreenReader>
                             <Text align="START" maxLines="1">
-                                <Font color="#FFF2B8B5" family="SYNC_TO_DEVICE" size="21" weight="NORMAL">
+                                <Font color="#FFF2B8B5" family="SYNC_TO_DEVICE" size="20" weight="NORMAL">
                                     <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
                                 </Font>
                             </Text>
@@ -807,8 +806,7 @@
                 <!-- 11%〜20%：温かな琥珀（tertiary トークン）で控えめに注意を促す -->
                 <Compare expression="battery_low">
                     <Group name="watchBatteryLow" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="367">
-                            <Variant mode="AMBIENT" target="y" value="340" />
+                        <PartDraw height="24" width="30" x="256" y="219">
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFE8B878" thickness="1.8" />
                             </RoundRectangle>
@@ -820,13 +818,12 @@
                                 <Fill color="#FFE8B878" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="363">
-                            <Variant mode="AMBIENT" target="y" value="336" />
+                        <PartText height="28" width="62" x="291" y="216">
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
                             </ScreenReader>
                             <Text align="START" maxLines="1">
-                                <Font color="#FFE8B878" family="SYNC_TO_DEVICE" size="21" weight="NORMAL">
+                                <Font color="#FFE8B878" family="SYNC_TO_DEVICE" size="20" weight="NORMAL">
                                     <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
                                 </Font>
                             </Text>
@@ -837,8 +834,7 @@
                 <!-- 21%以上：通常表示 -->
                 <Default>
                     <Group name="watchBatteryNormal" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="367">
-                            <Variant mode="AMBIENT" target="y" value="340" />
+                        <PartDraw height="24" width="30" x="256" y="219">
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFE8D2D7" thickness="1.8" />
                             </RoundRectangle>
@@ -850,13 +846,12 @@
                                 <Fill color="#FFE8D2D7" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="363">
-                            <Variant mode="AMBIENT" target="y" value="336" />
+                        <PartText height="28" width="62" x="291" y="216">
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
                             </ScreenReader>
                             <Text align="START" maxLines="1">
-                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="21" weight="NORMAL">
+                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="20" weight="NORMAL">
                                     <Template>%d%%<Parameter expression="[BATTERY_PERCENT]" /></Template>
                                 </Font>
                             </Text>
