@@ -58,4 +58,17 @@ class HealthDataAccessTest {
         val state = MobileUiState(hasPeriodPermission = true, reservePermissionsTotal = 4)
         assertEquals(HealthDataAccess.NONE, state.healthDataAccess)
     }
+
+    @Test
+    fun homeGuideAsksForSleepUntilItHasBeenAskedOnce() {
+        assertTrue(MobileUiState().needsHealthDataGuide)
+        // 以前のホームの案内で安静時心拍だけ許可した人にも、睡眠を案内する
+        val restingOnly = MobileUiState(hasHealthConnectPermission = true, hcPermissionAttempted = true, reservePermissionsTotal = 4)
+        assertTrue(restingOnly.needsHealthDataGuide)
+        assertFalse(restingOnly.shouldOpenHealthDataSettings)
+        // 睡眠を選ばなかった人には繰り返し出さない
+        assertFalse(restingOnly.copy(feelingHealthPermissionAttempted = true).needsHealthDataGuide)
+        // 睡眠が許可済みなら、歩数などが足りなくても出さない
+        assertFalse(restingOnly.copy(hasSleepPermission = true).needsHealthDataGuide)
+    }
 }

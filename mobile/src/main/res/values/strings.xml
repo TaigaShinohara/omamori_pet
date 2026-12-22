@@ -73,8 +73,7 @@
     <string name="ai_preparing">Preparing…</string>
     <string name="ai_prepare_failed">Couldn\'t prepare. Using standard calm notes.</string>
 
-    <string name="hc_title">Read your usual heart rate</string>
-    <string name="hc_missing_perm">Matches your usual heart rate, read from Health Connect (Android\'s hub for health data).</string>
+    <string name="hc_missing_perm">See your sleep score and usual heart rate, read from Health Connect (Android\'s hub for health data).</string>
     <string name="hc_denied_recovery">Permission off. Breathing still works.</string>
     <string name="hc_update_required">Health Connect update needed.</string>
     <string name="hc_grant_btn">Allow</string>

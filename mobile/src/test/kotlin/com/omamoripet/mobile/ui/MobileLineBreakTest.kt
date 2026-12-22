@@ -112,11 +112,11 @@ class MobileLineBreakTest {
 
     @Test
     @Config(sdk = [30])
-    fun homeHealthConnect_charBreakDevices() = checkHome(healthConnectGuide(), R.string.hc_title)
+    fun homeHealthConnect_charBreakDevices() = checkHome(healthConnectGuide(), R.string.settings_health_data_title)
 
     @Test
     @Config(sdk = [35])
-    fun homeHealthConnect_phraseBreakDevices() = checkHome(healthConnectGuide(), R.string.hc_title)
+    fun homeHealthConnect_phraseBreakDevices() = checkHome(healthConnectGuide(), R.string.settings_health_data_title)
 
     @Test
     @Config(sdk = [30])

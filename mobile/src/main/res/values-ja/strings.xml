@@ -73,8 +73,7 @@
     <string name="ai_preparing">準備中…</string>
     <string name="ai_prepare_failed">準備できませんでした。標準の言葉をお届けします。</string>
 
-    <string name="hc_title">い⁠つ⁠も⁠の​心⁠拍⁠の​読⁠み⁠取⁠り</string>
-    <string name="hc_missing_perm">あなたのいつもの心拍に合わせます。Health Connect（健康データをまとめるAndroidの機能）から読みます。</string>
+    <string name="hc_missing_perm">睡眠スコアと、あなたのいつもの心拍がわかります。Health Connect（健康データをまとめるAndroidの機能）から読みます。</string>
     <string name="hc_denied_recovery">許可オフです。このまま深呼吸は使えます。</string>
     <string name="hc_update_required">Health Connect の更新が必要です。</string>
     <string name="hc_grant_btn">許可する</string>

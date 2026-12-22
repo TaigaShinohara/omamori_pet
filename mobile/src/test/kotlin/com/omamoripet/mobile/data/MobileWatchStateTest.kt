@@ -154,6 +154,7 @@ class MobileWatchStateTest {
             feelingHealthPermissionsGranted = 3,
             hasFeelingStepsPermission = true,
             hasFeelingHeartPermission = true,
+            hasSleepPermission = true,
             hasPeriodPermission = true,
             baseline = RestingHeartRateBaseline(bpm = 78, measuredAtEpochMs = 123_456L),
             watchPayload = null
@@ -191,6 +192,7 @@ class MobileWatchStateTest {
             feelingHealthPermissionsGranted = 1,
             hasFeelingStepsPermission = true,
             hasFeelingHeartPermission = false,
+            hasSleepPermission = false,
             hasPeriodPermission = false,
             baseline = RestingHeartRateBaseline(bpm = 75, measuredAtEpochMs = 999_000L),
             watchPayload = null
@@ -221,6 +223,7 @@ class MobileWatchStateTest {
             feelingHealthPermissionsGranted = 0,
             hasFeelingStepsPermission = false,
             hasFeelingHeartPermission = false,
+            hasSleepPermission = false,
             hasPeriodPermission = false,
             baseline = RestingHeartRateBaseline(bpm = 85, measuredAtEpochMs = 500_000L),
             watchPayload = null
@@ -257,6 +260,7 @@ class MobileWatchStateTest {
             feelingHealthPermissionsGranted = 0,
             hasFeelingStepsPermission = false,
             hasFeelingHeartPermission = false,
+            hasSleepPermission = false,
             hasPeriodPermission = false,
             baseline = RestingHeartRateBaseline(bpm = 56, measuredAtEpochMs = 500_000L),
             watchPayload = watch

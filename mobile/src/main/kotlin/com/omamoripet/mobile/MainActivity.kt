@@ -221,13 +221,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val hcLauncher = rememberLauncherForActivityResult(
-        contract = PermissionController.createRequestPermissionResultContract()
-    ) {
-        repository.markHealthConnectPermissionAttempted()
-        scope.launch { repository.refreshHealthConnect() }
-    }
-    // 設定画面の「読み取り」はまとめて尋ねる。どの分も一度尋ねた扱いにする
+    // ホームの案内と設定画面の「読み取り」は、睡眠や心拍をまとめて尋ねる。どの分も一度尋ねた扱いにする
     val healthDataLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
     ) {
@@ -493,7 +487,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                             },
                             onRefreshAi = { scope.launch { repository.refreshAiAdvice(keepPreviousIfEmpty = true) } },
                             onRequestHealthConnect = {
-                                hcLauncher.launch(repository.healthConnectManager.requiredPermissions)
+                                healthDataLauncher.launch(repository.healthConnectManager.healthDataPermissions())
                             },
                             onOpenHealthConnectSettings = { openHealthConnectSettings(context) },
                             onUpdateHealthConnect = { openHealthConnectUpdate(context) },

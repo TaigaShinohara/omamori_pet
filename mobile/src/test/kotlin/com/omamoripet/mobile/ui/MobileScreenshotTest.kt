@@ -1314,11 +1314,11 @@ class MobileScreenshotTest {
         )
         composeRule.setContent { AppSurface { Home(state) } }
         composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
-        composeRule.onAllNodes(hasExactVisibleText("いつもの心拍の読み取り")).assertCountEquals(0)
+        composeRule.onAllNodes(hasExactVisibleText("睡眠や心拍の読み取り")).assertCountEquals(0)
 
         state = state.copy(watchGuideDismissedOnHome = true)
         composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(0)
-        composeRule.onAllNodes(hasExactVisibleText("いつもの心拍の読み取り")).assertCountEquals(1)
+        composeRule.onAllNodes(hasExactVisibleText("睡眠や心拍の読み取り")).assertCountEquals(1)
     }
 
     // ---- ひとこと：中身があるときだけ出し、更新は言葉が変わり得るときだけ ----
