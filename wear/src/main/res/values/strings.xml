@@ -91,7 +91,13 @@
     <string name="tile_needs_permission">Heart rate access needed</string>
     <string name="comp_context_moving">Rest unknown</string>
     <string name="comp_context_breathing">Breathing</string>
-    <string name="comp_context_still">Still</string>
+    <string name="comp_context_slightly_restless">A bit restless</string>
+    <string name="comp_context_tense">Maybe tense</string>
+    <string name="comp_context_very_tense">Maybe on edge</string>
+    <string name="comp_context_take_a_breath">Take a breath</string>
+    <string name="complication_sleep_label">Sleep score</string>
+    <string name="comp_sleep_description">Sleep score %1$d</string>
+    <string name="comp_sleep_missing">No sleep score</string>
     <string name="comp_context_calm">Calm</string>
     <string name="comp_heart_description">Heart rate %1$s bpm, %2$s</string>
     <string name="background_permission_title">Can\'t measure while closed</string>

@@ -288,7 +288,8 @@ class MobileRepository(
         val latestAiAdviceText: String?,
         val aiSourceLabel: String?,
         val reserveLevel: ReserveLevel,
-        val reserveValidUntilEpochMs: Long
+        val reserveValidUntilEpochMs: Long,
+        val sleepScore: Int?
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -1002,7 +1003,8 @@ class MobileRepository(
             healthConnectRestingBpm = s.healthConnectRestingBpm,
             restingMeasuredAtEpochMs = s.healthConnectMeasuredAtMs,
             latestAiAdviceText = adviceText,
-            aiSourceLabel = sourceLabel
+            aiSourceLabel = sourceLabel,
+            sleepScore = s.todaySleepScore?.score
         )
         if (signature == lastPushedSignature) return@withLock
         if (wearSyncClient.pushBaselineAndAdvice(
@@ -1013,7 +1015,10 @@ class MobileRepository(
                 aiSourceLabel = sourceLabel,
                 updatedAtEpochMs = System.currentTimeMillis(),
                 reserveLevel = signature.reserveLevel,
-                reserveValidUntilEpochMs = signature.reserveValidUntilEpochMs
+                reserveValidUntilEpochMs = signature.reserveValidUntilEpochMs,
+                sleepScore = signature.sleepScore,
+                // 今日の余裕と同じく、次の 0 時に下ろす
+                sleepScoreValidUntilEpochMs = signature.sleepScore?.let { signature.reserveValidUntilEpochMs }
             )
         )) lastPushedSignature = signature
     }
