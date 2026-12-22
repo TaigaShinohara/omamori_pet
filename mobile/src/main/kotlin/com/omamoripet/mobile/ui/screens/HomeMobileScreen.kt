@@ -114,7 +114,7 @@ fun HomeMobileScreen(
 
     val needsHealthConnectAction =
         uiState.healthConnectAvailability != HealthConnectAvailability.UNAVAILABLE &&
-            !uiState.hasHealthConnectPermission &&
+            uiState.needsHealthDataGuide &&
             !uiState.hcDismissedOnHome &&
             uiState.onboardingAnswers.deviceStyle != OnboardingDeviceStyle.PHONE_ONLY
     val showWatchGuide =
@@ -183,7 +183,7 @@ fun HomeMobileScreen(
         if (notice == HomeNotice.HEALTH_CONNECT) {
             HealthConnectRecoveryCard(
                 availability = uiState.healthConnectAvailability,
-                permissionAttempted = uiState.hcPermissionAttempted,
+                permissionAttempted = uiState.shouldOpenHealthDataSettings,
                 onRequestHealthConnect = onRequestHealthConnect,
                 onOpenSettings = onOpenHealthConnectSettings,
                 onUpdateHealthConnect = onUpdateHealthConnect,
@@ -863,7 +863,7 @@ private fun HealthConnectRecoveryCard(
                     tint = MaterialTheme.colorScheme.secondary
                 )
                 Text(
-                    text = stringResource(R.string.hc_title),
+                    text = stringResource(R.string.settings_health_data_title),
                     style = MaterialTheme.typography.titleMedium
                 )
             }

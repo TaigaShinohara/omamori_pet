@@ -47,7 +47,7 @@ class HealthConnectManager(private val context: Context) {
     )
     internal val feelingStepsPermission = HealthPermission.getReadPermission(StepsRecord::class)
     internal val feelingHeartPermission = HealthPermission.getReadPermission(HeartRateRecord::class)
-    private val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
+    internal val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
     val feelingPermissions: Set<String> = setOf(
         sleepPermission,
         feelingStepsPermission,

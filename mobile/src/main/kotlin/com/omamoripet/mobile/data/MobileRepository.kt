@@ -107,6 +107,8 @@ data class MobileUiState(
     val feelingHealthPermissionsGranted: Int = 0,
     val hasFeelingStepsPermission: Boolean = false,
     val hasFeelingHeartPermission: Boolean = false,
+    /** 睡眠の読み取り。睡眠スコアに使う。 */
+    val hasSleepPermission: Boolean = false,
     val hasPeriodPermission: Boolean = false,
     val hcPermissionAttempted: Boolean = false,
     val feelingHealthPermissionAttempted: Boolean = false,
@@ -219,6 +221,10 @@ data class MobileUiState(
         get() = (hasHealthConnectPermission || hcPermissionAttempted) &&
             shouldOpenFeelingHealthSettings &&
             shouldOpenReserveSettings
+
+    /** ホームで読み取りの許可を案内するか。安静時心拍だけ許可していて、睡眠をまだ尋ねていない人にも出す。 */
+    val needsHealthDataGuide: Boolean
+        get() = !hasHealthConnectPermission || (!hasSleepPermission && !feelingHealthPermissionAttempted)
 }
 
 enum class HealthDataAccess { NONE, PARTIAL, ALL }
@@ -548,6 +554,7 @@ class MobileRepository(
                     feelingHealthPermissionsGranted = healthConnectManager.feelingPermissions.count { it in granted },
                     hasFeelingStepsPermission = healthConnectManager.feelingStepsPermission in granted,
                     hasFeelingHeartPermission = healthConnectManager.feelingHeartPermission in granted,
+                    hasSleepPermission = healthConnectManager.sleepPermission in granted,
                     hasPeriodPermission = granted.containsAll(healthConnectManager.periodPermissions),
                     reservePermissionsGranted = reservePermissions.count { it in granted },
                     reservePermissionsTotal = reservePermissions.size,
