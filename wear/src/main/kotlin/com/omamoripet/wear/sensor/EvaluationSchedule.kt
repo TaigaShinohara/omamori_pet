@@ -11,6 +11,17 @@ internal object EvaluationSchedule {
     /** これより長い空白は CPU サスペンドとみなし、遡らない（TickGapPolicy に任せる）。 */
     const val MAX_CATCH_UP_GAP_MS = 75_000L
 
+    /** 画面が点いてから、文字盤に出す実測を1秒ごとの計測で取りにいく時間。 */
+    const val SCREEN_ON_SPOT_MS = 30_000L
+
+    /** 画面が点いた直後か（[screenOnElapsedMs] は点いた時刻。取り終えたら null）。 */
+    fun screenOnSpotActive(nowElapsedMs: Long, screenOnElapsedMs: Long?): Boolean =
+        screenOnElapsedMs != null && nowElapsedMs - screenOnElapsedMs in 0L until SCREEN_ON_SPOT_MS
+
+    /** 画面が消えたあとは、実測が1件取れたところで切り上げる。 */
+    fun screenOnSpotFinished(isScreenInteractive: Boolean, hasFreshReading: Boolean): Boolean =
+        !isScreenInteractive && hasFreshReading
+
     /** SPOT は約1秒ごとに届くため対象外（画面表示中・呼吸・計測は 5 秒 tick で足りる）。 */
     fun shouldWakeForSamples(mode: HeartRateMode, isScreenInteractive: Boolean, isOnBody: Boolean): Boolean =
         mode == HeartRateMode.PASSIVE && !isScreenInteractive && isOnBody

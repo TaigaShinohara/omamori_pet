@@ -24,8 +24,8 @@ import com.omamoripet.wear.MainActivity
 import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.R
 import com.omamoripet.wear.data.WatchUiState
-import com.omamoripet.wear.data.forDisplay
-import com.omamoripet.wear.data.readingExpiresAt
+import com.omamoripet.wear.data.forGlance
+import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.data.withoutReading
 import com.omamoripet.wear.ui.OmamoriWearColorScheme
 import com.omamoripet.wear.ui.resolvePetDrawableRes
@@ -61,9 +61,9 @@ class OmamoriTileService : TileService() {
         serviceScope.future {
             val repository = (application as OmamoriWearApplication).repository
             repository.awaitInitialized()
-            val state = repository.uiState.value.forDisplay()
+            val state = repository.uiState.value.forGlance()
             val timeline = TimelineBuilders.Timeline.Builder()
-            val expiresAt = state.readingExpiresAt
+            val expiresAt = state.glanceExpiresAt
             if (expiresAt != null) {
                 timeline.addTimelineEntry(buildTileEntry(this@OmamoriTileService, state, requestParams).setValidity(
                     TimelineBuilders.TimeInterval.Builder().setStartMillis(0L).setEndMillis(expiresAt).build()

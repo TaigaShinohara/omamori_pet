@@ -21,6 +21,23 @@ class EvaluationScheduleTest {
     }
 
     @Test
+    fun screenOnMeasuresEverySecondOnlyForAShortWhile() {
+        assertFalse(EvaluationSchedule.screenOnSpotActive(100_000L, null))
+        assertTrue(EvaluationSchedule.screenOnSpotActive(100_000L, 100_000L))
+        assertTrue(EvaluationSchedule.screenOnSpotActive(100_000L + EvaluationSchedule.SCREEN_ON_SPOT_MS - 1L, 100_000L))
+        assertFalse(EvaluationSchedule.screenOnSpotActive(100_000L + EvaluationSchedule.SCREEN_ON_SPOT_MS, 100_000L))
+        assertFalse(EvaluationSchedule.screenOnSpotActive(99_000L, 100_000L))
+    }
+
+    @Test
+    fun screenOnMeasurementEndsEarlyOnceTheScreenIsOffAndAReadingArrived() {
+        assertTrue(EvaluationSchedule.screenOnSpotFinished(isScreenInteractive = false, hasFreshReading = true))
+        // 画面が消えても、1件も取れていなければ時間いっぱいまで続ける
+        assertFalse(EvaluationSchedule.screenOnSpotFinished(isScreenInteractive = false, hasFreshReading = false))
+        assertFalse(EvaluationSchedule.screenOnSpotFinished(isScreenInteractive = true, hasFreshReading = true))
+    }
+
+    @Test
     fun idleDelayWakesWhenTheShownReadingGoesStale() {
         assertEquals(60_000L, EvaluationSchedule.idleDelayMs(100_000L, null, 180_000L))
         assertEquals(20_001L, EvaluationSchedule.idleDelayMs(100_000L, 90_000L, 180_000L))

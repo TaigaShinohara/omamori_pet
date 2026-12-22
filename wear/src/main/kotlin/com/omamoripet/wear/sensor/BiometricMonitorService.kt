@@ -148,6 +148,9 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private var isExplicitlyOffBody: Boolean = false
     @Volatile
     private var isScreenInteractive: Boolean = true
+    /** 画面が点いた時刻。文字盤に出す実測を取り終えたら null に戻す。 */
+    @Volatile
+    private var screenOnElapsedMs: Long? = null
     private var lastEvaluationElapsedMs = 0L
     private var latestMotionState: MotionState = MotionState.RECENT_MOVEMENT
     private val alertElevationTracker = SustainedElevationTracker()
@@ -216,6 +219,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             when (intent.action) {
                 Intent.ACTION_SCREEN_ON -> {
                     isScreenInteractive = true
+                    screenOnElapsedMs = SystemClock.elapsedRealtime()
                     evalWakeup.trySend(Unit)
                 }
                 Intent.ACTION_SCREEN_OFF -> {
@@ -258,6 +262,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
             val sampleElapsedMs = point.timeDurationFromBoot.toMillis()
             val nowElapsedMs = SystemClock.elapsedRealtime()
             val prevOnBody = isWatchOnBody
+            val hadReading = heartRates.current(nowElapsedMs) != null
             val state = bodyStateTracker.onHeartRateSample(sampleElapsedMs, nowElapsedMs)
             if (state.isOnBody) {
                 // passive ではまとめて届くため、最新の1件だけでなく全サンプルを古い順に残す
@@ -274,7 +279,9 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 }
             }
             applyBodyState(state, prevOnBody)
-            if (EvaluationSchedule.shouldWakeForSamples(heartMode.value, isScreenInteractive, state.isOnBody)) {
+            // 値がなかったところへ届いた1件目は、次の tick を待たずに文字盤へ出す
+            val firstReading = !hadReading && heartRates.current(nowElapsedMs) != null
+            if (firstReading || EvaluationSchedule.shouldWakeForSamples(heartMode.value, isScreenInteractive, state.isOnBody)) {
                 evalWakeup.trySend(Unit)
             }
         }
@@ -311,6 +318,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         syncClient = app.syncClient
         sensorManager = getSystemService(SensorManager::class.java)
         isScreenInteractive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        if (isScreenInteractive) screenOnElapsedMs = SystemClock.elapsedRealtime()
 
         if (!canStartHealthForegroundService(this) || !tryStartForeground()) {
             stopSelf()
@@ -465,7 +473,17 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         )
         val keepContext = repository.feelingContext.state.value.enabledSince != null
         if ((!prefs.alertsEnabled || quiet) && !keepContext) return HeartRateMode.STOPPED
-        return if (hasBackgroundHeartRatePermission(this)) HeartRateMode.PASSIVE else HeartRateMode.STOPPED
+        if (!hasBackgroundHeartRatePermission(this)) return HeartRateMode.STOPPED
+        // 画面が点いた直後だけ1秒ごとの計測にして、文字盤をいまの状態にする
+        return if (screenOnSpotActive()) HeartRateMode.SPOT else HeartRateMode.PASSIVE
+    }
+
+    private fun screenOnSpotActive(): Boolean {
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (EvaluationSchedule.screenOnSpotFinished(isScreenInteractive, heartRates.current(nowElapsed) != null)) {
+            screenOnElapsedMs = null
+        }
+        return EvaluationSchedule.screenOnSpotActive(nowElapsed, screenOnElapsedMs)
     }
 
     private fun startEvaluationLoop() {
@@ -562,6 +580,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                     sampledAtEpochMs = now, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
                 val evaluation = repository.updateSensorSnapshot(empty)
                 pushLiveStateIfNeeded(empty, evaluation, forceUrgent = true, now = now)
+            } else {
+                repository.refreshGlanceIfChanged()
             }
             return EVAL_TICK_PAUSED_MS
         }
@@ -727,6 +747,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         )
 
         val stayActive = isScreenInteractive ||
+            mode == HeartRateMode.SPOT ||
             currentState.isBreathingActive ||
             currentState.isCalibrating ||
             sustainedSec > 0 ||
