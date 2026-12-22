@@ -525,8 +525,39 @@
             <Complication type="RANGED_VALUE">
                 <Condition>
                     <Expressions>
+                        <Expression name="movement_active">[COMPLICATION.RANGED_VALUE_MAX] == 200 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] == -1</Expression>
+                        <Expression name="movement_recovering">[COMPLICATION.RANGED_VALUE_MAX] == 200 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] == -2</Expression>
                         <Expression name="dedicated_bpm">[COMPLICATION.RANGED_VALUE_MAX] == 200</Expression>
                     </Expressions>
+                    <!-- 歩行・運動とその直後。言葉は動き出す前の状態なので薄くし、いまの動きを下に小さく添える。 -->
+                    <Compare expression="movement_active">
+                        <PartText height="42" width="262" x="12" y="0">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFB88496" family="SYNC_TO_DEVICE" size="31" weight="SEMI_BOLD"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="215" />
+                        </PartText>
+                        <PartText height="26" width="262" x="12" y="41">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="19" weight="MEDIUM"><InlineImage color="#FFE8D2D7" height="20" overlapRight="-4" resource="ic_watchface_walk" width="20" /><Template>%s<Parameter expression="movement_active" /></Template></Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="175" />
+                        </PartText>
+                    </Compare>
+                    <Compare expression="movement_recovering">
+                        <PartText height="42" width="262" x="12" y="0">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFB88496" family="SYNC_TO_DEVICE" size="31" weight="SEMI_BOLD"><Template>%s<Parameter expression="[COMPLICATION.TITLE]" /></Template></Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="215" />
+                        </PartText>
+                        <PartText height="26" width="262" x="12" y="41">
+                            <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                                <Font color="#FFE8D2D7" family="SYNC_TO_DEVICE" size="19" weight="MEDIUM"><InlineImage color="#FFE8D2D7" height="20" overlapRight="-4" resource="ic_watchface_rest" width="20" /><Template>%s<Parameter expression="movement_recovering" /></Template></Font>
+                            </Text>
+                            <Variant mode="AMBIENT" target="alpha" value="175" />
+                        </PartText>
+                    </Compare>
                     <Compare expression="dedicated_bpm">
                         <PartText height="52" width="262" x="12" y="8">
                             <Text align="CENTER" ellipsis="TRUE" maxLines="1">

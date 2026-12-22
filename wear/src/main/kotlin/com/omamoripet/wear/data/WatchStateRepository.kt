@@ -82,6 +82,9 @@ enum class CalibrationResult {
     SAVE_FAILED
 }
 
+/** 心拍から判断した状態。 */
+data class JudgedState(val state: OmamoriState, val petHeartRateColor: PetHeartRateColor? = null)
+
 data class WatchUiState(
     val snapshot: BiometricSnapshot = BiometricSnapshot(
         currentHeartRateBpm = null,
@@ -113,6 +116,8 @@ data class WatchUiState(
     val phoneFeelingFace: FeelingFace? = null,
     /** 装着中に最後に測れた実測。文字盤とタイルは、値が途切れてもしばらくこれを出す（[forGlance]）。 */
     val lastReading: BiometricSnapshot? = null,
+    /** 最後に判断できた状態。歩行・運動とその直後は判断できないので、文字盤はこれを出す（[glanceJudgement]）。 */
+    val lastJudged: JudgedState? = null,
     /** アプリを閉じている間の計測を休んでいる理由。計測サービスが決める。 */
     val monitoringPause: MonitoringPause = MonitoringPause.NONE,
     /** phone が出した今日の余裕の段階と、その有効期限。 */
@@ -176,6 +181,35 @@ internal fun WatchUiState.lastReadingAfter(next: BiometricSnapshot): BiometricSn
     else -> lastReading
 }
 
+/** じっとしているか軽く動いているだけで、心拍から状態を判断できるか。 */
+private val BiometricSnapshot.isJudgeable: Boolean
+    get() = motionState == MotionState.STILL_CONFIRMED ||
+        (motionState == MotionState.RECENT_MOVEMENT && activityLevel == ActivityLevel.LIGHT)
+
+/**
+ * [next] を受け取ったあとに保つ「最後に判断できた状態」。外したとき、計測を休んだとき、
+ * 見本と実測が入れ替わったときは持ち越さない。
+ */
+internal fun WatchUiState.lastJudgedAfter(next: BiometricSnapshot, evaluation: CalmEvaluation): JudgedState? {
+    val hasReading = next.currentHeartRateBpm != null
+    return when {
+        !next.isWatchOnBody || next.motionState == MotionState.OFF_BODY -> null
+        !hasReading && monitoringPause != MonitoringPause.NONE -> null
+        hasReading && next.isJudgeable &&
+            (evaluation.state == OmamoriState.CALM || evaluation.state == OmamoriState.ELEVATED_AT_REST) ->
+            JudgedState(evaluation.state, evaluation.petHeartRateColor)
+        next.isSimulated != snapshot.isSimulated -> null
+        else -> lastJudged
+    }
+}
+
+/** 文字盤の言葉とペットに出す状態。歩行・運動とその直後は、動き出す前の状態を保つ。 */
+internal fun WatchUiState.glanceJudgement(): JudgedState {
+    val current = JudgedState(evaluation.state, evaluation.petHeartRateColor)
+    // 動いている間の CALM は「判断していない」の意味。呼吸中と待機中は、いまの状態をそのまま出す
+    return if (evaluation.state == OmamoriState.CALM && !snapshot.isJudgeable) lastJudged ?: current else current
+}
+
 /**
  * 文字盤・コンプリケーション・タイルに出す状態。装着中は、値が途切れても最後の実測を
  * [MeasurementFreshness.GLANCE_HOLD_MS] の間だけ出す。通知の判定と画面内の表示は [forDisplay] のまま。
@@ -229,6 +263,8 @@ class WatchStateRepository(
         val LAST_LIVE_BPM = intPreferencesKey("last_live_bpm")
         val LAST_MOTION_STATE = stringPreferencesKey("last_motion_state")
         val LAST_ACTIVITY_LEVEL = stringPreferencesKey("last_activity_level")
+        val LAST_JUDGED_STATE = stringPreferencesKey("last_judged_state")
+        val LAST_JUDGED_COLOR = stringPreferencesKey("last_judged_color")
         val LAST_ON_BODY = booleanPreferencesKey("last_on_body")
         val LAST_SAMPLE_EPOCH_MS = longPreferencesKey("last_sample_epoch_ms")
         val LAST_SIM_SCENARIO = stringPreferencesKey("last_sim_scenario")
@@ -475,6 +511,13 @@ class WatchStateRepository(
         } else {
             null
         }
+        val restoredJudged = if (isFreshSnapshot) {
+            OmamoriState.entries.firstOrNull { it.name == prefs[Keys.LAST_JUDGED_STATE] }?.let { state ->
+                JudgedState(state, PetHeartRateColor.entries.firstOrNull { it.name == prefs[Keys.LAST_JUDGED_COLOR] })
+            }
+        } else {
+            null
+        }
         val restoredOnBody = if (isFreshSnapshot) (prefs[Keys.LAST_ON_BODY] ?: true) else true
         val restoredSustainedSec = if (isFreshSnapshot) (prefs[Keys.LAST_SUSTAINED_ELEVATION_SEC] ?: 0) else 0
         val restoredSustainedPetSec = if (isFreshSnapshot) (prefs[Keys.LAST_SUSTAINED_PET_ELEVATION_SEC] ?: 0) else 0
@@ -495,6 +538,7 @@ class WatchStateRepository(
             )
             val restored = current.copy(
                 snapshot = updatedSnap,
+                lastJudged = restoredJudged,
                 preferences = alertPrefs,
                 simulationScenario = effectiveScenario,
                 lastAlertEpochMs = lastAlert,
@@ -578,10 +622,13 @@ class WatchStateRepository(
             val eval = current.evaluate(snapshot)
             evaluated = eval
             val held = current.lastReadingAfter(snapshot)
-            if (current.snapshot == snapshot && current.evaluation == eval && current.lastReading == held) {
+            val judged = current.lastJudgedAfter(snapshot, eval)
+            if (current.snapshot == snapshot && current.evaluation == eval && current.lastReading == held &&
+                current.lastJudged == judged
+            ) {
                 current
             } else {
-                current.copy(snapshot = snapshot, evaluation = eval, lastReading = held)
+                current.copy(snapshot = snapshot, evaluation = eval, lastReading = held, lastJudged = judged)
             }
         }
         val eval = evaluated!!
@@ -589,6 +636,7 @@ class WatchStateRepository(
             snapshot = snapshot,
             state = eval.state,
             petHeartRateColor = eval.petHeartRateColor,
+            lastJudged = updated.lastJudged,
             scenario = scenario
         )
         maybeRefreshComplicationsAndTile(updated, hasNewReading = snapshot.currentHeartRateBpm != null)
@@ -833,6 +881,7 @@ class WatchStateRepository(
         snapshot: BiometricSnapshot,
         state: OmamoriState,
         petHeartRateColor: PetHeartRateColor?,
+        lastJudged: JudgedState?,
         scenario: SimulationScenario
     ) {
         val now = System.currentTimeMillis()
@@ -889,6 +938,17 @@ class WatchStateRepository(
                         prefs[Keys.LAST_ACTIVITY_LEVEL] = activity.name
                     } else {
                         prefs.remove(Keys.LAST_ACTIVITY_LEVEL)
+                    }
+                    if (lastJudged != null) {
+                        prefs[Keys.LAST_JUDGED_STATE] = lastJudged.state.name
+                    } else {
+                        prefs.remove(Keys.LAST_JUDGED_STATE)
+                    }
+                    val judgedColor = lastJudged?.petHeartRateColor
+                    if (judgedColor != null) {
+                        prefs[Keys.LAST_JUDGED_COLOR] = judgedColor.name
+                    } else {
+                        prefs.remove(Keys.LAST_JUDGED_COLOR)
                     }
                     prefs[Keys.LAST_ON_BODY] = snapshot.isWatchOnBody
                     prefs[Keys.LAST_SAMPLE_EPOCH_MS] = snapshot.sampledAtEpochMs
