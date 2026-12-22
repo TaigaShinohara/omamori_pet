@@ -19,12 +19,12 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.wear.MainActivity
 import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.R
 import com.omamoripet.wear.data.WatchUiState
-import com.omamoripet.wear.data.forGlance
 import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.data.withoutReading
 import com.omamoripet.wear.ui.OmamoriWearColorScheme
@@ -61,7 +61,7 @@ class OmamoriTileService : TileService() {
         serviceScope.future {
             val repository = (application as OmamoriWearApplication).repository
             repository.awaitInitialized()
-            val state = repository.uiState.value.forGlance()
+            val state = repository.glanceState()
             val timeline = TimelineBuilders.Timeline.Builder()
             val expiresAt = state.glanceExpiresAt
             if (expiresAt != null) {
@@ -119,10 +119,15 @@ internal fun buildTileEntry(
     } else {
         null
     }
-    // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない（ホームと同じ）。未装着は理由として残す
+    // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない（ホームと同じ）。
+    // 未装着と、計測を休んでいる理由は残す
     val motionLabel = when {
         uiState.snapshot.motionState == MotionState.OFF_BODY -> context.getString(R.string.off_body)
-        bpm == null -> null
+        bpm == null -> when (uiState.monitoringPause) {
+            MonitoringPause.NO_BACKGROUND_PERMISSION -> context.getString(R.string.tile_needs_permission)
+            MonitoringPause.QUIET_HOURS -> context.getString(R.string.tile_quiet_hours)
+            MonitoringPause.NONE -> null
+        }
         uiState.snapshot.motionState == MotionState.STILL_CONFIRMED -> context.getString(R.string.still_confirmed)
         else -> context.getString(R.string.recent_movement)
     }

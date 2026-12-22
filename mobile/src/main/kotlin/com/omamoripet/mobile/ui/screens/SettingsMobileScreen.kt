@@ -16,34 +16,44 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +66,7 @@ import com.omamoripet.mobile.data.HealthDataAccess
 import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
+import java.text.DateFormat
 import com.omamoripet.shared.model.AlertPreferences
 
 /**
@@ -81,6 +92,14 @@ fun SettingsMobileScreen(
         SectionHeader(text = stringResource(R.string.settings_alerts_section))
 
         if (uiState.hasWatchForAlerts) {
+            // 直せるのはウォッチの画面だけなので、押せる行にはしない
+            if (uiState.needsWatchBackgroundPermission) {
+                ListItem(
+                    leadingContent = { Icon(painterResource(R.drawable.ic_watch_rounded), contentDescription = null) },
+                    headlineContent = { Text(stringResource(R.string.watch_permission_title)) },
+                    supportingContent = { Text(stringResource(R.string.watch_permission_detail)) }
+                )
+            }
             // 通知の設定は先に済ませられるが、心拍が届くまでは通知も届かない。つなぎ方の入口を添える
             if (uiState.needsWatchSetup) {
                 SettingsNavigationRow(
@@ -107,37 +126,20 @@ fun SettingsMobileScreen(
                 )
             )
 
-            // 通知 OFF 時は関連する感度・おやすみ時間を折りたたみ、無効状態のノイズをなくす
+            // 通知 OFF 時は関連する感度を折りたたみ、無効状態のノイズをなくす
             AnimatedVisibility(
                 visible = prefs.alertsEnabled,
                 enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
                 exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
             ) {
-                Column {
-                    AlertAmountChoices(
-                        selectedBpm = prefs.elevationThresholdBpm,
-                        onSelect = { onUpdatePreferences(prefs.copy(elevationThresholdBpm = it)) }
-                    )
-
-                    ListItem(
-                        leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
-                        headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
-                        // 時刻は見出しに括弧で入れると、大きな文字で切れ目がなく数字の途中で割れる
-                        supportingContent = { Text(stringResource(R.string.settings_quiet_hours_range)) },
-                        trailingContent = {
-                            Switch(
-                                checked = prefs.quietHoursEnabled,
-                                onCheckedChange = null
-                            )
-                        },
-                        modifier = Modifier.toggleable(
-                            value = prefs.quietHoursEnabled,
-                            role = Role.Switch,
-                            onValueChange = { onUpdatePreferences(prefs.copy(quietHoursEnabled = it)) }
-                        )
-                    )
-                }
+                AlertAmountChoices(
+                    selectedBpm = prefs.elevationThresholdBpm,
+                    onSelect = { onUpdatePreferences(prefs.copy(elevationThresholdBpm = it)) }
+                )
             }
+
+            // おやすみ時間は計測も休むので、通知を切っていても文字盤に効く。通知の折りたたみには入れない
+            QuietHoursSettings(prefs = prefs, onUpdatePreferences = onUpdatePreferences)
         } else {
             SettingsNavigationRow(
                 icon = R.drawable.ic_watch_rounded,
@@ -222,6 +224,131 @@ private val ALERT_AMOUNT_OPTIONS = listOf(
 )
 
 /** 通知の回数は、どちらが多いかを言葉で書いた 4 つから選ぶ。 */
+/** おやすみ時間のオンオフと、始まり・終わりの時。時刻はオンのときだけ出す。 */
+@Composable
+private fun QuietHoursSettings(prefs: AlertPreferences, onUpdatePreferences: (AlertPreferences) -> Unit) {
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    // どちらの時刻を選んでいるか。閉じているときは null
+    var editingStart by rememberSaveable { mutableStateOf<Boolean?>(null) }
+
+    ListItem(
+        leadingContent = { Icon(painterResource(R.drawable.ic_hotel_rounded), contentDescription = null) },
+        headlineContent = { Text(stringResource(R.string.settings_quiet_hours)) },
+        supportingContent = { Text(stringResource(R.string.settings_quiet_hours_note)) },
+        trailingContent = {
+            Switch(
+                checked = prefs.quietHoursEnabled,
+                onCheckedChange = null
+            )
+        },
+        modifier = Modifier.toggleable(
+            value = prefs.quietHoursEnabled,
+            role = Role.Switch,
+            onValueChange = { onUpdatePreferences(prefs.copy(quietHoursEnabled = it)) }
+        )
+    )
+    AnimatedVisibility(
+        visible = prefs.quietHoursEnabled,
+        enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
+        exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+    ) {
+        Column {
+            QuietHourRow(
+                label = stringResource(R.string.settings_quiet_hours_start),
+                time = timeFormatter.formatHourUnbroken(prefs.quietHoursStartHour),
+                onClick = { editingStart = true }
+            )
+            QuietHourRow(
+                label = stringResource(R.string.settings_quiet_hours_end),
+                time = timeFormatter.formatHourUnbroken(prefs.quietHoursEndHour),
+                onClick = { editingStart = false }
+            )
+        }
+    }
+
+    editingStart?.let { isStart ->
+        HourPickerDialog(
+            title = stringResource(
+                if (isStart) R.string.settings_quiet_hours_start else R.string.settings_quiet_hours_end
+            ),
+            selectedHour = if (isStart) prefs.quietHoursStartHour else prefs.quietHoursEndHour,
+            // 始まりと終わりが同じだと、おやすみ時間がなくなる
+            disabledHour = if (isStart) prefs.quietHoursEndHour else prefs.quietHoursStartHour,
+            formatHour = timeFormatter::formatHourUnbroken,
+            onSelect = { hour ->
+                onUpdatePreferences(
+                    if (isStart) prefs.copy(quietHoursStartHour = hour) else prefs.copy(quietHoursEndHour = hour)
+                )
+                editingStart = null
+            },
+            onDismiss = { editingStart = null }
+        )
+    }
+}
+
+/** 時刻は見出しの横に置くと大きな文字で割れるので、下の行に出す。左は上の行のアイコンの幅だけ空ける。 */
+@Composable
+private fun QuietHourRow(label: String, time: String, onClick: () -> Unit) {
+    ListItem(
+        leadingContent = { Spacer(Modifier.size(24.dp)) },
+        headlineContent = { Text(label) },
+        supportingContent = { Text(time) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick)
+    )
+}
+
+/** 0〜23 時から 1 つ選ぶ。選ぶとすぐ閉じる。 */
+@Composable
+private fun HourPickerDialog(
+    title: String,
+    selectedHour: Int,
+    disabledHour: Int,
+    formatHour: (Int) -> String,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // 開いたとき、いまの時刻が見える位置から始める
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedHour - 2).coerceAtLeast(0))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .heightIn(max = 320.dp)
+                    .selectableGroup()
+            ) {
+                items(24) { hour ->
+                    val selected = hour == selectedHour
+                    val enabled = hour != disabledHour
+                    ListItem(
+                        leadingContent = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
+                        headlineContent = {
+                            Text(
+                                text = formatHour(hour),
+                                color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.selectable(
+                            selected = selected,
+                            enabled = enabled,
+                            role = Role.RadioButton,
+                            onClick = { onSelect(hour) }
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
+}
+
 @Composable
 private fun AlertAmountChoices(selectedBpm: Int, onSelect: (Int) -> Unit) {
     val animationsEnabled = LocalAnimationsEnabled.current

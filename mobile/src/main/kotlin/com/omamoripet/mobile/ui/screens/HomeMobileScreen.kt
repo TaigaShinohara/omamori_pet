@@ -74,11 +74,13 @@ import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriMotion
+import com.omamoripet.shared.domain.CalmStateEvaluator
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import java.text.DateFormat
+import java.time.LocalTime
 import java.util.Date
 
 internal val ExpandedHomeWidth = 840.dp
@@ -99,7 +101,9 @@ fun HomeMobileScreen(
     onOpenWatchSetup: () -> Unit = {},
     onExitDemo: () -> Unit,
     onRecordFeeling: suspend (Feeling) -> Unit,
-    onUndoFeeling: suspend (String) -> Unit
+    onUndoFeeling: suspend (String) -> Unit,
+    /** いまの時（0〜23）。おやすみ時間の中かを見る。 */
+    nowHour: Int = LocalTime.now().hour
 ) {
     val scroll = rememberScrollState()
     var paperReaction by remember { mutableIntStateOf(0) }
@@ -117,8 +121,9 @@ fun HomeMobileScreen(
             uiState.needsWatchSetup &&
             !uiState.isSimulated &&
             !uiState.watchGuideDismissedOnHome
-    // 状況で出る案内は一度に 1 枚だけ。今日の体の状況 → Watch の接続 → Health Connect の順に譲る
+    // 状況で出る案内は一度に 1 枚だけ。見守りが止まる許可の不足 → 今日の体の状況 → Watch の接続 → Health Connect の順に譲る
     val notice = when {
+        uiState.needsWatchBackgroundPermission && !uiState.isSimulated -> HomeNotice.WATCH_PERMISSION
         uiState.dayReserve.isNoteworthy -> HomeNotice.DAY_RESERVE
         showWatchGuide -> HomeNotice.WATCH_GUIDE
         needsHealthConnectAction -> HomeNotice.HEALTH_CONNECT
@@ -139,6 +144,7 @@ fun HomeMobileScreen(
             },
             uiState = uiState,
             feeling = feeling,
+            nowHour = nowHour,
             onOpenBreathing = onOpenBreathing,
             onTriggerWatchBreathing = onTriggerWatchBreathing,
             onExitDemo = onExitDemo
@@ -154,6 +160,7 @@ fun HomeMobileScreen(
     }
     val support: @Composable () -> Unit = {
         when (notice) {
+            HomeNotice.WATCH_PERMISSION -> WatchPermissionNoticeCard()
             HomeNotice.DAY_RESERVE -> DayReserveCard(
                 reserve = uiState.dayReserve,
                 watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
@@ -237,7 +244,7 @@ fun HomeMobileScreen(
 }
 
 /** ホームに状況で出る案内。同時には 1 枚だけ。 */
-private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
+private enum class HomeNotice { WATCH_PERMISSION, DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
 
 /**
  * 主役カード：ペットと今の状態、数値、次の一手（深呼吸）だけを中央に 1 列で並べる。
@@ -252,6 +259,7 @@ private fun HeroStatusCard(
     onTapReaction: () -> Unit,
     uiState: MobileUiState,
     feeling: Feeling?,
+    nowHour: Int,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
     onExitDemo: () -> Unit
@@ -272,8 +280,16 @@ private fun HeroStatusCard(
         stringResource(resolvePetStateLabelRes(uiState.omamoriState, uiState.petHeartRateColor))
     }
     // 見出し・数値・ボタンが言うことは繰り返さず、状況か気持ちだけを添える
+    val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    // おやすみ時間はウォッチが計測を休むので、灰色の顔の理由としていつ戻るかを伝える
+    val quietHoursEnd = uiState.preferences.takeIf {
+        !uiState.isSimulated && heartRate == null && it.quietHoursEnabled &&
+            CalmStateEvaluator.isWithinQuietHours(nowHour, it.quietHoursStartHour, it.quietHoursEndHour)
+    }?.quietHoursEndHour
     val stateDesc = when {
         uiState.isWithoutWatch -> stringResource(R.string.state_phone_ready_desc)
+        quietHoursEnd != null ->
+            stringResource(R.string.state_quiet_hours_desc, timeFormatter.formatHourUnbroken(quietHoursEnd))
         isPhoneOnlyIdle -> stringResource(R.string.state_watch_paired_waiting_desc)
         uiState.omamoriState == OmamoriState.ELEVATED_AT_REST -> stringResource(R.string.state_elevated_desc)
         uiState.omamoriState == OmamoriState.RESTING && uiState.motionState == MotionState.OFF_BODY ->
@@ -285,7 +301,6 @@ private fun HeroStatusCard(
     // 静止の行は心拍の数値の根拠なので、数値がないとき（手首から外れている・届いていない）は出さない
     val showMotionLine = heartRate != null && uiState.motionState != MotionState.OFF_BODY
     val isRecentMovement = uiState.motionState == MotionState.RECENT_MOVEMENT
-    val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
     val formattedWatchSyncTime = remember(uiState.lastWatchSyncMs, timeFormatter) {
         uiState.lastWatchSyncMs?.let { timeFormatter.formatUnbroken(Date(it)) }
     }
@@ -568,6 +583,40 @@ private fun FeelingRecordCard(
             onUndo = onUndo,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
         )
+    }
+}
+
+/** ウォッチで心拍の許可が足りないときの注意。直せるのはウォッチの画面だけなので、ここには操作を置かない。 */
+@Composable
+private fun WatchPermissionNoticeCard() {
+    OutlinedCard(
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_watch_rounded),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.watch_permission_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Text(
+                text = stringResource(R.string.watch_permission_detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

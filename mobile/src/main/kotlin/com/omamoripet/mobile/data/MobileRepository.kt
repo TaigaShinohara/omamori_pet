@@ -35,6 +35,7 @@ import com.omamoripet.shared.model.FeelingContext
 import com.omamoripet.shared.model.CURRENT_ONBOARDING_VERSION
 import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.shared.model.Feeling
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -126,6 +127,11 @@ data class MobileUiState(
     val lastWatchSyncMs: Long? = null,
     val watchHeartRateMeasuredAtMs: Long? = null,
     val isWatchConnected: Boolean = false,
+    /**
+     * ウォッチが最後に知らせた、アプリを閉じている間の計測を休む理由。
+     * 休んでいる間は知らせが届かなくなるので、次の知らせが来るまで覚えておく。
+     */
+    val watchMonitoringPause: MonitoringPause = MonitoringPause.NONE,
     /** スマホにつながっているウォッチがあるか（ウォッチ版の有無は問わない）。確かめる前は null。 */
     val isWatchPaired: Boolean? = null,
     /** 実測の心拍がいま届いているか。体験デモの表示中でも、ウォッチからの受信で変わる。 */
@@ -175,6 +181,10 @@ data class MobileUiState(
     /** ウォッチの準備がいまどこまで進んだか。 */
     val watchSetupStep: WatchSetupStep
         get() = resolveWatchSetupStep(isWatchPaired, isWatchConnected, hasLiveWatchHeartRate)
+
+    /** ウォッチで心拍の許可が足りず、アプリを閉じると測れない。ホームと設定に注意を出す。 */
+    val needsWatchBackgroundPermission: Boolean
+        get() = watchMonitoringPause == MonitoringPause.NO_BACKGROUND_PERMISSION
 
     /** 心拍が一度も届いていない。ホームと設定に、つなぎ方の入口を出す。 */
     val needsWatchSetup: Boolean
@@ -462,6 +472,7 @@ class MobileRepository(
         val hasFreshData = isFreshWatchPayload(latestWatchPayload) || isFreshWatchPayload(lastRealWatchPayload)
         hasConnectedWearNode = wearSyncClient.hasConnectedWatch(hasFreshData)
         val currentSyncMs = _uiState.value.lastWatchSyncMs
+        latestWatchPayload?.let(::noteWatchMonitoringPause)
         if (hasConnectedWearNode && latestWatchPayload != null &&
             (currentSyncMs == null || latestWatchPayload.liveAtEpochMs >= currentSyncMs)
         ) {
@@ -646,7 +657,17 @@ class MobileRepository(
         }
     }
 
+    /** 見本の値には休む理由がないので、実測の知らせだけを見る。古い知らせでも、それが最後に分かっている状態。 */
+    private fun noteWatchMonitoringPause(payload: WatchLivePayload) {
+        if (payload.isSimulated) return
+        _uiState.update {
+            if (it.watchMonitoringPause == payload.monitoringPause) it
+            else it.copy(watchMonitoringPause = payload.monitoringPause)
+        }
+    }
+
     fun applyWatchLivePayload(payload: WatchLivePayload) {
+        noteWatchMonitoringPause(payload)
         if (!isFreshWatchPayload(payload)) return
         hasConnectedWearNode = true
         if (!payload.isSimulated) {

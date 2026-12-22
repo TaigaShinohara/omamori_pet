@@ -1,6 +1,7 @@
 package com.omamoripet.wear.sensor
 
 import com.omamoripet.shared.domain.MeasurementFreshness
+import com.omamoripet.shared.model.MonitoringPause
 
 /** 評価ループをいつ起こすか。画面オフの passive では心拍の受信をきっかけにし、定期 tick は間引く。 */
 internal object EvaluationSchedule {
@@ -21,6 +22,20 @@ internal object EvaluationSchedule {
     /** 画面が消えたあとは、実測が1件取れたところで切り上げる。 */
     fun screenOnSpotFinished(isScreenInteractive: Boolean, hasFreshReading: Boolean): Boolean =
         !isScreenInteractive && hasFreshReading
+
+    /**
+     * アプリを閉じている間の計測を休む理由。通知を切っていても、文字盤のために計測は続ける。
+     * アプリを開いている間は測れるので、ここでは画面の状態を見ない（理由が出たり消えたりしない）。
+     */
+    fun monitoringPause(
+        hasBackgroundPermission: Boolean,
+        isQuietHours: Boolean,
+        keepsFeelingContext: Boolean
+    ): MonitoringPause = when {
+        !hasBackgroundPermission -> MonitoringPause.NO_BACKGROUND_PERMISSION
+        isQuietHours && !keepsFeelingContext -> MonitoringPause.QUIET_HOURS
+        else -> MonitoringPause.NONE
+    }
 
     /** SPOT は約1秒ごとに届くため対象外（画面表示中・呼吸・計測は 5 秒 tick で足りる）。 */
     fun shouldWakeForSamples(mode: HeartRateMode, isScreenInteractive: Boolean, isOnBody: Boolean): Boolean =

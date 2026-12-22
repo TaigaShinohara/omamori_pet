@@ -3,6 +3,11 @@ package com.omamoripet.mobile.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.performScrollToIndex
 import com.omamoripet.mobile.ui.screens.ExpandedHomeWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +68,7 @@ import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.data.PendingFeelingActivity
 import com.omamoripet.mobile.data.WatchSetupStep
 import com.omamoripet.mobile.health.HealthConnectAvailability
+import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.CalmEventAction
@@ -95,6 +101,7 @@ import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SignalVerdict
 import com.omamoripet.shared.domain.SleepScoreSummary
 import com.omamoripet.shared.domain.SleepStages
+import com.omamoripet.shared.model.MonitoringPause
 import java.time.LocalDate
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
@@ -225,10 +232,17 @@ class MobileScreenshotTest {
     )
 
     @Composable
-    private fun Home(uiState: MobileUiState, isExpanded: Boolean = false, onRefreshAi: () -> Unit = {}) {
+    private fun Home(
+        uiState: MobileUiState,
+        isExpanded: Boolean = false,
+        nowHour: Int = 12,
+        onRefreshAi: () -> Unit = {}
+    ) {
         HomeMobileScreen(
             uiState = uiState,
             isExpanded = isExpanded,
+            // 撮る時刻で画面が変わらないよう、おやすみ時間の外（昼）に固定する
+            nowHour = nowHour,
             onOpenBreathing = {},
             onTriggerWatchBreathing = {},
             onRefreshAi = onRefreshAi,
@@ -249,10 +263,10 @@ class MobileScreenshotTest {
     }
 
     @Composable
-    private fun Settings(uiState: MobileUiState) {
+    private fun Settings(uiState: MobileUiState, onUpdatePreferences: (AlertPreferences) -> Unit = {}) {
         SettingsMobileScreen(
             uiState = uiState,
-            onUpdatePreferences = {},
+            onUpdatePreferences = onUpdatePreferences,
             onOpenHealthData = {},
             onOpenSamples = {},
             onOpenPrivacyRationale = {},
@@ -1016,6 +1030,83 @@ class MobileScreenshotTest {
     fun settings_ja_watch() = captureSettings(
         MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH))
     )
+
+    /** 通知を切っても、計測を休むおやすみ時間は残す。ウォッチで許可が足りないときは、通知の欄の先頭で伝える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_watchPermission_alertsOff() {
+        captureSettings(
+            calmOnWatch(japanese = true).copy(
+                preferences = AlertPreferences(alertsEnabled = false, quietHoursStartHour = 22, quietHoursEndHour = 6),
+                watchMonitoringPause = MonitoringPause.NO_BACKGROUND_PERMISSION
+            )
+        )
+        assertShownOnce("ウォッチで心拍の許可が必要です", "おやすみ時間", "ペットは灰色になります", "22:00", "6:00")
+        composeRule.onAllNodes(hasVisibleText("通知の回数")).assertCountEquals(0)
+    }
+
+    /** おやすみ時間の始まりを選ぶ。終わりと同じ時刻は選べない。選ぶとすぐ閉じて設定が変わる。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_quietHoursPicker() {
+        var prefs by mutableStateOf(AlertPreferences())
+        val state = MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.HAS_WATCH))
+        composeRule.setContent {
+            AppSurface { Settings(state.copy(preferences = prefs), onUpdatePreferences = { prefs = it }) }
+        }
+        composeRule.onNode(hasExactVisibleText("はじまり")).performScrollTo().performClick()
+        // ダイアログは別の面に出るので、その面だけを撮る
+        composeRule.onNode(isDialog()).captureRoboImage()
+        composeRule.onNode(hasExactVisibleText("23:00") and isSelectable()).assertIsSelected()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(7)
+        composeRule.onNode(hasExactVisibleText("7:00") and isSelectable()).assertIsNotEnabled()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(21)
+        composeRule.onNode(hasExactVisibleText("21:00") and isSelectable()).performClick()
+        assertEquals(21, prefs.quietHoursStartHour)
+        assertEquals(7, prefs.quietHoursEndHour)
+        composeRule.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    /** ウォッチで心拍の許可が足りないときは、ほかの案内より先にホームで伝える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_watchPermission() {
+        captureHome(
+            waitingForWatch().copy(
+                watchMonitoringPause = MonitoringPause.NO_BACKGROUND_PERMISSION,
+                dayReserve = DayReserve(sleepShortMinutes = 110, restingAboveBpm = 6)
+            )
+        )
+        assertShownOnce("ウォッチで心拍の許可が必要です", "「心拍を許可する」を押すと")
+    }
+
+    /** おやすみ時間の中で心拍がないときは、灰色の理由と、いつ戻るかを伝える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_quietHours_explainsGrayPet() {
+        val state = calmOnWatch(japanese = true).copy(
+            omamoriState = OmamoriState.RESTING,
+            currentHeartRateBpm = null,
+            motionState = MotionState.RECENT_MOVEMENT,
+            calmScore = 0
+        )
+        composeRule.setContent { AppSurface { Home(state, nowHour = 2) } }
+        assertShownOnce("おやすみ時間です。7:00から見守ります。")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_quietHours_notShownOutsideOrWhenOff() {
+        val state = calmOnWatch(japanese = true).copy(
+            omamoriState = OmamoriState.RESTING,
+            currentHeartRateBpm = null,
+            motionState = MotionState.RECENT_MOVEMENT,
+            calmScore = 0,
+            preferences = AlertPreferences(quietHoursEnabled = false)
+        )
+        composeRule.setContent { AppSurface { Home(state, nowHour = 2) } }
+        composeRule.onAllNodes(hasVisibleText("おやすみ時間")).assertCountEquals(0)
+    }
 
     // ---- ウォッチをつなぐ：状況ごとに次の一手を 1 つだけ出す ----
 

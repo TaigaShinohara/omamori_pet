@@ -21,6 +21,7 @@ import com.omamoripet.mobile.R
 import java.text.DateFormat
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -38,6 +39,16 @@ private val TimeMarkerSpace = Regex("(?<=\\d) (?=\\p{L})|(?<=\\p{L}) (?=\\d)")
  */
 internal fun DateFormat.formatUnbroken(date: Date): String =
     format(date).replace(TimeMarkerSpace, "\u00A0")
+
+/** 0〜23 の時を、端末の書式の時刻（「7:00」「7:00 AM」）にする。 */
+internal fun DateFormat.formatHourUnbroken(hour: Int): String =
+    formatUnbroken(
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+        }.time
+    )
 
 /**
  * 7 列に並べる曜日の名前。短い形（Mon）が 1 列に入りきらない大きな文字では、

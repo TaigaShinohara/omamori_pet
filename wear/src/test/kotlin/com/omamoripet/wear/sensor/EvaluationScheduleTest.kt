@@ -4,6 +4,7 @@ import com.omamoripet.shared.domain.HeartRateReading
 import com.omamoripet.shared.domain.MotionStillnessTracker
 import com.omamoripet.shared.domain.SustainedElevationTracker
 import com.omamoripet.shared.model.MotionState
+import com.omamoripet.shared.model.MonitoringPause
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -125,5 +126,21 @@ class EvaluationScheduleTest {
         }
         assertEquals(85, run((100_000L..160_000L step 15_000L).toList()))
         assertEquals(85, run(listOf(100_000L, 160_000L)))
+    }
+
+    @Test
+    fun monitoringKeepsRunningUnlessQuietHoursOrMissingPermissionStopIt() {
+        // 通知のオンオフは引数にない：通知を切っていても文字盤のために測り続ける
+        assertEquals(MonitoringPause.NONE, EvaluationSchedule.monitoringPause(true, false, false))
+        assertEquals(MonitoringPause.QUIET_HOURS, EvaluationSchedule.monitoringPause(true, true, false))
+        // 気持ちの記録の前後は、おやすみ時間でも測る
+        assertEquals(MonitoringPause.NONE, EvaluationSchedule.monitoringPause(true, true, true))
+        // 許可がないことは本人が直せるので、おやすみ時間より先に伝える
+        for (quiet in listOf(false, true)) for (context in listOf(false, true)) {
+            assertEquals(
+                MonitoringPause.NO_BACKGROUND_PERMISSION,
+                EvaluationSchedule.monitoringPause(false, quiet, context)
+            )
+        }
     }
 }

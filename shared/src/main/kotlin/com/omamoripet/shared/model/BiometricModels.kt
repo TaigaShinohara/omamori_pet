@@ -90,6 +90,17 @@ data class CalmEvaluation(
     val petHeartRateColor: PetHeartRateColor? = null
 )
 
+/**
+ * アプリを閉じている間の計測を休んでいる理由。ペットが灰色のとき、文字盤とスマホがその理由として出す。
+ * 許可がないことは本人が直せるので、おやすみ時間より先に伝える。
+ */
+@Serializable
+enum class MonitoringPause {
+    NONE,
+    QUIET_HOURS,
+    NO_BACKGROUND_PERMISSION
+}
+
 @Serializable
 data class AlertPreferences(
     val alertsEnabled: Boolean = true,
