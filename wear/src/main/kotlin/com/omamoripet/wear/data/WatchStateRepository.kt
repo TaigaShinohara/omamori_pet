@@ -39,6 +39,7 @@ import com.omamoripet.shared.sync.initialPreferences
 import com.omamoripet.shared.sync.toWatchLivePayload
 import com.omamoripet.wear.complication.HeartRateComplicationService
 import com.omamoripet.wear.complication.PetStateComplicationService
+import com.omamoripet.wear.complication.SleepScoreComplicationService
 import com.omamoripet.wear.complication.WatchFaceHeartRateComplicationService
 import com.omamoripet.wear.sensor.BiometricMonitorService
 import com.omamoripet.wear.sensor.EvaluationSchedule
@@ -115,6 +116,9 @@ data class WatchUiState(
     /** phone が出した今日の余裕の段階と、その有効期限。 */
     val reserveLevel: ReserveLevel = ReserveLevel.NORMAL,
     val reserveValidUntilEpochMs: Long = 0L,
+    /** phone が出した前夜の睡眠スコアと、その有効期限。 */
+    val sleepScore: Int? = null,
+    val sleepScoreValidUntilEpochMs: Long = 0L,
     /** 通知した日（epoch day）と、その日の回数。 */
     val alertDay: Long = 0L,
     val alertsOnAlertDay: Int = 0
@@ -130,6 +134,10 @@ data class WatchUiState(
 /** 本人の設定はそのままに、今日の余裕が少ない間だけ気づく目安を下げる。 */
 internal fun WatchUiState.effectivePreferences(now: Long = System.currentTimeMillis()): AlertPreferences =
     preferences.forReserve(if (now < reserveValidUntilEpochMs) reserveLevel else ReserveLevel.NORMAL)
+
+/** 文字盤に出す前夜の睡眠スコア。日付が変わったら出さない。 */
+internal fun WatchUiState.currentSleepScore(now: Long = System.currentTimeMillis()): Int? =
+    sleepScore?.takeIf { now < sleepScoreValidUntilEpochMs }?.coerceIn(0, 100)
 
 internal fun WatchUiState.alertsSentOn(day: Long): Int = if (alertDay == day) alertsOnAlertDay else 0
 
@@ -211,6 +219,8 @@ class WatchStateRepository(
         val AI_SOURCE_LABEL = stringPreferencesKey("ai_source_label")
         val RESERVE_LEVEL = stringPreferencesKey("reserve_level")
         val RESERVE_VALID_UNTIL = longPreferencesKey("reserve_valid_until_ms")
+        val SLEEP_SCORE = intPreferencesKey("sleep_score")
+        val SLEEP_SCORE_VALID_UNTIL = longPreferencesKey("sleep_score_valid_until_ms")
         val ALERT_DAY = longPreferencesKey("alert_day")
         val ALERT_COUNT = intPreferencesKey("alert_count")
         val LAST_LIVE_BPM = intPreferencesKey("last_live_bpm")
@@ -253,6 +263,12 @@ class WatchStateRepository(
         ComplicationDataSourceUpdateRequester.create(
             context,
             ComponentName(context, WatchFaceHeartRateComplicationService::class.java)
+        )
+    }
+    private val sleepScoreRequester by lazy {
+        ComplicationDataSourceUpdateRequester.create(
+            context,
+            ComponentName(context, SleepScoreComplicationService::class.java)
         )
     }
     private val tileUpdater by lazy { TileService.getUpdater(context) }
@@ -473,6 +489,8 @@ class WatchStateRepository(
                 aiAdviceSource = aiSource,
                 reserveLevel = reserveLevel,
                 reserveValidUntilEpochMs = reserveValidUntil,
+                sleepScore = prefs[Keys.SLEEP_SCORE],
+                sleepScoreValidUntilEpochMs = prefs[Keys.SLEEP_SCORE_VALID_UNTIL] ?: 0L,
                 alertDay = prefs[Keys.ALERT_DAY] ?: 0L,
                 alertsOnAlertDay = prefs[Keys.ALERT_COUNT] ?: 0
             )
@@ -728,6 +746,8 @@ class WatchStateRepository(
         }
         val reserveLevel = payload.reserveLevel ?: ReserveLevel.NORMAL
         val reserveValidUntil = payload.reserveValidUntilEpochMs ?: 0L
+        val sleepScore = payload.sleepScore
+        val sleepScoreValidUntil = payload.sleepScoreValidUntilEpochMs ?: 0L
         val applied = _uiState.updateAndGet { state ->
             val newSnap = state.snapshot.copy(
                 restingBaselineBpm = resolved.bpm,
@@ -738,7 +758,9 @@ class WatchStateRepository(
                 latestAiAdvice = payload.latestAiAdviceText ?: state.latestAiAdvice,
                 aiAdviceSource = payload.aiSourceLabel ?: state.aiAdviceSource,
                 reserveLevel = reserveLevel,
-                reserveValidUntilEpochMs = reserveValidUntil
+                reserveValidUntilEpochMs = reserveValidUntil,
+                sleepScore = sleepScore,
+                sleepScoreValidUntilEpochMs = sleepScoreValidUntil
             )
             updated.copy(evaluation = updated.evaluate())
         }
@@ -753,12 +775,16 @@ class WatchStateRepository(
             }
             prefs[Keys.RESERVE_LEVEL] = reserveLevel.name
             prefs[Keys.RESERVE_VALID_UNTIL] = reserveValidUntil
+            if (sleepScore != null) prefs[Keys.SLEEP_SCORE] = sleepScore else prefs.remove(Keys.SLEEP_SCORE)
+            prefs[Keys.SLEEP_SCORE_VALID_UNTIL] = sleepScoreValidUntil
             val adviceText = payload.latestAiAdviceText
             if (!adviceText.isNullOrBlank()) prefs[Keys.LATEST_AI_ADVICE] = adviceText
             val sourceLabel = payload.aiSourceLabel
             if (!sourceLabel.isNullOrBlank()) prefs[Keys.AI_SOURCE_LABEL] = sourceLabel
         }
         appliedPhoneBaseline = payload
+        // スコアは phone から届いたときにしか変わらないので、心拍の更新には相乗りさせない
+        scope.launch { runCatching { sleepScoreRequester.requestUpdateAll() } }
         val now = System.currentTimeMillis()
         val shown = applied.forGlance(now)
         updateTracker.recordForcedPush(

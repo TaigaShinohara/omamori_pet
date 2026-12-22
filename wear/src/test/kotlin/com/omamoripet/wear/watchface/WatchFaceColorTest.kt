@@ -77,12 +77,12 @@ class WatchFaceColorTest {
     fun heartMatchesTheHomeScreen() {
         val expected = "#FF${theme.onSurfaceVariant.rgb()}"
         val images = parse(face).getElementsByTagName("PartImage")
-        // 専用心拍・旧スコア・短文・未設定のいずれでも同じ色で描く
+        // 専用心拍・短文・未設定のいずれでも同じ色で描く
         val hearts = (0 until images.length).map { images.item(it) as Element }
             .filter { image ->
                 (image.getElementsByTagName("Image").item(0) as Element).getAttribute("resource") == "ic_watchface_heart"
             }
-        assertEquals(4, hearts.size)
+        assertEquals(3, hearts.size)
         for (heart in hearts) {
             assertEquals(expected, heart.getAttribute("tintColor"))
             // 図形なので、常時表示の黒地でも 3:1 以上
@@ -92,8 +92,31 @@ class WatchFaceColorTest {
 
         val paths = parse(preview).getElementsByTagName("path")
         val previewHeart = (0 until paths.length).map { paths.item(it) as Element }
-            .single { it.getAttribute("android:pathData").startsWith("M87,149 ") }
+            .single { it.getAttribute("android:pathData").startsWith("M37,108 ") }
         assertEquals("#${theme.onSurfaceVariant.rgb()}", previewHeart.getAttribute("android:strokeColor"))
+    }
+
+    /** 左右のゲージは下から上へ伸び、値がなければ描かず、常時表示では隠す。 */
+    @Test
+    fun sideGaugesFillUpwardAndDisappearInAmbient() {
+        val slots = parse(face).getElementsByTagName("ComplicationSlot")
+        val gauges = (0 until slots.length).map { slots.item(it) as Element }.filter { it.getAttribute("slotId") in setOf("4", "5") }
+        assertEquals(listOf("heart_gauge_slot", "sleep_gauge_slot"), gauges.map { it.getAttribute("name") })
+        for ((slot, start) in gauges.zip(listOf("236", "124"))) {
+            val arcs = slot.getElementsByTagName("Arc")
+            assertTrue(arcs.length > 0)
+            for (index in 0 until arcs.length) {
+                val arc = arcs.item(index) as Element
+                assertEquals(start, arc.getAttribute("startAngle"))
+                val part = arc.parentNode as Element
+                val hidden = generateSequence(part) { it.parentNode as? Element }.take(2).any { ambientAlpha(it) == 0 }
+                assertTrue("常時表示で弧が残る", hidden)
+                if (arc.getElementsByTagName("Transform").length > 0) {
+                    val transforms = part.getElementsByTagName("Transform")
+                    assertTrue((0 until transforms.length).any { (transforms.item(it) as Element).getAttribute("target") == "alpha" })
+                }
+            }
+        }
     }
 
     /** 常時表示は黒地に薄めて出すので、読ませる文字は 4.5:1 以上を保つ。 */

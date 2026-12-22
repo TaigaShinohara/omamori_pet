@@ -24,6 +24,7 @@ import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.wear.MainActivity
 import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.R
+import com.omamoripet.wear.data.currentSleepScore
 import com.omamoripet.wear.data.forGlance
 import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.ui.resolvePetDrawableRes
@@ -254,7 +255,7 @@ class HeartRateComplicationService : SuspendingComplicationDataSourceService() {
     }
 }
 
-/** Numeric text + short motion title for the two-column Omamori watch-face slot. */
+/** 心拍の数値（text）と、いまの状態の言葉（title）。文字盤の左のゲージと中央の枠が、それぞれ片方を使う。 */
 class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
@@ -267,7 +268,8 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
                 uiState.snapshot.currentHeartRateBpm,
                 uiState.snapshot.motionState,
                 uiState.evaluation.state,
-                uiState.monitoringPause
+                uiState.monitoringPause,
+                uiState.evaluation.petHeartRateColor
             ),
             launchWatchAppPendingIntent(this, openBreathing = false),
             uiState.glanceExpiresAt
@@ -313,6 +315,60 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
                 .setTitle(title)
                 .setTapAction(tapAction)
                 .build()
+        }
+    }
+}
+
+/** 前夜の睡眠スコア。phone から届いた値を、日付が変わるまで出す。 */
+class SleepScoreComplicationService : SuspendingComplicationDataSourceService() {
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        val repository = (application as OmamoriWearApplication).repository
+        repository.awaitInitialized()
+        val uiState = repository.uiState.value
+        val score = uiState.currentSleepScore()
+        return buildData(
+            request.complicationType,
+            score,
+            launchWatchAppPendingIntent(this, openBreathing = false),
+            uiState.sleepScoreValidUntilEpochMs.takeIf { score != null }
+        )
+    }
+
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = buildData(type, 82)
+
+    private fun buildData(
+        type: ComplicationType,
+        score: Int?,
+        tapAction: PendingIntent? = null,
+        expiresAt: Long? = null
+    ): ComplicationData? {
+        val text = PlainComplicationText.Builder(score?.toString() ?: "--").build()
+        val description = PlainComplicationText.Builder(
+            if (score != null) getString(R.string.comp_sleep_description, score)
+            else getString(R.string.comp_sleep_missing)
+        ).build()
+        val icon = MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.ic_sleep_complication)).build()
+        return when (type) {
+            ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
+                value = (score ?: 0).toFloat(),
+                min = 0f,
+                max = 100f,
+                contentDescription = description
+            )
+                .setText(text)
+                .setMonochromaticImage(icon)
+                .setValidTimeRange(readingValidity(expiresAt))
+                .setTapAction(tapAction)
+                .build()
+
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text, description)
+                .setMonochromaticImage(icon)
+                .setValidTimeRange(readingValidity(expiresAt))
+                .setTapAction(tapAction)
+                .build()
+
+            else -> null
         }
     }
 }

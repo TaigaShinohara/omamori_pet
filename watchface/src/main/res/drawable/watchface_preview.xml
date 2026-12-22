@@ -57,14 +57,26 @@
         android:fillColor="#E8D2D7"
         android:pathData="M94,115 h52 a2.5,2.5 0 0,1 2.5,2.5 v0 a2.5,2.5 0 0,1 -2.5,2.5 h-52 a2.5,2.5 0 0,1 -2.5,-2.5 v0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
 
-    <!-- 下部：左にハートと状況、右に心拍数を分けるカプセル -->
+    <!-- 左右のふちのゲージ：心拍と睡眠スコア -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#50334D" android:strokeWidth="4.3" android:strokeLineCap="round"
+        android:pathData="M32.0,179.3 A106.1,106.1 0,0 1,30.0 63.8" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="4.3" android:strokeLineCap="round"
+        android:pathData="M32.0,179.3 A106.1,106.1 0,0 1,17.8 148.4" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#50334D" android:strokeWidth="4.3" android:strokeLineCap="round"
+        android:pathData="M208.0,179.3 A106.1,106.1 0,0 0,210.0 63.8" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="4.3" android:strokeLineCap="round"
+        android:pathData="M208.0,179.3 A106.1,106.1 0,0 0,219.6 83.5" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1.4"
+        android:pathData="M37,108 C33,102.5 28,107 31.5,111 L37,116.5 L42.5,111 C46,107 41,102.5 37,108 Z" />
+    <group android:scaleX="0.53" android:scaleY="0.53" android:translateX="196.3" android:translateY="105">
+        <path android:fillColor="#E8D2D7" android:pathData="M11.65,3.46c0.27,-0.71,-0.36,-1.45,-1.12,-1.34c-5.52,0.8,-9.47,6.07,-8.34,11.88c0.78,3.99,3.99,7.17,7.99,7.92c4.44,0.83,8.49,-1.04,10.67,-4.32c0.43,-0.65,-0.02,-1.54,-0.8,-1.54c-0.14,0,-0.27,0.03,-0.4,0.08c-1.08,0.42,-2.28,0.6,-3.54,0.47c-3.83,-0.39,-6.92,-3.48,-7.31,-7.31c-0.15,-1.47,0.1,-2.87,0.65,-4.11c0.07,-0.15,0.13,-0.31,0.19,-0.47l0.01,-0.02c0,-0.01,0,-0.01,0.01,-0.02c0.01,-0.02,0.01,-0.04,0.02,-0.06l1.97,-1.16Z" />
+    </group>
+    <path android:fillColor="#F9E9D6" android:pathData="M30,123 H44 V133 H30 Z M196,123 H210 V133 H196 Z" />
+
+    <!-- いまの状態の言葉 -->
     <path android:fillColor="#38263D" android:strokeColor="#80576C" android:strokeWidth="1"
-        android:pathData="M55,135 H185 A20,20 0,0 1,185 175 H55 A20,20 0,0 1,55 135 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1.6"
-        android:pathData="M87,149 C81,141 74,147 79,153 L87,161 L95,153 C100,147 93,141 87,149 Z" />
-    <path android:fillColor="#E8D2D7" android:pathData="M74,165 H100 V168 H74 Z" />
-    <path android:strokeColor="#B88496" android:strokeWidth="0.8" android:pathData="M119,143 V168" />
-    <path android:fillColor="#F9E9D6" android:pathData="M133,148 H157 V164 H133 Z M162,156 H180 V161 H162 Z" />
+        android:pathData="M61.5,140 H178.5 A17.5,17.5 0,0 1,178.5 175 H61.5 A17.5,17.5 0,0 1,61.5 140 Z" />
+    <path android:fillColor="#F9E9D6" android:pathData="M90,152 H150 V163 H90 Z" />
 
     <!-- 枠より下へ寄せた電池アイコン・残量と、画面内の短い弧ゲージ -->
     <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1"

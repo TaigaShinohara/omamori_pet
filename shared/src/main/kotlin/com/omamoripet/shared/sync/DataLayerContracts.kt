@@ -80,7 +80,11 @@ data class PhoneBaselinePayload(
     /** 今日の余裕の段階。古い phone は送らない。 */
     val reserveLevel: ReserveLevel? = null,
     /** この時刻を過ぎたら段階を使わない（phone の現地時間で次の 0 時）。 */
-    val reserveValidUntilEpochMs: Long? = null
+    val reserveValidUntilEpochMs: Long? = null,
+    /** 前夜の睡眠スコア（0〜100）。記録がない日と古い phone は送らない。 */
+    val sleepScore: Int? = null,
+    /** この時刻を過ぎたらスコアを使わない（phone の現地時間で次の 0 時）。 */
+    val sleepScoreValidUntilEpochMs: Long? = null
 )
 
 @Serializable

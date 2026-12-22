@@ -90,8 +90,14 @@
     <string name="tile_quiet_hours">おやすみ時間</string>
     <string name="tile_needs_permission">心拍の許可が必要</string>
     <string name="comp_context_moving">静止を確認中</string>
-    <string name="comp_context_breathing">深呼吸</string>
-    <string name="comp_context_still">静止</string>
+    <string name="comp_context_breathing">深呼吸中</string>
+    <string name="comp_context_slightly_restless">少しそわそわ</string>
+    <string name="comp_context_tense">緊張ぎみかも</string>
+    <string name="comp_context_very_tense">張りつめぎみかも</string>
+    <string name="comp_context_take_a_breath">ひと息つこう</string>
+    <string name="complication_sleep_label">睡眠スコア</string>
+    <string name="comp_sleep_description">睡眠スコア %1$d</string>
+    <string name="comp_sleep_missing">睡眠スコアの記録なし</string>
     <string name="comp_context_calm">おだやか</string>
     <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>
     <string name="background_permission_title">閉\u2060じ\u2060て\u200Bい\u2060る\u200B間\u2060は\u200B測\u2060れ\u2060ま\u2060せ\u2060ん</string>

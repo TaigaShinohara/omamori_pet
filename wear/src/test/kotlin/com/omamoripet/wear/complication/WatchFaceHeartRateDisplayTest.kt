@@ -3,6 +3,7 @@ package com.omamoripet.wear.complication
 import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
+import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.wear.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -31,11 +32,27 @@ class WatchFaceHeartRateDisplayTest {
     @Test
     fun `stationary readings separate numeric value from breathing and resting context`() {
         val expectations = mapOf(OmamoriState.CALM to R.string.comp_context_calm,
-            OmamoriState.ELEVATED_AT_REST to R.string.comp_context_still,
+            OmamoriState.ELEVATED_AT_REST to R.string.comp_context_slightly_restless,
             OmamoriState.BREATHING to R.string.comp_context_breathing)
         for ((state, label) in expectations) {
             assertEquals(WatchFaceHeartRateDisplay("68", label, 68),
                 resolveWatchFaceHeartRateDisplay(68, MotionState.STILL_CONFIRMED, state))
+        }
+    }
+
+    @Test
+    fun `words follow the pet color only while still`() {
+        val expectations = mapOf(null to R.string.comp_context_slightly_restless,
+            PetHeartRateColor.YELLOW to R.string.comp_context_tense,
+            PetHeartRateColor.RED to R.string.comp_context_very_tense,
+            PetHeartRateColor.PURPLE to R.string.comp_context_take_a_breath)
+        for ((color, label) in expectations) {
+            fun labelOf(motion: MotionState, state: OmamoriState) =
+                resolveWatchFaceHeartRateDisplay(97, motion, state, petHeartRateColor = color).contextLabelRes
+            assertEquals(label, labelOf(MotionState.STILL_CONFIRMED, OmamoriState.ELEVATED_AT_REST))
+            // 動いた直後の心拍や、深呼吸中の心拍から気持ちは言わない
+            assertEquals(R.string.comp_context_moving, labelOf(MotionState.RECENT_MOVEMENT, OmamoriState.ELEVATED_AT_REST))
+            assertEquals(R.string.comp_context_breathing, labelOf(MotionState.STILL_CONFIRMED, OmamoriState.BREATHING))
         }
     }
 
