@@ -24,8 +24,8 @@ import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.wear.MainActivity
 import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.R
-import com.omamoripet.wear.data.forDisplay
-import com.omamoripet.wear.data.readingExpiresAt
+import com.omamoripet.wear.data.forGlance
+import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.ui.resolvePetDrawableRes
 import com.omamoripet.wear.ui.resolvePetStateLabelRes
 import java.time.Instant
@@ -93,7 +93,7 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
-        val uiState = repository.uiState.value.forDisplay()
+        val uiState = repository.uiState.value.forGlance()
         val evaluation = uiState.evaluation
         val state = evaluation.state
         val petHeartRateColor = evaluation.petHeartRateColor
@@ -104,7 +104,7 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
             openBreathing = false
         )
         val contentDescription = PlainComplicationText.Builder(stateLabel).build()
-        val validRange = readingValidity(uiState.readingExpiresAt)
+        val validRange = readingValidity(uiState.glanceExpiresAt)
 
         fun colorIcon() = Icon.createWithResource(
             this,
@@ -194,7 +194,7 @@ class HeartRateComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
-        val uiState = repository.uiState.value.forDisplay()
+        val uiState = repository.uiState.value.forGlance()
         val bpm = uiState.snapshot.currentHeartRateBpm
         val delta = uiState.evaluation.deltaFromRestingBpm
         val calmScore = uiState.evaluation.calmScore.toFloat().coerceIn(0f, 100f)
@@ -222,7 +222,7 @@ class HeartRateComplicationService : SuspendingComplicationDataSourceService() {
                 contentDescription = text
             )
                 .setText(text)
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(readingValidity(uiState.glanceExpiresAt))
                 .setTapAction(tapAction)
                 .build()
 
@@ -230,7 +230,7 @@ class HeartRateComplicationService : SuspendingComplicationDataSourceService() {
                 text = text,
                 contentDescription = text
             )
-                .setValidTimeRange(readingValidity(uiState.readingExpiresAt))
+                .setValidTimeRange(readingValidity(uiState.glanceExpiresAt))
                 .setTapAction(tapAction)
                 .build()
         }
@@ -260,7 +260,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
-        val uiState = repository.uiState.value.forDisplay()
+        val uiState = repository.uiState.value.forGlance()
         return buildData(
             request.complicationType,
             resolveWatchFaceHeartRateDisplay(
@@ -269,7 +269,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
                 uiState.evaluation.state
             ),
             launchWatchAppPendingIntent(this, openBreathing = false),
-            uiState.readingExpiresAt
+            uiState.glanceExpiresAt
         )
     }
 

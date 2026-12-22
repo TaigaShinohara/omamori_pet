@@ -2,6 +2,12 @@ package com.omamoripet.shared.domain
 
 object MeasurementFreshness {
     const val HEART_RATE_MAX_AGE_MS = 30_000L
+    /**
+     * 文字盤とタイルが、装着中に最後に測れた値を出し続ける時間。
+     * 画面を開いていない間の心拍は数分おきにまとめて届くため、[HEART_RATE_MAX_AGE_MS] では届くたびに消えてしまう。
+     * 通知の判定には使わない。
+     */
+    const val GLANCE_HOLD_MS = 600_000L
     /** watch の画面オフ中 heartbeat（180秒）に、判定周期と配送の遅れを見込んだ余裕を足した値。 */
     const val WATCH_STATE_MAX_AGE_MS = 240_000L
     const val HEALTH_CONNECT_MAX_AGE_MS = 14 * 24 * 60 * 60_000L

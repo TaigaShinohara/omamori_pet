@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -103,6 +104,8 @@ data class WatchUiState(
     val calibrationSampleCount: Int = 0,
     val calibrationResult: CalibrationResult = CalibrationResult.NONE,
     val phoneFeelingFace: FeelingFace? = null,
+    /** 装着中に最後に測れた実測。文字盤とタイルは、値が途切れてもしばらくこれを出す（[forGlance]）。 */
+    val lastReading: BiometricSnapshot? = null,
     /** phone が出した今日の余裕の段階と、その有効期限。 */
     val reserveLevel: ReserveLevel = ReserveLevel.NORMAL,
     val reserveValidUntilEpochMs: Long = 0L,
@@ -137,10 +140,6 @@ internal fun WatchUiState.evaluate(
     alertsSentToday = alertsSentOn(LocalDate.now().toEpochDay())
 )
 
-internal val WatchUiState.readingExpiresAt: Long?
-    get() = if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null) null
-    else snapshot.sampledAtEpochMs + MeasurementFreshness.HEART_RATE_MAX_AGE_MS
-
 internal fun WatchUiState.forDisplay(now: Long = System.currentTimeMillis()): WatchUiState {
     if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null ||
         MeasurementFreshness.isFresh(snapshot.sampledAtEpochMs, now, MeasurementFreshness.HEART_RATE_MAX_AGE_MS)
@@ -152,6 +151,33 @@ internal fun WatchUiState.withoutReading(): WatchUiState {
     val missing = snapshot.copy(currentHeartRateBpm = null, sustainedElevationSeconds = 0, sustainedPetElevationSeconds = 0)
     return copy(snapshot = missing, evaluation = evaluate(missing))
 }
+
+/** [next] を受け取ったあとに保つ「最後の実測」。外したときと見本のときは持ち越さない。 */
+internal fun WatchUiState.lastReadingAfter(next: BiometricSnapshot): BiometricSnapshot? = when {
+    next.isSimulated || !next.isWatchOnBody || next.motionState == MotionState.OFF_BODY -> null
+    next.currentHeartRateBpm != null -> next
+    else -> lastReading
+}
+
+/**
+ * 文字盤・コンプリケーション・タイルに出す状態。装着中は、値が途切れても最後の実測を
+ * [MeasurementFreshness.GLANCE_HOLD_MS] の間だけ出す。通知の判定と画面内の表示は [forDisplay] のまま。
+ */
+internal fun WatchUiState.forGlance(now: Long = System.currentTimeMillis()): WatchUiState {
+    val fresh = forDisplay(now)
+    if (snapshot.isSimulated || fresh.snapshot.currentHeartRateBpm != null) return fresh
+    val held = lastReading ?: return fresh
+    if (!snapshot.isWatchOnBody || snapshot.motionState == MotionState.OFF_BODY ||
+        !MeasurementFreshness.isFresh(held.sampledAtEpochMs, now, MeasurementFreshness.GLANCE_HOLD_MS)
+    ) return fresh
+    val shown = held.copy(restingBaselineBpm = snapshot.restingBaselineBpm, baselineSource = snapshot.baselineSource)
+    return copy(snapshot = shown, evaluation = evaluate(shown))
+}
+
+/** [forGlance] の状態を出してよい期限。 */
+internal val WatchUiState.glanceExpiresAt: Long?
+    get() = if (snapshot.isSimulated || snapshot.currentHeartRateBpm == null) null
+    else snapshot.sampledAtEpochMs + MeasurementFreshness.GLANCE_HOLD_MS
 
 internal fun WatchUiState.withPhoneFeelingFace(face: FeelingFace, nowEpochMs: Long): WatchUiState {
     val current = phoneFeelingFace
@@ -196,6 +222,8 @@ class WatchStateRepository(
         const val UNCHANGED_SNAPSHOT_PERSIST_INTERVAL_MS = 300_000L
         const val SNAPSHOT_RESTORE_TTL_MS = MeasurementFreshness.HEART_RATE_MAX_AGE_MS
         const val RESYNC_COOLDOWN_MS = 3_000L
+        /** 実測が続く間に、文字盤とタイルの表示期限を延ばす間隔。 */
+        const val GLANCE_RENEWAL_INTERVAL_MS = 60_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -493,14 +521,15 @@ class WatchStateRepository(
     fun updateSensorSnapshot(snapshot: BiometricSnapshot): CalmEvaluation {
         var evaluated: CalmEvaluation? = null
         var scenario = SimulationScenario.LIVE_SENSORS
-        _uiState.update { current ->
+        val updated = _uiState.updateAndGet { current ->
             scenario = current.simulationScenario
             val eval = current.evaluate(snapshot)
             evaluated = eval
-            if (current.snapshot == snapshot && current.evaluation == eval) {
+            val held = current.lastReadingAfter(snapshot)
+            if (current.snapshot == snapshot && current.evaluation == eval && current.lastReading == held) {
                 current
             } else {
-                current.copy(snapshot = snapshot, evaluation = eval)
+                current.copy(snapshot = snapshot, evaluation = eval, lastReading = held)
             }
         }
         val eval = evaluated!!
@@ -510,14 +539,7 @@ class WatchStateRepository(
             petHeartRateColor = eval.petHeartRateColor,
             scenario = scenario
         )
-        maybeRefreshComplicationsAndTile(
-            state = eval.state,
-            petHeartRateColor = eval.petHeartRateColor,
-            motionState = snapshot.motionState,
-            bpm = snapshot.currentHeartRateBpm,
-            calmScore = eval.calmScore,
-            nowMs = snapshot.sampledAtEpochMs
-        )
+        maybeRefreshComplicationsAndTile(updated, hasNewReading = snapshot.currentHeartRateBpm != null)
         return eval
     }
 
@@ -525,8 +547,8 @@ class WatchStateRepository(
         var changed = false
         var updatedSnapshot: BiometricSnapshot? = null
         var updatedEval: CalmEvaluation? = null
-        _uiState.update { state ->
-            if (state.isBreathingActive == active) return@update state
+        val updated = _uiState.updateAndGet { state ->
+            if (state.isBreathingActive == active) return@updateAndGet state
             changed = true
             val eval = state.evaluate(isBreathingActive = active)
             updatedSnapshot = state.snapshot
@@ -538,14 +560,7 @@ class WatchStateRepository(
         val eval = updatedEval
         if (snap != null && eval != null) {
             val now = System.currentTimeMillis()
-            maybeRefreshComplicationsAndTile(
-                state = eval.state,
-                petHeartRateColor = eval.petHeartRateColor,
-                motionState = snap.motionState,
-                bpm = snap.currentHeartRateBpm,
-                calmScore = eval.calmScore,
-                nowMs = now
-            )
+            maybeRefreshComplicationsAndTile(updated, nowMs = now)
             scope.launch {
                 syncClient.pushLiveState(
                     payload = snap.toWatchLivePayload(
@@ -587,28 +602,11 @@ class WatchStateRepository(
     }
 
     private fun applyAlertPreferences(preferences: AlertPreferences) {
-        var updatedSnap: BiometricSnapshot? = null
-        var updatedEval: CalmEvaluation? = null
-        _uiState.update { state ->
+        val applied = _uiState.updateAndGet { state ->
             val updated = state.copy(preferences = preferences)
-            val eval = updated.evaluate()
-            updatedSnap = state.snapshot
-            updatedEval = eval
-            updated.copy(evaluation = eval)
+            updated.copy(evaluation = updated.evaluate())
         }
-        val snap = updatedSnap
-        val eval = updatedEval
-        if (snap != null && eval != null) {
-            maybeRefreshComplicationsAndTile(
-                state = eval.state,
-                petHeartRateColor = eval.petHeartRateColor,
-                motionState = snap.motionState,
-                bpm = snap.currentHeartRateBpm,
-                calmScore = eval.calmScore,
-                nowMs = System.currentTimeMillis()
-            )
-        }
-
+        maybeRefreshComplicationsAndTile(applied)
     }
 
     fun setSimulationScenario(scenario: SimulationScenario) {
@@ -698,9 +696,7 @@ class WatchStateRepository(
         }
         val reserveLevel = payload.reserveLevel ?: ReserveLevel.NORMAL
         val reserveValidUntil = payload.reserveValidUntilEpochMs ?: 0L
-        var updatedSnap: BiometricSnapshot? = null
-        var updatedEval: CalmEvaluation? = null
-        _uiState.update { state ->
+        val applied = _uiState.updateAndGet { state ->
             val newSnap = state.snapshot.copy(
                 restingBaselineBpm = resolved.bpm,
                 baselineSource = resolved.source
@@ -712,10 +708,7 @@ class WatchStateRepository(
                 reserveLevel = reserveLevel,
                 reserveValidUntilEpochMs = reserveValidUntil
             )
-            val eval = updated.evaluate()
-            updatedSnap = newSnap
-            updatedEval = eval
-            updated.copy(evaluation = eval)
+            updated.copy(evaluation = updated.evaluate())
         }
         context.watchDataStore.edit { prefs ->
             // ウォッチで学習した基準を使っている間も、学習が途切れたときの仮の基準として残す
@@ -734,19 +727,17 @@ class WatchStateRepository(
             if (!sourceLabel.isNullOrBlank()) prefs[Keys.AI_SOURCE_LABEL] = sourceLabel
         }
         appliedPhoneBaseline = payload
-        val snap = updatedSnap
-        val eval = updatedEval
-        if (snap != null && eval != null) {
-            updateTracker.recordForcedPush(
-                state = eval.state,
-                petHeartRateColor = eval.petHeartRateColor,
-                motionState = snap.motionState,
-                bpm = snap.currentHeartRateBpm,
-                calmScore = eval.calmScore,
-                nowMs = System.currentTimeMillis()
-            )
-            forceRefreshComplicationsAndTile()
-        }
+        val now = System.currentTimeMillis()
+        val shown = applied.forGlance(now)
+        updateTracker.recordForcedPush(
+            state = shown.evaluation.state,
+            petHeartRateColor = shown.evaluation.petHeartRateColor,
+            motionState = shown.snapshot.motionState,
+            bpm = shown.snapshot.currentHeartRateBpm,
+            calmScore = shown.evaluation.calmScore,
+            nowMs = now
+        )
+        forceRefreshComplicationsAndTile()
     }
 
     private fun persistSnapshotIfNeeded(
@@ -824,24 +815,23 @@ class WatchStateRepository(
      * 影響するコンプリケーションとタイルのみをバックグラウンドでプッシュする。
      */
     private fun maybeRefreshComplicationsAndTile(
-        state: OmamoriState,
-        petHeartRateColor: PetHeartRateColor?,
-        motionState: MotionState,
-        bpm: Int?,
-        calmScore: Int,
-        nowMs: Long
+        uiState: WatchUiState,
+        hasNewReading: Boolean = false,
+        nowMs: Long = System.currentTimeMillis()
     ) {
+        // 文字盤とタイルに実際に出る状態（最後の実測を保った状態）が変わったときだけ更新する
+        val shown = uiState.forGlance(nowMs)
         val targets = updateTracker.evaluateTargetsAndMark(
-            state = state,
-            motionState = motionState,
-            bpm = bpm,
-            calmScore = calmScore,
+            state = shown.evaluation.state,
+            motionState = shown.snapshot.motionState,
+            bpm = shown.snapshot.currentHeartRateBpm,
+            calmScore = shown.evaluation.calmScore,
             nowMs = nowMs,
-            petHeartRateColor = petHeartRateColor
+            petHeartRateColor = shown.evaluation.petHeartRateColor
         )
         // Renew the display deadline while fresh, unchanged samples continue arriving.
         val allTargeted = targets.petState && targets.heartRate && targets.tile
-        val renew = !allTargeted && bpm != null && nowMs - lastDisplayRenewalMs >= MeasurementFreshness.HEART_RATE_MAX_AGE_MS / 2
+        val renew = !allTargeted && hasNewReading && nowMs - lastDisplayRenewalMs >= GLANCE_RENEWAL_INTERVAL_MS
         if (allTargeted || renew) lastDisplayRenewalMs = nowMs
         if (targets.any || renew) {
             refreshTargetsAsync(if (renew) ComplicationRefreshTargets(true, true, true) else targets)
@@ -864,6 +854,9 @@ class WatchStateRepository(
             }
         }
     }
+
+    /** 計測を止めている間も、保っていた表示の期限切れを文字盤とタイルへ伝える。 */
+    fun refreshGlanceIfChanged() = maybeRefreshComplicationsAndTile(_uiState.value)
 
     fun forceRefreshComplicationsAndTile() {
         lastDisplayRenewalMs = System.currentTimeMillis()
