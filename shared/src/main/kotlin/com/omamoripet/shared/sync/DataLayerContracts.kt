@@ -5,6 +5,7 @@ import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.CalmEventRecord
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -39,7 +40,9 @@ data class WatchLivePayload(
     val updatedAtEpochMs: Long,
     val petHeartRateColor: PetHeartRateColor? = null,
     /** watch が送った時刻。[updatedAtEpochMs] は計測時刻。古い watch は送らない。 */
-    val publishedAtEpochMs: Long? = null
+    val publishedAtEpochMs: Long? = null,
+    /** アプリを閉じている間の計測を休んでいる理由。古い watch は送らない。 */
+    val monitoringPause: MonitoringPause = MonitoringPause.NONE
 ) {
     /** watch が生きて状態を知らせた時刻。接続と状態の鮮度はこれで判定する。 */
     val liveAtEpochMs: Long get() = publishedAtEpochMs ?: updatedAtEpochMs
@@ -50,7 +53,8 @@ fun BiometricSnapshot.toWatchLivePayload(
     state: OmamoriState,
     calmScore: Int,
     publishedAtEpochMs: Long,
-    petHeartRateColor: PetHeartRateColor? = null
+    petHeartRateColor: PetHeartRateColor? = null,
+    monitoringPause: MonitoringPause = MonitoringPause.NONE
 ): WatchLivePayload = WatchLivePayload(
     currentHeartRateBpm = currentHeartRateBpm,
     restingBaselineBpm = restingBaselineBpm,
@@ -62,7 +66,8 @@ fun BiometricSnapshot.toWatchLivePayload(
     isSimulated = isSimulated,
     updatedAtEpochMs = if (isSimulated) publishedAtEpochMs else sampledAtEpochMs,
     petHeartRateColor = petHeartRateColor,
-    publishedAtEpochMs = publishedAtEpochMs
+    publishedAtEpochMs = publishedAtEpochMs,
+    monitoringPause = monitoringPause
 )
 
 @Serializable

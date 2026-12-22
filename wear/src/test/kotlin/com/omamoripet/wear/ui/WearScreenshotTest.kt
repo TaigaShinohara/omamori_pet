@@ -115,10 +115,15 @@ class WearScreenshotTest {
         )
     }
 
-    private fun captureHome(uiState: WatchUiState, beforeCapture: () -> Unit = {}) = capture(beforeCapture = beforeCapture) {
+    private fun captureHome(
+        uiState: WatchUiState,
+        hasBackgroundPermission: Boolean = true,
+        beforeCapture: () -> Unit = {}
+    ) = capture(beforeCapture = beforeCapture) {
         HomeWatchScreen(
             uiState = uiState,
             hasSensorPermission = true,
+            hasBackgroundPermission = hasBackgroundPermission,
             permissionDeniedBefore = false,
             onRequestPermissions = {},
             onOpenAppSettings = {},
@@ -363,6 +368,22 @@ class WearScreenshotTest {
     fun home_ja_waiting_smallLargeText() {
         captureHome(WatchUiState())
         assertNoHeartPanel()
+    }
+
+    /** アプリを開いている間は測れるので、閉じると灰色になることはホームのカードで伝える。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_backgroundPermission() {
+        captureHome(calmOnWrist(), hasBackgroundPermission = false)
+        assertShown(R.string.background_permission_title)
+        assertShown(R.string.action_allow_heart_rate)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_backgroundPermission_smallLargeText() {
+        captureHome(calmOnWrist(), hasBackgroundPermission = false)
+        assertShown(R.string.background_permission_title)
     }
 
     @Test

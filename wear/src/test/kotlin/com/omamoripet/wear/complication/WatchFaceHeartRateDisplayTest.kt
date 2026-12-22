@@ -1,5 +1,6 @@
 package com.omamoripet.wear.complication
 
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.wear.R
@@ -44,5 +45,24 @@ class WatchFaceHeartRateDisplayTest {
         assertEquals(200, resolveWatchFaceHeartRateDisplay(240, MotionState.STILL_CONFIRMED, OmamoriState.CALM).beatBpm)
         assertEquals(0, resolveWatchFaceHeartRateDisplay(72, MotionState.OFF_BODY, OmamoriState.CALM).beatBpm)
         assertEquals(0, resolveWatchFaceHeartRateDisplay(null, MotionState.STILL_CONFIRMED, OmamoriState.CALM).beatBpm)
+    }
+
+    @Test
+    fun `a gray face names why monitoring is paused, and a live reading never shows the reason`() {
+        val reasons = mapOf(
+            MonitoringPause.NONE to R.string.comp_context_waiting,
+            MonitoringPause.QUIET_HOURS to R.string.comp_context_quiet_hours,
+            MonitoringPause.NO_BACKGROUND_PERMISSION to R.string.comp_context_needs_permission
+        )
+        for ((pause, label) in reasons) {
+            assertEquals(WatchFaceHeartRateDisplay("--", label),
+                resolveWatchFaceHeartRateDisplay(null, MotionState.RECENT_MOVEMENT, OmamoriState.RESTING, pause))
+            // 手首から外しているときは、付ければ測れるかどうかがまだ分からないので「待機中」のまま
+            assertEquals(WatchFaceHeartRateDisplay("--", R.string.comp_context_waiting),
+                resolveWatchFaceHeartRateDisplay(null, MotionState.OFF_BODY, OmamoriState.RESTING, pause))
+            // アプリを開いて測れている間と、最後の実測を保っている間は、いつもの言葉
+            assertEquals(WatchFaceHeartRateDisplay("68", R.string.comp_context_calm, 68),
+                resolveWatchFaceHeartRateDisplay(68, MotionState.STILL_CONFIRMED, OmamoriState.CALM, pause))
+        }
     }
 }

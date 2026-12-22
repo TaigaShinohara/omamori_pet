@@ -114,7 +114,9 @@ fun HomeWatchScreen(
     onSnooze1h: () -> Unit,
     onExitDemo: () -> Unit,
     onDismissCalibrationResult: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    hasBackgroundPermission: Boolean = true,
+    onRequestBackgroundPermission: () -> Unit = {}
 ) {
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
@@ -242,43 +244,35 @@ fun HomeWatchScreen(
             if (needsPermission) {
                 item(key = "permission_card") {
                     val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                    Card(
+                    WatchPermissionCard(
+                        title = stringResource(R.string.permission_title),
+                        body = stringResource(
+                            if (permissionDeniedBefore) R.string.permission_denied_recovery else R.string.permission_body
+                        ),
+                        action = stringResource(
+                            if (permissionDeniedBefore) R.string.action_open_settings else R.string.action_grant_permissions
+                        ),
                         onClick = if (permissionDeniedBefore) onOpenAppSettings else onRequestPermissions,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                        ),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 18.dp,
-                            vertical = 12.dp
-                        ),
                         transformation = transformation,
                         modifier = Modifier
                             .fillMaxWidth()
                             .transformedHeight(this, transformationSpec)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.permission_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Text(
-                            text = stringResource(
-                                if (permissionDeniedBefore) R.string.permission_denied_recovery else R.string.permission_body
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(
-                                if (permissionDeniedBefore) R.string.action_open_settings else R.string.action_grant_permissions
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    )
+                }
+            } else if (!hasBackgroundPermission && !isSimulated) {
+                // アプリを開いている間は測れるので、閉じると灰色になる理由はここでしか伝えられない
+                item(key = "background_permission_card") {
+                    val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
+                    WatchPermissionCard(
+                        title = stringResource(R.string.background_permission_title),
+                        body = stringResource(R.string.background_permission_body),
+                        action = stringResource(R.string.action_allow_heart_rate),
+                        onClick = onRequestBackgroundPermission,
+                        transformation = transformation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec)
+                    )
                 }
             }
 
@@ -512,6 +506,49 @@ internal fun WatchStatusSurface(
                     }
                 ),
             content = content
+        )
+    }
+}
+
+/** 許可を頼むカード。何ができないかを題に、押すと何が起きるかを下の行に書く。 */
+@Composable
+private fun WatchPermissionCard(
+    title: String,
+    body: String,
+    action: String,
+    onClick: () -> Unit,
+    transformation: SurfaceTransformation,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = 18.dp,
+            vertical = 12.dp
+        ),
+        transformation = transformation,
+        modifier = modifier
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = action,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.tertiary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

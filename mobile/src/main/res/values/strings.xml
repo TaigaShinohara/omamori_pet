@@ -12,6 +12,7 @@
     <string name="state_off_wrist_desc">Sensing resumes once you\'re wearing it.</string>
     <string name="state_phone_ready_desc">Breathe along with your pet.</string>
     <string name="state_watch_paired_waiting_desc">Sensing starts when your heart rate arrives.</string>
+    <string name="state_quiet_hours_desc">Quiet hours. Watching resumes at %1$s.</string>
 
     <string name="watch_badge_demo">Sample</string>
     <string name="watch_badge_demo_exit">Exit</string>
@@ -121,7 +122,11 @@
     <string name="settings_threshold_least">Fewest alerts</string>
     <string name="settings_threshold_from">Alert at %1$d bpm above usual</string>
     <string name="settings_quiet_hours">Quiet hours</string>
-    <string name="settings_quiet_hours_range">23:00–07:00</string>
+    <string name="settings_quiet_hours_note">Alerts and measuring pause during these hours. The pet turns gray.</string>
+    <string name="settings_quiet_hours_start">Starts</string>
+    <string name="settings_quiet_hours_end">Ends</string>
+    <string name="watch_permission_title">Heart rate access needed on your watch</string>
+    <string name="watch_permission_detail">Open the app on your watch and tap “Allow heart rate” to keep watching while it\'s closed.</string>
     <string name="settings_haptics_toggle">Breathing vibration</string>
     <string name="settings_breathing_section">Breathing</string>
     <string name="settings_threshold_note">A little earlier on days to take it easier, with at most 3 alerts a day.</string>

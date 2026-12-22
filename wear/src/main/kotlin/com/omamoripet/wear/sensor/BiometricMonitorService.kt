@@ -36,6 +36,7 @@ import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.CalmEventAction
 import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.shared.model.CalmEvaluation
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -181,6 +182,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
     private var lastSyncedBaselineBpm: Int? = null
     private var lastSyncedMotion: MotionState? = null
     private var lastSyncedOnBody: Boolean? = null
+    private var lastSyncedPause: MonitoringPause? = null
     private var lastSyncedBpm: Int? = null
 
     private val monitor by lazy { HeartRateMonitor(this) }
@@ -456,7 +458,6 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         motionWindow.variance(nowElapsed, currentAccelBatchLatencyUs / 1_000L + 6_000L, ACCEL_VARIANCE_SAMPLES)
 
     private data class EvalPolicyKey(
-        val alertsEnabled: Boolean,
         val quietHoursEnabled: Boolean,
         val quietHoursStartHour: Int,
         val quietHoursEndHour: Int,
@@ -464,16 +465,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         val isCalibrating: Boolean
     )
 
-    private fun heartRateMode(state: WatchUiState): HeartRateMode {
+    private fun heartRateMode(state: WatchUiState, pause: MonitoringPause): HeartRateMode {
         val visible = (application as OmamoriWearApplication).uiVisible.value
         if ((visible && isScreenInteractive) || state.isBreathingActive || state.isCalibrating) return HeartRateMode.SPOT
-        val prefs = state.preferences
-        val quiet = prefs.quietHoursEnabled && CalmStateEvaluator.isWithinQuietHours(
-            LocalTime.now().hour, prefs.quietHoursStartHour, prefs.quietHoursEndHour
-        )
-        val keepContext = repository.feelingContext.state.value.enabledSince != null
-        if ((!prefs.alertsEnabled || quiet) && !keepContext) return HeartRateMode.STOPPED
-        if (!hasBackgroundHeartRatePermission(this)) return HeartRateMode.STOPPED
+        if (pause != MonitoringPause.NONE) return HeartRateMode.STOPPED
         // 画面が点いた直後だけ1秒ごとの計測にして、文字盤をいまの状態にする
         return if (screenOnSpotActive()) HeartRateMode.SPOT else HeartRateMode.PASSIVE
     }
@@ -493,7 +488,6 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 repository.uiState
                     .map {
                         EvalPolicyKey(
-                            alertsEnabled = it.preferences.alertsEnabled,
                             quietHoursEnabled = it.preferences.quietHoursEnabled,
                             quietHoursStartHour = it.preferences.quietHoursStartHour,
                             quietHoursEndHour = it.preferences.quietHoursEndHour,
@@ -568,7 +562,9 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
 
         val currentState = repository.uiState.value
 
-        val mode = heartRateMode(currentState)
+        val pause = repository.currentMonitoringPause()
+        repository.setMonitoringPause(pause)
+        val mode = heartRateMode(currentState, pause)
         if (mode == HeartRateMode.STOPPED) {
             unregisterSensors()
             val old = currentState.snapshot
@@ -582,6 +578,10 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 pushLiveStateIfNeeded(empty, evaluation, forceUrgent = true, now = now)
             } else {
                 repository.refreshGlanceIfChanged()
+                // 値はもう空でも、休んでいる理由が変わったらスマホへ知らせる
+                if (lastSyncedPause != pause) {
+                    pushLiveStateIfNeeded(old, currentState.evaluation, forceUrgent = true, now = System.currentTimeMillis())
+                }
             }
             return EVAL_TICK_PAUSED_MS
         }
@@ -774,12 +774,14 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
         forceUrgent: Boolean,
         now: Long
     ) {
+        val pause = repository.uiState.value.monitoringPause
         val stateChanged = lastSyncedState != evaluation.state ||
             lastSyncedPetHeartRateColor != evaluation.petHeartRateColor ||
             ((evaluation.state == OmamoriState.ELEVATED_AT_REST || evaluation.state == OmamoriState.BREATHING) &&
                 lastSyncedBaselineBpm != snapshot.restingBaselineBpm) ||
             lastSyncedMotion != snapshot.motionState ||
-            lastSyncedOnBody != snapshot.isWatchOnBody
+            lastSyncedOnBody != snapshot.isWatchOnBody ||
+            lastSyncedPause != pause
         val bpmDelta = abs((snapshot.currentHeartRateBpm ?: -1) - (lastSyncedBpm ?: -1))
         val elapsed = now - lastSyncPushMs
         val minBpmInterval = if (isScreenInteractive) SYNC_MIN_BPM_DELTA_INTERACTIVE_MS else SYNC_MIN_BPM_DELTA_SCREEN_OFF_MS
@@ -795,7 +797,8 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                     state = evaluation.state,
                     calmScore = evaluation.calmScore,
                     publishedAtEpochMs = now,
-                    petHeartRateColor = evaluation.petHeartRateColor
+                    petHeartRateColor = evaluation.petHeartRateColor,
+                    monitoringPause = pause
                 ),
                 urgent = urgent
             )
@@ -807,6 +810,7 @@ class BiometricMonitorService : LifecycleService(), SensorEventListener {
                 lastSyncedBaselineBpm = snapshot.restingBaselineBpm
                 lastSyncedMotion = snapshot.motionState
                 lastSyncedOnBody = snapshot.isWatchOnBody
+                lastSyncedPause = pause
                 lastSyncedBpm = snapshot.currentHeartRateBpm
             }
         }

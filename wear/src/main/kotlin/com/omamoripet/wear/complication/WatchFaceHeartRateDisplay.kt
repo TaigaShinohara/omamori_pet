@@ -1,5 +1,6 @@
 package com.omamoripet.wear.complication
 
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.wear.R
@@ -17,11 +18,19 @@ private const val BEAT_BPM_MAX = 200
 internal fun resolveWatchFaceHeartRateDisplay(
     bpm: Int?,
     motion: MotionState,
-    state: OmamoriState
+    state: OmamoriState,
+    pause: MonitoringPause = MonitoringPause.NONE
 ): WatchFaceHeartRateDisplay {
     // Off-body readings can be cached; never show them as a current measurement.
     if (bpm == null || bpm <= 0 || motion == MotionState.OFF_BODY) {
-        return WatchFaceHeartRateDisplay("--", R.string.comp_context_waiting)
+        // 灰色の顔の理由が分かっていれば、「待機中」の代わりにそれを出す
+        val reason = when {
+            motion == MotionState.OFF_BODY -> R.string.comp_context_waiting
+            pause == MonitoringPause.NO_BACKGROUND_PERMISSION -> R.string.comp_context_needs_permission
+            pause == MonitoringPause.QUIET_HOURS -> R.string.comp_context_quiet_hours
+            else -> R.string.comp_context_waiting
+        }
+        return WatchFaceHeartRateDisplay("--", reason)
     }
     val label = when {
         motion == MotionState.RECENT_MOVEMENT -> R.string.comp_context_moving

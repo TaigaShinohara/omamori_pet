@@ -12,6 +12,7 @@
     <string name="state_off_wrist_desc">手首につけると見守ります。</string>
     <string name="state_phone_ready_desc">ペットと一緒に、呼吸を整\u2060え\u2060ま\u2060す\u2060。</string>
     <string name="state_watch_paired_waiting_desc">心拍が届くと、見守ります。</string>
+    <string name="state_quiet_hours_desc">おやすみ時間です。%1$s\u2060から見守ります。</string>
 
     <string name="watch_badge_demo">見⁠本⁠を​表⁠示⁠中</string>
     <string name="watch_badge_demo_exit">終了</string>
@@ -121,7 +122,11 @@
     <string name="settings_threshold_least">か\u2060な\u2060り\u200B少\u2060な\u2060め</string>
     <string name="settings_threshold_from">い⁠つ⁠も⁠よ⁠り​%1$d bpm⁠高⁠い⁠と​通⁠知</string>
     <string name="settings_quiet_hours">お\u2060や\u2060す\u2060み\u200B時\u2060間</string>
-    <string name="settings_quiet_hours_range">23:00\u2060〜\u206007:00</string>
+    <string name="settings_quiet_hours_note">この時間は通知と計測を休みます。ペ\u2060ッ\u2060トは灰色になります。</string>
+    <string name="settings_quiet_hours_start">は\u2060じ\u2060ま\u2060り</string>
+    <string name="settings_quiet_hours_end">お\u2060わ\u2060り</string>
+    <string name="watch_permission_title">ウ\u2060ォ\u2060ッ\u2060チ\u2060で\u200B心\u2060拍\u2060の\u200B許\u2060可\u2060が\u200B必\u2060要\u2060で\u2060す</string>
+    <string name="watch_permission_detail">ウ\u2060ォ\u2060ッ\u2060チでア\u2060プ\u2060リを開いて「心拍を許可する」を押すと、閉じている間も見守れます。</string>
     <string name="settings_haptics_toggle">深\u2060呼\u2060吸\u2060の\u200B振\u2060動\u2060ガ\u2060イ\u2060ド</string>
     <string name="settings_breathing_section">深呼吸</string>
     <string name="settings_threshold_note">ゆっくりめがよさそうな日は少し早め、通知は1日3回までです。</string>

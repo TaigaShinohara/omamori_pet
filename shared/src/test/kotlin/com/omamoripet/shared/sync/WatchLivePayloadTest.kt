@@ -3,6 +3,7 @@ package com.omamoripet.shared.sync
 import com.omamoripet.shared.domain.MeasurementFreshness
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -26,6 +27,19 @@ class WatchLivePayloadTest {
         val fields = OmamoriJson.codec.parseToJsonElement(serialized).jsonObject
         val legacy = OmamoriJson.decodeOrNull<WatchLivePayload>(JsonObject(fields - "petHeartRateColor").toString())
         assertEquals(payload.copy(petHeartRateColor = null), legacy)
+    }
+
+    @Test
+    fun `watch sync carries why monitoring is paused and older watches mean not paused`() {
+        val payload = snapshot.copy(currentHeartRateBpm = null).toWatchLivePayload(
+            OmamoriState.RESTING, 0, 2_000L, monitoringPause = MonitoringPause.NO_BACKGROUND_PERMISSION
+        )
+        val serialized = OmamoriJson.encode(payload)
+        assertEquals(payload, OmamoriJson.decodeOrNull<WatchLivePayload>(serialized))
+
+        val fields = OmamoriJson.codec.parseToJsonElement(serialized).jsonObject
+        val legacy = OmamoriJson.decodeOrNull<WatchLivePayload>(JsonObject(fields - "monitoringPause").toString())
+        assertEquals(MonitoringPause.NONE, legacy?.monitoringPause)
     }
 
     @Test

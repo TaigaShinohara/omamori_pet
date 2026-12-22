@@ -184,6 +184,15 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
+            val requestBackgroundPermission = {
+                val permission = BiometricMonitorService.backgroundHeartRatePermission()
+                if (uiPrefs.getBoolean("background_permission_requested", false) &&
+                    !shouldShowRequestPermissionRationale(permission)
+                ) openAppSettings() else {
+                    uiPrefs.edit { putBoolean("background_permission_requested", true) }
+                    backgroundLauncher.launch(permission)
+                }
+            }
 
             OmamoriWearTheme {
                 // TimeText は各 ScreenScaffold 側でスクロール連動制御し、文字重なりを防ぐ
@@ -197,6 +206,8 @@ class MainActivity : ComponentActivity() {
                             HomeWatchScreen(
                                 uiState = uiState,
                                 hasSensorPermission = hasSensorPermission,
+                                hasBackgroundPermission = hasBackgroundPermission,
+                                onRequestBackgroundPermission = requestBackgroundPermission,
                                 permissionDeniedBefore = permissionDeniedBefore,
                                 onRequestPermissions = { permissionLauncher.launch(requiredPermissions()) },
                                 onOpenAppSettings = { openAppSettings() },
@@ -301,15 +312,7 @@ class MainActivity : ComponentActivity() {
                                 hasSensorPermission = hasSensorPermission,
                                 hasNotificationPermission = hasNotificationPermission,
                                 hasBackgroundPermission = hasBackgroundPermission,
-                                onRequestBackgroundPermission = {
-                                    val permission = BiometricMonitorService.backgroundHeartRatePermission()
-                                    if (uiPrefs.getBoolean("background_permission_requested", false) &&
-                                        !shouldShowRequestPermissionRationale(permission)
-                                    ) openAppSettings() else {
-                                        uiPrefs.edit { putBoolean("background_permission_requested", true) }
-                                        backgroundLauncher.launch(permission)
-                                    }
-                                },
+                                onRequestBackgroundPermission = requestBackgroundPermission,
                                 onRequestOrOpenNotificationSettings = {
                                     if (!notifDeniedBefore) {
                                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

@@ -260,13 +260,14 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
-        val uiState = repository.uiState.value.forGlance()
+        val uiState = repository.glanceState()
         return buildData(
             request.complicationType,
             resolveWatchFaceHeartRateDisplay(
                 uiState.snapshot.currentHeartRateBpm,
                 uiState.snapshot.motionState,
-                uiState.evaluation.state
+                uiState.evaluation.state,
+                uiState.monitoringPause
             ),
             launchWatchAppPendingIntent(this, openBreathing = false),
             uiState.glanceExpiresAt

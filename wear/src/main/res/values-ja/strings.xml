@@ -85,11 +85,18 @@
     <string name="feeling_context_save_failed">設\u2060定\u2060を\u200B保\u2060存\u2060で\u2060き\u200Bま\u2060せ\u2060ん\u200Bで\u2060し\u2060た。</string>
     <string name="complication_heart_detail_label">心拍と状況</string>
     <string name="comp_context_waiting">待機中</string>
+    <string name="comp_context_quiet_hours">おやすみ中</string>
+    <string name="comp_context_needs_permission">許可が必要</string>
+    <string name="tile_quiet_hours">おやすみ時間</string>
+    <string name="tile_needs_permission">心拍の許可が必要</string>
     <string name="comp_context_moving">静止を確認中</string>
     <string name="comp_context_breathing">深呼吸</string>
     <string name="comp_context_still">静止</string>
     <string name="comp_context_calm">おだやか</string>
     <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>
+    <string name="background_permission_title">閉\u2060じ\u2060て\u200Bい\u2060る\u200B間\u2060は\u200B測\u2060れ\u2060ま\u2060せ\u2060ん</string>
+    <string name="background_permission_body">文\u2060字\u2060盤\u2060の\u200Bペ\u2060ッ\u2060ト\u2060が\u200B灰\u2060色\u2060の\u200Bま\u2060ま\u2060に\u200Bな\u2060り\u2060ま\u2060す。</string>
+    <string name="action_allow_heart_rate">心\u2060拍\u2060を\u200B許\u2060可\u2060す\u2060る</string>
     <string name="background_monitoring">ア\u2060プ\u2060リ\u2060を\u200B閉\u2060じ\u2060て\u200B見\u2060守\u2060る</string>
     <string name="background_monitoring_permission">画\u2060面\u2060を\u200B閉\u2060じ\u2060て\u2060も\u200B定\u2060期\u2060的\u2060に\n計\u2060測\u200Bす\u2060る\u2060に\u2060は、\u200B心\u2060拍\u2060の\nバ\u2060ッ\u2060ク\u200Bグ\u2060ラ\u2060ウ\u2060ン\u2060ド\u200B利\u2060用\u2060を\u200B許\u2060可\u2060し\u2060て\u200Bく\u2060だ\u2060さ\u2060い。</string>
 </resources>

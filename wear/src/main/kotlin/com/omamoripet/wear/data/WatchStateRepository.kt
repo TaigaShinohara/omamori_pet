@@ -24,6 +24,7 @@ import com.omamoripet.shared.model.AlertPreferences
 import com.omamoripet.shared.model.BaselineSource
 import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.CalmEvaluation
+import com.omamoripet.shared.model.MonitoringPause
 import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
@@ -39,6 +40,8 @@ import com.omamoripet.shared.sync.toWatchLivePayload
 import com.omamoripet.wear.complication.HeartRateComplicationService
 import com.omamoripet.wear.complication.PetStateComplicationService
 import com.omamoripet.wear.complication.WatchFaceHeartRateComplicationService
+import com.omamoripet.wear.sensor.BiometricMonitorService
+import com.omamoripet.wear.sensor.EvaluationSchedule
 import com.omamoripet.wear.sync.WatchSyncClient
 import com.omamoripet.wear.tile.OmamoriTileService
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -106,6 +110,8 @@ data class WatchUiState(
     val phoneFeelingFace: FeelingFace? = null,
     /** 装着中に最後に測れた実測。文字盤とタイルは、値が途切れてもしばらくこれを出す（[forGlance]）。 */
     val lastReading: BiometricSnapshot? = null,
+    /** アプリを閉じている間の計測を休んでいる理由。計測サービスが決める。 */
+    val monitoringPause: MonitoringPause = MonitoringPause.NONE,
     /** phone が出した今日の余裕の段階と、その有効期限。 */
     val reserveLevel: ReserveLevel = ReserveLevel.NORMAL,
     val reserveValidUntilEpochMs: Long = 0L,
@@ -567,12 +573,38 @@ class WatchStateRepository(
                         state = eval.state,
                         calmScore = eval.calmScore,
                         publishedAtEpochMs = now,
-                        petHeartRateColor = eval.petHeartRateColor
+                        petHeartRateColor = eval.petHeartRateColor,
+                        monitoringPause = updated.monitoringPause
                     ),
                     urgent = true
                 )
             }
         }
+    }
+
+    /**
+     * いま、アプリを閉じている間の計測を休む理由。
+     * 計測サービスが動いていないとき（許可がないまま再起動した直後など）も、文字盤とタイルが自分で確かめられる。
+     */
+    fun currentMonitoringPause(nowHour: Int = LocalTime.now().hour): MonitoringPause {
+        val prefs = _uiState.value.preferences
+        return EvaluationSchedule.monitoringPause(
+            hasBackgroundPermission = BiometricMonitorService.hasBackgroundHeartRatePermission(context),
+            isQuietHours = prefs.quietHoursEnabled && CalmStateEvaluator.isWithinQuietHours(
+                nowHour, prefs.quietHoursStartHour, prefs.quietHoursEndHour
+            ),
+            keepsFeelingContext = feelingContext.state.value.enabledSince != null
+        )
+    }
+
+    /** 文字盤とタイルに出す状態。最後の実測を保ち、休む理由はいま確かめたものにする。 */
+    fun glanceState(nowMs: Long = System.currentTimeMillis()): WatchUiState =
+        _uiState.value.forGlance(nowMs).copy(monitoringPause = currentMonitoringPause())
+
+    /** 休む理由が変わったら、文字盤とタイルの言葉をすぐ替える。 */
+    fun setMonitoringPause(pause: MonitoringPause) {
+        val before = _uiState.getAndUpdate { if (it.monitoringPause == pause) it else it.copy(monitoringPause = pause) }
+        if (before.monitoringPause != pause) forceRefreshComplicationsAndTile()
     }
 
     fun markAlertSent(epochMs: Long) {
