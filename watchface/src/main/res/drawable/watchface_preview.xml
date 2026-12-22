@@ -78,12 +78,10 @@
         android:pathData="M61.5,140 H178.5 A17.5,17.5 0,0 1,178.5 175 H61.5 A17.5,17.5 0,0 1,61.5 140 Z" />
     <path android:fillColor="#F9E9D6" android:pathData="M90,152 H150 V163 H90 Z" />
 
-    <!-- 枠より下へ寄せた電池アイコン・残量と、画面内の短い弧ゲージ -->
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1"
-        android:pathData="M99,198 H110 V204 H99 Z" />
-    <path android:fillColor="#E8D2D7" android:pathData="M111,200 H113 V202 H111 Z M101,200 H103 V202 H101 Z M118,199 H140 V203 H118 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#50334D" android:strokeWidth="2.8" android:strokeLineCap="round"
-        android:pathData="M54,198 A105,105 0,0 0,186 198" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="2.8" android:strokeLineCap="round"
-        android:pathData="M54,198 A105,105 0,0 0,150 218" />
+    <!-- 電池の図柄と残量 -->
+    <group android:translateY="-4">
+        <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1"
+            android:pathData="M99,198 H110 V204 H99 Z" />
+        <path android:fillColor="#E8D2D7" android:pathData="M111,200 H113 V202 H111 Z M101,200 H103 V202 H101 Z M118,199 H140 V203 H118 Z" />
+    </group>
 </vector>

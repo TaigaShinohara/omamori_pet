@@ -761,16 +761,8 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- 電池アイコンと残量は下へ寄せ、言葉の枠と弧の間に静かに収める。 -->
+        <!-- 電池は図柄と残量だけ。下端はOSが通知や充電のアイコンを重ねるので、何も置かない。 -->
         <Group name="watchBattery" height="450" width="450" x="0" y="0">
-            <!-- 弧の下地は残量に依らず共通。boundsは弧（丸端を含む）が収まる範囲。 -->
-            <PartDraw height="64" width="278" x="86" y="366">
-                <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                    <Stroke color="#FF50334D" thickness="5" cap="ROUND" />
-                </Arc>
-                <Variant mode="AMBIENT" target="alpha" value="0" />
-            </PartDraw>
-
             <Condition>
                 <Expressions>
                     <Expression name="battery_critical">
@@ -784,7 +776,7 @@
                 <!-- 10%以下：柔らかな赤（error トークン）で残量低下を知らせる -->
                 <Compare expression="battery_critical">
                     <Group name="watchBatteryCritical" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="374">
+                        <PartDraw height="24" width="30" x="181" y="367">
                             <Variant mode="AMBIENT" target="y" value="340" />
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFF2B8B5" thickness="1.8" />
@@ -797,7 +789,7 @@
                                 <Fill color="#FFF2B8B5" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="370">
+                        <PartText height="28" width="62" x="216" y="363">
                             <Variant mode="AMBIENT" target="y" value="336" />
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
@@ -808,23 +800,13 @@
                                 </Font>
                             </Text>
                         </PartText>
-                        <Group name="watchBatteryArcsCritical" height="64" width="278" x="86" y="366">
-                            <PartDraw height="64" width="278" x="0" y="0">
-                                <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                                    <Stroke color="#FFF2B8B5" thickness="5" cap="ROUND" />
-                                    <Transform target="endAngle" value="222 - 84 * [BATTERY_PERCENT] / 100.0" />
-                                </Arc>
-                                <Transform target="alpha" value="[BATTERY_PERCENT] &gt; 0 ? 255 : 0" />
-                            </PartDraw>
-                            <Variant mode="AMBIENT" target="alpha" value="0" />
-                        </Group>
                     </Group>
                 </Compare>
 
                 <!-- 11%〜20%：温かな琥珀（tertiary トークン）で控えめに注意を促す -->
                 <Compare expression="battery_low">
                     <Group name="watchBatteryLow" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="374">
+                        <PartDraw height="24" width="30" x="181" y="367">
                             <Variant mode="AMBIENT" target="y" value="340" />
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFE8B878" thickness="1.8" />
@@ -837,7 +819,7 @@
                                 <Fill color="#FFE8B878" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="370">
+                        <PartText height="28" width="62" x="216" y="363">
                             <Variant mode="AMBIENT" target="y" value="336" />
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
@@ -848,23 +830,13 @@
                                 </Font>
                             </Text>
                         </PartText>
-                        <Group name="watchBatteryArcsLow" height="64" width="278" x="86" y="366">
-                            <PartDraw height="64" width="278" x="0" y="0">
-                                <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                                    <Stroke color="#FFE8B878" thickness="5" cap="ROUND" />
-                                    <Transform target="endAngle" value="222 - 84 * [BATTERY_PERCENT] / 100.0" />
-                                </Arc>
-                                <Transform target="alpha" value="[BATTERY_PERCENT] &gt; 0 ? 255 : 0" />
-                            </PartDraw>
-                            <Variant mode="AMBIENT" target="alpha" value="0" />
-                        </Group>
                     </Group>
                 </Compare>
 
                 <!-- 21%以上：通常表示 -->
                 <Default>
                     <Group name="watchBatteryNormal" height="450" width="450" x="0" y="0">
-                        <PartDraw height="24" width="30" x="181" y="374">
+                        <PartDraw height="24" width="30" x="181" y="367">
                             <Variant mode="AMBIENT" target="y" value="340" />
                             <RoundRectangle cornerRadiusX="1.5" cornerRadiusY="1.5" height="13" width="24" x="1" y="5">
                                 <Stroke color="#FFE8D2D7" thickness="1.8" />
@@ -877,7 +849,7 @@
                                 <Fill color="#FFE8D2D7" />
                             </Rectangle>
                         </PartDraw>
-                        <PartText height="28" width="62" x="216" y="370">
+                        <PartText height="28" width="62" x="216" y="363">
                             <Variant mode="AMBIENT" target="y" value="336" />
                             <ScreenReader stringId="battery_description">
                                 <Parameter expression="[BATTERY_PERCENT]" />
@@ -888,16 +860,6 @@
                                 </Font>
                             </Text>
                         </PartText>
-                        <Group name="watchBatteryArcs" height="64" width="278" x="86" y="366">
-                            <PartDraw height="64" width="278" x="0" y="0">
-                                <Arc centerX="139" centerY="-141" height="398" width="398" startAngle="222" endAngle="138" direction="COUNTER_CLOCKWISE">
-                                    <Stroke color="#FFE8D2D7" thickness="5" cap="ROUND" />
-                                    <Transform target="endAngle" value="222 - 84 * [BATTERY_PERCENT] / 100.0" />
-                                </Arc>
-                                <Transform target="alpha" value="[BATTERY_PERCENT] &gt; 0 ? 255 : 0" />
-                            </PartDraw>
-                            <Variant mode="AMBIENT" target="alpha" value="0" />
-                        </Group>
                     </Group>
                 </Default>
             </Condition>
