@@ -9,4 +9,6 @@
     <string name="date_format">%1$s/%2$s %3$s</string>
     <string name="battery_description">Watch battery: %1$d%%</string>
     <string name="heart_waiting">Waiting</string>
+    <string name="movement_active">Active</string>
+    <string name="movement_recovering">Settling</string>
 </resources>

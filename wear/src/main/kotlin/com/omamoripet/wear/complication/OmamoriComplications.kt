@@ -26,6 +26,7 @@ import com.omamoripet.wear.OmamoriWearApplication
 import com.omamoripet.wear.R
 import com.omamoripet.wear.data.currentSleepScore
 import com.omamoripet.wear.data.forGlance
+import com.omamoripet.wear.data.glanceJudgement
 import com.omamoripet.wear.data.glanceExpiresAt
 import com.omamoripet.wear.ui.resolvePetDrawableRes
 import com.omamoripet.wear.ui.resolvePetStateLabelRes
@@ -95,9 +96,7 @@ class PetStateComplicationService : SuspendingComplicationDataSourceService() {
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
         val uiState = repository.uiState.value.forGlance()
-        val evaluation = uiState.evaluation
-        val state = evaluation.state
-        val petHeartRateColor = evaluation.petHeartRateColor
+        val (state, petHeartRateColor) = uiState.glanceJudgement()
 
         val stateLabel = getString(resolvePetStateLabelRes(state, petHeartRateColor))
         val tapAction = launchWatchAppPendingIntent(
@@ -262,14 +261,15 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
         val repository = (application as OmamoriWearApplication).repository
         repository.awaitInitialized()
         val uiState = repository.glanceState()
+        val judged = uiState.glanceJudgement()
         return buildData(
             request.complicationType,
             resolveWatchFaceHeartRateDisplay(
                 uiState.snapshot.currentHeartRateBpm,
                 uiState.snapshot.motionState,
-                uiState.evaluation.state,
+                judged.state,
                 uiState.monitoringPause,
-                uiState.evaluation.petHeartRateColor,
+                judged.petHeartRateColor,
                 uiState.snapshot.activityLevel
             ),
             launchWatchAppPendingIntent(this, openBreathing = false),
@@ -285,6 +285,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
     /**
      * RANGED_VALUE の値は文字盤のハートが打つ間隔（bpm）。文字盤は文字列を数値にできないため、
      * 数値はこの値で渡し、表示用の文字と状況は従来どおり text / title で渡す。
+     * 言葉の下に添える動きは、同じ理由で範囲の下限に入れる（[WatchFaceMovement.code]）。
      */
     private fun buildData(
         type: ComplicationType,
@@ -295,13 +296,15 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
         val contextLabel = getString(display.contextLabelRes)
         val text = PlainComplicationText.Builder(display.bpmText).build()
         val description = PlainComplicationText.Builder(
-            getString(R.string.comp_heart_description, display.bpmText, contextLabel)
+            display.movement.labelRes?.let {
+                getString(R.string.comp_heart_description_moving, display.bpmText, getString(it), contextLabel)
+            } ?: getString(R.string.comp_heart_description, display.bpmText, contextLabel)
         ).build()
         val title = PlainComplicationText.Builder(contextLabel).build()
         return if (type == ComplicationType.RANGED_VALUE) {
             RangedValueComplicationData.Builder(
                 value = display.beatBpm.toFloat(),
-                min = 0f,
+                min = display.movement.code,
                 max = 200f,
                 contentDescription = description
             )

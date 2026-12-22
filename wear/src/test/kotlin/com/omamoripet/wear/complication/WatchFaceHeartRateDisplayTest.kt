@@ -6,7 +6,9 @@ import com.omamoripet.shared.model.MotionState
 import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.wear.R
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WatchFaceHeartRateDisplayTest {
@@ -23,10 +25,31 @@ class WatchFaceHeartRateDisplayTest {
     }
 
     @Test
-    fun `movement context takes priority over a cached elevated or breathing state`() {
-        for (state in OmamoriState.entries) {
-            assertEquals(WatchFaceHeartRateDisplay("123", R.string.comp_context_moving, 123),
-                resolveWatchFaceHeartRateDisplay(123, MotionState.RECENT_MOVEMENT, state))
+    fun `walking keeps the earlier words and only adds the movement`() {
+        val words = mapOf(OmamoriState.CALM to R.string.comp_context_calm,
+            OmamoriState.ELEVATED_AT_REST to R.string.comp_context_slightly_restless)
+        val movements = mapOf(ActivityLevel.ACTIVE to WatchFaceMovement.MOVING,
+            ActivityLevel.RECOVERING to WatchFaceMovement.RECOVERING,
+            // 動きの強さが分からない間は、歩行と同じに扱う
+            null to WatchFaceMovement.MOVING)
+        for ((state, label) in words) for ((activity, movement) in movements) {
+            assertEquals(WatchFaceHeartRateDisplay("123", label, 123, movement),
+                resolveWatchFaceHeartRateDisplay(123, MotionState.RECENT_MOVEMENT, state, activity = activity))
+        }
+    }
+
+    @Test
+    fun `breathing while moving is a current state, so no movement is added`() {
+        assertEquals(WatchFaceHeartRateDisplay("123", R.string.comp_context_breathing, 123),
+            resolveWatchFaceHeartRateDisplay(123, MotionState.RECENT_MOVEMENT, OmamoriState.BREATHING, activity = ActivityLevel.ACTIVE))
+    }
+
+    /** 文字盤は動きを範囲の下限で受け取るので、値が食い違うと「活動中」が出なくなる。 */
+    @Test
+    fun `watch face handles every movement code`() {
+        val face = File("../watchface/src/main/res/raw/watchface.xml").readText()
+        for (movement in WatchFaceMovement.entries - WatchFaceMovement.NONE) {
+            assertTrue(movement.name, face.contains("[COMPLICATION.RANGED_VALUE_MIN] == ${movement.code.toInt()}</Expression>"))
         }
     }
 
@@ -42,7 +65,7 @@ class WatchFaceHeartRateDisplayTest {
     }
 
     @Test
-    fun `words follow the pet color only while still`() {
+    fun `words follow the pet color`() {
         val expectations = mapOf(null to R.string.comp_context_slightly_restless,
             PetHeartRateColor.YELLOW to R.string.comp_context_tense,
             PetHeartRateColor.RED to R.string.comp_context_very_tense,
@@ -51,8 +74,8 @@ class WatchFaceHeartRateDisplayTest {
             fun labelOf(motion: MotionState, state: OmamoriState) =
                 resolveWatchFaceHeartRateDisplay(97, motion, state, petHeartRateColor = color).contextLabelRes
             assertEquals(label, labelOf(MotionState.STILL_CONFIRMED, OmamoriState.ELEVATED_AT_REST))
-            // 動いた直後の心拍や、深呼吸中の心拍から気持ちは言わない
-            assertEquals(R.string.comp_context_moving, labelOf(MotionState.RECENT_MOVEMENT, OmamoriState.ELEVATED_AT_REST))
+            assertEquals(label, labelOf(MotionState.RECENT_MOVEMENT, OmamoriState.ELEVATED_AT_REST))
+            // 深呼吸中の心拍から気持ちは言わない
             assertEquals(R.string.comp_context_breathing, labelOf(MotionState.STILL_CONFIRMED, OmamoriState.BREATHING))
         }
     }
@@ -85,15 +108,11 @@ class WatchFaceHeartRateDisplayTest {
     }
 
     @Test
-    fun `light movement keeps the words and only walking or its recovery replaces them`() {
-        fun labelOf(activity: ActivityLevel?, state: OmamoriState, color: PetHeartRateColor? = null) =
-            resolveWatchFaceHeartRateDisplay(97, MotionState.RECENT_MOVEMENT, state, petHeartRateColor = color, activity = activity)
-                .contextLabelRes
-        assertEquals(R.string.comp_context_calm, labelOf(ActivityLevel.LIGHT, OmamoriState.CALM))
-        assertEquals(R.string.comp_context_tense,
-            labelOf(ActivityLevel.LIGHT, OmamoriState.ELEVATED_AT_REST, PetHeartRateColor.YELLOW))
-        assertEquals(R.string.comp_context_breathing, labelOf(ActivityLevel.LIGHT, OmamoriState.BREATHING))
-        assertEquals(R.string.comp_context_moving, labelOf(ActivityLevel.ACTIVE, OmamoriState.CALM))
-        assertEquals(R.string.comp_context_recovering, labelOf(ActivityLevel.RECOVERING, OmamoriState.CALM))
+    fun `light movement is judged as usual without a movement note`() {
+        fun displayOf(state: OmamoriState, color: PetHeartRateColor? = null) = resolveWatchFaceHeartRateDisplay(
+            97, MotionState.RECENT_MOVEMENT, state, petHeartRateColor = color, activity = ActivityLevel.LIGHT)
+        assertEquals(WatchFaceHeartRateDisplay("97", R.string.comp_context_calm, 97), displayOf(OmamoriState.CALM))
+        assertEquals(WatchFaceHeartRateDisplay("97", R.string.comp_context_tense, 97),
+            displayOf(OmamoriState.ELEVATED_AT_REST, PetHeartRateColor.YELLOW))
     }
 }

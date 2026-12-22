@@ -103,6 +103,7 @@
     <string name="comp_sleep_missing">睡眠スコアの記録なし</string>
     <string name="comp_context_calm">おだやか</string>
     <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>
+    <string name="comp_heart_description_moving">心拍 %1$s bpm、%2$s。その前は%3$s</string>
     <string name="background_permission_title">閉\u2060じ\u2060て\u200Bい\u2060る\u200B間\u2060は\u200B測\u2060れ\u2060ま\u2060せ\u2060ん</string>
     <string name="background_permission_body">文\u2060字\u2060盤\u2060の\u200Bペ\u2060ッ\u2060ト\u2060が\u200B灰\u2060色\u2060の\u200Bま\u2060ま\u2060に\u200Bな\u2060り\u2060ま\u2060す。</string>
     <string name="action_allow_heart_rate">心\u2060拍\u2060を\u200B許\u2060可\u2060す\u2060る</string>

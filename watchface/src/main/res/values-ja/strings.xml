@@ -9,4 +9,6 @@
     <string name="date_format">%1$s月%2$s日 (%3$s)</string>
     <string name="battery_description">ウォッチのバッテリー %1$dパーセント</string>
     <string name="heart_waiting">待機中</string>
+    <string name="movement_active">活動中</string>
+    <string name="movement_recovering">ひと休み中</string>
 </resources>
