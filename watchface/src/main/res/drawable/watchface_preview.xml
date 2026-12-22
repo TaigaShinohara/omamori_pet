@@ -55,7 +55,7 @@
         android:pathData="M76,84 L83,79 L83,105 M101,79 C89,79 89,105 101,105 C113,105 113,79 101,79 Z M120,88 L120,88.2 M120,98 L120,98.2 M139,79 C127,79 127,105 139,105 C151,105 151,79 139,79 Z M161,91 C151,91 151,79 161,79 C171,79 171,91 161,91 C149,91 149,105 161,105 C173,105 173,91 161,91 Z" />
     <path
         android:fillColor="#E8D2D7"
-        android:pathData="M94,115 h52 a2.5,2.5 0 0,1 2.5,2.5 v0 a2.5,2.5 0 0,1 -2.5,2.5 h-52 a2.5,2.5 0 0,1 -2.5,-2.5 v0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        android:pathData="M68,120 h60 a2.5,2.5 0 0,1 2.5,2.5 v0 a2.5,2.5 0 0,1 -2.5,2.5 h-60 a2.5,2.5 0 0,1 -2.5,-2.5 v0 a2.5,2.5 0 0,1 2.5,-2.5 z" />
 
     <!-- 左右のふちのゲージ：心拍と睡眠スコア -->
     <path android:fillColor="@android:color/transparent" android:strokeColor="#50334D" android:strokeWidth="4.3" android:strokeLineCap="round"
@@ -78,8 +78,8 @@
         android:pathData="M61.5,140 H178.5 A17.5,17.5 0,0 1,178.5 175 H61.5 A17.5,17.5 0,0 1,61.5 140 Z" />
     <path android:fillColor="#F9E9D6" android:pathData="M90,152 H150 V163 H90 Z" />
 
-    <!-- 電池の図柄と残量 -->
-    <group android:translateY="-4">
+    <!-- 日付の右に置く電池の図柄と残量 -->
+    <group android:translateX="38" android:translateY="-78.5">
         <path android:fillColor="@android:color/transparent" android:strokeColor="#E8D2D7" android:strokeWidth="1"
             android:pathData="M99,198 H110 V204 H99 Z" />
         <path android:fillColor="#E8D2D7" android:pathData="M111,200 H113 V202 H111 Z M101,200 H103 V202 H101 Z M118,199 H140 V203 H118 Z" />
