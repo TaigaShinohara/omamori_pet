@@ -3,6 +3,7 @@ package com.omamoripet.wear.watchface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.omamoripet.shared.model.PetPalette
+import com.omamoripet.wear.complication.sleepGaugeCode
 import com.omamoripet.wear.ui.OmamoriWearColorScheme
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -23,6 +24,8 @@ class WatchFaceColorTest {
     private val paper = File("src/main/res/drawable/paper_backdrop.xml")
     private val face = File("../watchface/src/main/res/raw/watchface.xml")
     private val preview = File("../watchface/src/main/res/drawable/watchface_preview.xml")
+    /** 左右の弧の色：心拍の赤み、睡眠の青み、睡眠が目標より短いときの赤み。 */
+    private val gaugeColors = listOf("EAA6AD", "9DBBEA", "EE8168")
     private val paperPalettes = File("../scripts/watchface_paper.py")
 
     @Test
@@ -106,7 +109,7 @@ class WatchFaceColorTest {
             PetPalette.BODY_GREEN_ARGB, PetPalette.BODY_YELLOW_ARGB, PetPalette.BODY_RED_ARGB, PetPalette.BODY_PURPLE_ARGB
         ).map { "%06X".format(it and 0xFFFFFF) }
         val restingPet = colorsIn(File("src/main/res/drawable/pet_resting.xml"))
-        val allowed = (themeColors + petColors + restingPet + colorsIn(paper) + colorsIn(paperPalettes) + "FFFFFF" + "000000").toSet()
+        val allowed = (themeColors + petColors + restingPet + colorsIn(paper) + colorsIn(paperPalettes) + gaugeColors + "FFFFFF" + "000000").toSet()
 
         listOf(face, preview).forEach { file ->
             assertEquals("${file.name} のテーマにない色", emptyList<String>(), colorsIn(file).filter { it !in allowed }.distinct())
@@ -162,6 +165,38 @@ class WatchFaceColorTest {
                 }
             }
         }
+    }
+
+    /** 弧の色は、提供元が渡す範囲の下限と対になっている。他社の値と記録なしは色を付けない。 */
+    @Test
+    fun gaugeColorsFollowTheProviderCodes() {
+        val arcs = parse(face).getElementsByTagName("Arc")
+        val colorByBranch = (0 until arcs.length).map { arcs.item(it) as Element }.mapNotNull { arc ->
+            val branch = generateSequence(arc as Node) { it.parentNode }.filterIsInstance<Element>()
+                .firstOrNull { it.tagName == "Compare" } ?: return@mapNotNull null
+            val stroke = arc.getElementsByTagName("Stroke").item(0) as Element
+            branch.getAttribute("expression") to stroke.getAttribute("color").takeLast(6)
+        }.toMap()
+        assertEquals(mapOf("dedicated_bpm" to "EAA6AD", "sleep_enough" to "9DBBEA", "sleep_short" to "EE8168"), colorByBranch)
+
+        val expressions = parse(face).getElementsByTagName("Expression")
+        val conditions = (0 until expressions.length).map { expressions.item(it) as Element }
+            .associate { it.getAttribute("name") to it.textContent.trim() }
+        for ((branch, short) in listOf("sleep_enough" to false, "sleep_short" to true)) {
+            val code = sleepGaugeCode(80, short).toInt()
+            assertTrue(conditions.getValue(branch).endsWith("[COMPLICATION.RANGED_VALUE_MIN] == $code"))
+        }
+        assertEquals(0f, sleepGaugeCode(null, true))
+    }
+
+    /** 弧の鼓動は、測れていない（0）ときに止まる。 */
+    @Test
+    fun heartGaugeBeatsOnlyWhileMeasured() {
+        val transforms = parse(face).getElementsByTagName("Transform")
+        val swell = (0 until transforms.length).map { transforms.item(it) as Element }
+            .single { it.getAttribute("target") == "thickness" }
+        assertTrue(swell.getAttribute("value").startsWith("8 + 4 * ([COMPLICATION.RANGED_VALUE_VALUE] > 0 ?"))
+        assertTrue(swell.getAttribute("value").endsWith(": 0)"))
     }
 
     /** 常時表示は黒地に薄めて出すので、読ませる文字は 4.5:1 以上を保つ。 */

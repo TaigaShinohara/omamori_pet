@@ -324,6 +324,16 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
 }
 
 /** 前夜の睡眠スコア。phone から届いた値を、日付が変わるまで出す。 */
+/**
+ * 右のゲージの色を選ぶ値。文字盤は文字列や真偽値を受け取れないので、範囲の下限に入れる。
+ * `watchface.xml` の条件と対になっている。記録がなければ 0（弧を描かない）。
+ */
+internal fun sleepGaugeCode(score: Int?, short: Boolean): Float = when {
+    score == null -> 0f
+    short -> -2f
+    else -> -1f
+}
+
 class SleepScoreComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
@@ -334,29 +344,34 @@ class SleepScoreComplicationService : SuspendingComplicationDataSourceService() 
         return buildData(
             request.complicationType,
             score,
+            uiState.sleepShort,
             launchWatchAppPendingIntent(this, openBreathing = false),
             uiState.sleepScoreValidUntilEpochMs.takeIf { score != null }
         )
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData? = buildData(type, 82)
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = buildData(type, 82, short = false)
 
     private fun buildData(
         type: ComplicationType,
         score: Int?,
+        short: Boolean,
         tapAction: PendingIntent? = null,
         expiresAt: Long? = null
     ): ComplicationData? {
         val text = PlainComplicationText.Builder(score?.toString() ?: "--").build()
         val description = PlainComplicationText.Builder(
-            if (score != null) getString(R.string.comp_sleep_description, score)
-            else getString(R.string.comp_sleep_missing)
+            when {
+                score == null -> getString(R.string.comp_sleep_missing)
+                short -> getString(R.string.comp_sleep_description_short, score)
+                else -> getString(R.string.comp_sleep_description, score)
+            }
         ).build()
         val icon = MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.ic_sleep_complication)).build()
         return when (type) {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
                 value = (score ?: 0).toFloat(),
-                min = 0f,
+                min = sleepGaugeCode(score, short),
                 max = 100f,
                 contentDescription = description
             )

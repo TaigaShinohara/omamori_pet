@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -82,7 +83,8 @@ fun SettingsMobileScreen(
     onOpenPrivacyRationale: () -> Unit,
     onReplayOnboarding: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenWatchSetup: () -> Unit = {}
+    onOpenWatchSetup: () -> Unit = {},
+    onUpdateSleepGoal: (Int) -> Unit = {}
 ) {
     val prefs = uiState.preferences
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -181,6 +183,10 @@ fun SettingsMobileScreen(
             ),
             onClick = onOpenHealthData
         )
+        // 効くのは文字盤の睡眠ゲージだけなので、ウォッチがある人にだけ出す
+        if (uiState.hasWatchForAlerts) {
+            SleepGoalSetting(goalMinutes = uiState.sleepGoalMinutes, onUpdate = onUpdateSleepGoal)
+        }
         SettingsNavigationRow(
             icon = R.drawable.ic_lock_rounded,
             headline = stringResource(R.string.settings_privacy_item),
@@ -268,14 +274,16 @@ private fun QuietHoursSettings(prefs: AlertPreferences, onUpdatePreferences: (Al
     }
 
     editingStart?.let { isStart ->
-        HourPickerDialog(
+        OptionPickerDialog(
             title = stringResource(
                 if (isStart) R.string.settings_quiet_hours_start else R.string.settings_quiet_hours_end
             ),
-            selectedHour = if (isStart) prefs.quietHoursStartHour else prefs.quietHoursEndHour,
+            // 0〜23 時
+            options = (0..23).toList(),
+            selected = if (isStart) prefs.quietHoursStartHour else prefs.quietHoursEndHour,
             // 始まりと終わりが同じだと、おやすみ時間がなくなる
-            disabledHour = if (isStart) prefs.quietHoursEndHour else prefs.quietHoursStartHour,
-            formatHour = timeFormatter::formatHourUnbroken,
+            disabled = if (isStart) prefs.quietHoursEndHour else prefs.quietHoursStartHour,
+            format = { timeFormatter.formatHourUnbroken(it) },
             onSelect = { hour ->
                 onUpdatePreferences(
                     if (isStart) prefs.copy(quietHoursStartHour = hour) else prefs.copy(quietHoursEndHour = hour)
@@ -283,6 +291,39 @@ private fun QuietHoursSettings(prefs: AlertPreferences, onUpdatePreferences: (Al
                 editingStart = null
             },
             onDismiss = { editingStart = null }
+        )
+    }
+}
+
+/** 選べる睡眠時間の目標（分）。5〜9時間を30分ごと。 */
+private val SLEEP_GOAL_OPTIONS = (300..540 step 30).toList()
+
+/** 睡眠時間の目標。押すと一覧から選ぶ。 */
+@Composable
+private fun SleepGoalSetting(goalMinutes: Int, onUpdate: (Int) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        leadingContent = { Icon(painterResource(R.drawable.ic_bedtime_rounded), contentDescription = null) },
+        headlineContent = { Text(stringResource(R.string.settings_sleep_goal)) },
+        supportingContent = {
+            Column {
+                Text(formatSleepDuration(goalMinutes))
+                Text(stringResource(R.string.settings_sleep_goal_note))
+            }
+        },
+        modifier = Modifier.clickable(role = Role.Button) { editing = true }
+    )
+    if (editing) {
+        OptionPickerDialog(
+            title = stringResource(R.string.settings_sleep_goal),
+            options = SLEEP_GOAL_OPTIONS,
+            selected = goalMinutes,
+            format = { formatSleepDuration(it) },
+            onSelect = {
+                onUpdate(it)
+                editing = false
+            },
+            onDismiss = { editing = false }
         )
     }
 }
@@ -298,18 +339,19 @@ private fun QuietHourRow(label: String, time: String, onClick: () -> Unit) {
     )
 }
 
-/** 0〜23 時から 1 つ選ぶ。選ぶとすぐ閉じる。 */
+/** 一覧から 1 つ選ぶ。選ぶとすぐ閉じる。 */
 @Composable
-private fun HourPickerDialog(
+private fun OptionPickerDialog(
     title: String,
-    selectedHour: Int,
-    disabledHour: Int,
-    formatHour: (Int) -> String,
+    options: List<Int>,
+    selected: Int,
+    format: @Composable (Int) -> String,
     onSelect: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    disabled: Int? = null
 ) {
-    // 開いたとき、いまの時刻が見える位置から始める
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedHour - 2).coerceAtLeast(0))
+    // 開いたとき、いまの値が見える位置から始める
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (options.indexOf(selected) - 2).coerceAtLeast(0))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -320,23 +362,23 @@ private fun HourPickerDialog(
                     .heightIn(max = 320.dp)
                     .selectableGroup()
             ) {
-                items(24) { hour ->
-                    val selected = hour == selectedHour
-                    val enabled = hour != disabledHour
+                items(options) { option ->
+                    val isSelected = option == selected
+                    val enabled = option != disabled
                     ListItem(
-                        leadingContent = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
+                        leadingContent = { RadioButton(selected = isSelected, onClick = null, enabled = enabled) },
                         headlineContent = {
                             Text(
-                                text = formatHour(hour),
+                                text = format(option),
                                 color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                             )
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.selectable(
-                            selected = selected,
+                            selected = isSelected,
                             enabled = enabled,
                             role = Role.RadioButton,
-                            onClick = { onSelect(hour) }
+                            onClick = { onSelect(option) }
                         )
                     )
                 }

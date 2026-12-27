@@ -100,6 +100,7 @@
     <string name="comp_context_take_a_breath">Take a breath</string>
     <string name="complication_sleep_label">Sleep score</string>
     <string name="comp_sleep_description">Sleep score %1$d</string>
+    <string name="comp_sleep_description_short">Sleep score %1$d. Less sleep than your goal</string>
     <string name="comp_sleep_missing">No sleep score</string>
     <string name="comp_context_calm">Calm</string>
     <string name="comp_heart_description">Heart rate %1$s bpm, %2$s</string>

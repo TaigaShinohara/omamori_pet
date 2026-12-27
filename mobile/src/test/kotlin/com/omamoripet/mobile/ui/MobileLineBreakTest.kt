@@ -228,6 +228,7 @@ class MobileLineBreakTest {
             R.string.settings_breathing_section,
             R.string.settings_haptics_toggle,
             R.string.settings_data_section,
+            R.string.settings_sleep_goal,
             R.string.settings_integrations_section,
             R.string.settings_privacy_item,
             R.string.settings_usage_section,

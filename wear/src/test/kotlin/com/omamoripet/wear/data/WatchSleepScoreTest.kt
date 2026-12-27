@@ -20,7 +20,8 @@ class WatchSleepScoreTest {
     fun `payload from an older phone has no score`() {
         val old = """{"healthConnectRestingBpm":60,"restingMeasuredAtEpochMs":1,"latestAiAdviceText":null,"aiSourceLabel":null,"updatedAtEpochMs":2}"""
         assertNull(OmamoriJson.decodeOrNull<PhoneBaselinePayload>(old)!!.sleepScore)
-        val sent = PhoneBaselinePayload(60, 1L, null, null, 2L, sleepScore = 82, sleepScoreValidUntilEpochMs = 3L)
+        assertEquals(false, OmamoriJson.decodeOrNull<PhoneBaselinePayload>(old)!!.sleepShort)
+        val sent = PhoneBaselinePayload(60, 1L, null, null, 2L, sleepScore = 82, sleepScoreValidUntilEpochMs = 3L, sleepShort = true)
         assertEquals(sent, OmamoriJson.decodeOrNull<PhoneBaselinePayload>(OmamoriJson.encode(sent)))
     }
 }

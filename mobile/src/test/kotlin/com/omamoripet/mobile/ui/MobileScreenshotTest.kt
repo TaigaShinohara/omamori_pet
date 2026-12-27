@@ -263,14 +263,19 @@ class MobileScreenshotTest {
     }
 
     @Composable
-    private fun Settings(uiState: MobileUiState, onUpdatePreferences: (AlertPreferences) -> Unit = {}) {
+    private fun Settings(
+        uiState: MobileUiState,
+        onUpdatePreferences: (AlertPreferences) -> Unit = {},
+        onUpdateSleepGoal: (Int) -> Unit = {}
+    ) {
         SettingsMobileScreen(
             uiState = uiState,
             onUpdatePreferences = onUpdatePreferences,
             onOpenHealthData = {},
             onOpenSamples = {},
             onOpenPrivacyRationale = {},
-            onReplayOnboarding = {}
+            onReplayOnboarding = {},
+            onUpdateSleepGoal = onUpdateSleepGoal
         )
     }
 
@@ -1065,6 +1070,31 @@ class MobileScreenshotTest {
         assertEquals(21, prefs.quietHoursStartHour)
         assertEquals(7, prefs.quietHoursEndHour)
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    /** 睡眠時間の目標を選ぶ。初めは7時間で、選ぶとすぐ閉じて変わる。ウォッチがなければ出さない。 */
+    @Test
+    @Config(qualifiers = "+ja")
+    fun settings_ja_sleepGoalPicker() {
+        var goal by mutableStateOf(MobileUiState().sleepGoalMinutes)
+        var device by mutableStateOf(OnboardingDeviceStyle.HAS_WATCH)
+        composeRule.setContent {
+            AppSurface {
+                Settings(
+                    MobileUiState(onboardingAnswers = OnboardingAnswers(deviceStyle = device), sleepGoalMinutes = goal),
+                    onUpdateSleepGoal = { goal = it }
+                )
+            }
+        }
+        composeRule.onNode(hasVisibleText("睡眠の目標")).performScrollTo().performClick()
+        composeRule.onNode(isDialog()).captureRoboImage()
+        composeRule.onNode(hasExactVisibleText("7時間") and isSelectable()).assertIsSelected()
+        composeRule.onNode(hasExactVisibleText("6時間30分") and isSelectable()).performClick()
+        assertEquals(390, goal)
+        composeRule.onAllNodes(isDialog()).assertCountEquals(0)
+
+        device = OnboardingDeviceStyle.PHONE_ONLY
+        composeRule.onAllNodes(hasVisibleText("睡眠の目標")).assertCountEquals(0)
     }
 
     /** ウォッチで心拍の許可が足りないときは、ほかの案内より先にホームで伝える。 */

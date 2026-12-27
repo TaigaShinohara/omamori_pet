@@ -77,6 +77,8 @@ data class SleepScoreSummary(
     val regularityPoints: Int? = null
 ) {
     val hasStages: Boolean get() = stages?.hasStages == true
+    /** 睡眠時間が本人の目標より短い。 */
+    fun isShorterThan(goalMinutes: Int): Boolean = totalMinutes < goalMinutes
     val usedVitals: Boolean get() = recoveryPoints != null
     val usedRegularity: Boolean get() = regularityPoints != null
 }
@@ -86,12 +88,15 @@ data class SleepScoreSummary(
  * ステージや夜間バイタルが取得できない日は、有効な項目だけで 100 点満点に正規化する。
  */
 object SleepScoreCalculator {
+    /** 睡眠時間の目標の初期値（7時間）。睡眠時間の得点が満点になる下限と同じ。 */
+    const val DEFAULT_GOAL_MINUTES = 420
+
     const val MAX_DURATION_POINTS = 40.0
     const val MAX_QUALITY_POINTS = 30.0
     const val MAX_VITAL_EACH_POINTS = 10.0
     const val MAX_REGULARITY_EACH_POINTS = 5.0
 
-    private const val IDEAL_SLEEP_MIN_MINUTES = 420.0
+    private const val IDEAL_SLEEP_MIN_MINUTES = DEFAULT_GOAL_MINUTES.toDouble()
     private const val IDEAL_SLEEP_MAX_MINUTES = 480.0
     private const val ZERO_SLEEP_MINUTES = 240.0
     private const val LONG_SLEEP_FLOOR_MINUTES = 660.0
