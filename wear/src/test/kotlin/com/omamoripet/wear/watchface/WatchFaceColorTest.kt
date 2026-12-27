@@ -23,6 +23,7 @@ class WatchFaceColorTest {
     private val paper = File("src/main/res/drawable/paper_backdrop.xml")
     private val face = File("../watchface/src/main/res/raw/watchface.xml")
     private val preview = File("../watchface/src/main/res/drawable/watchface_preview.xml")
+    private val paperPalettes = File("../scripts/watchface_paper.py")
 
     @Test
     fun backgroundIsTheThemeBackground() {
@@ -53,6 +54,46 @@ class WatchFaceColorTest {
         }
     }
 
+    /** ペットの状態が届いたら、体と同じ色みの切り絵を枠いっぱいに重ねる。範囲の外は実機で切れる。 */
+    @Test
+    fun paperFollowsThePetColor() {
+        val slots = parse(face).getElementsByTagName("ComplicationSlot")
+        val slot = (0 until slots.length).map { slots.item(it) as Element }.single { it.getAttribute("slotId") == "1" }
+        val bounds = slot.getElementsByTagName("BoundingRoundBox").item(0) as Element
+        val images = slot.getElementsByTagName("PartImage")
+        val papers = (0 until images.length).map { images.item(it) as Element }.filter { resource(it).startsWith("paper_") }
+        for (part in papers) {
+            for (side in listOf("width", "height")) {
+                assertEquals(slot.getAttribute(side), part.getAttribute(side))
+                assertEquals(slot.getAttribute(side), bounds.getAttribute(side))
+            }
+            assertEquals(0, ambientAlpha(part))
+            assertTrue(File(preview.parentFile, "${resource(part)}.png").isFile)
+        }
+
+        val expressions = slot.getElementsByTagName("Expression")
+        val conditions = (0 until expressions.length).map { expressions.item(it) as Element }
+            .associate { it.getAttribute("name") to it.textContent.trim() }
+        val paperByBranch = papers.associate { part ->
+            (part.parentNode as Element).getAttribute("expression") to resource(part)
+        }
+        assertEquals(
+            mapOf(
+                "paper_state_yellow" to "paper_yellow",
+                "paper_state_red" to "paper_red",
+                "paper_state_purple" to "paper_purple",
+                "paper_state_resting" to "paper_gray",
+                "paper_state_breathing" to "paper_mist",
+                "" to "paper_green"
+            ),
+            paperByBranch
+        )
+        // 体の色と背景の色が、同じ値で切り替わる
+        for (branch in paperByBranch.keys - "") {
+            assertEquals(conditions.getValue(branch.removePrefix("paper_")), conditions.getValue(branch))
+        }
+    }
+
     /** 切り絵・テーマの役割の色か、ペット固有の色（体・眠りの姿）か、目の白と常時表示の黒だけを使う。 */
     @Test
     fun colorsComeFromTheThemeOrThePet() {
@@ -65,7 +106,7 @@ class WatchFaceColorTest {
             PetPalette.BODY_GREEN_ARGB, PetPalette.BODY_YELLOW_ARGB, PetPalette.BODY_RED_ARGB, PetPalette.BODY_PURPLE_ARGB
         ).map { "%06X".format(it and 0xFFFFFF) }
         val restingPet = colorsIn(File("src/main/res/drawable/pet_resting.xml"))
-        val allowed = (themeColors + petColors + restingPet + colorsIn(paper) + "FFFFFF" + "000000").toSet()
+        val allowed = (themeColors + petColors + restingPet + colorsIn(paper) + colorsIn(paperPalettes) + "FFFFFF" + "000000").toSet()
 
         listOf(face, preview).forEach { file ->
             assertEquals("${file.name} のテーマにない色", emptyList<String>(), colorsIn(file).filter { it !in allowed }.distinct())
@@ -144,6 +185,9 @@ class WatchFaceColorTest {
         }
         assertTrue("常時表示の文字が見つからない", checked > 0)
     }
+
+    private fun resource(part: Element) =
+        (part.getElementsByTagName("Image").item(0) as Element).getAttribute("resource")
 
     /** その要素の常時表示の濃さ。指定がなければ通常時の alpha（省略は 255）。 */
     private fun ambientAlpha(element: Element): Int {
