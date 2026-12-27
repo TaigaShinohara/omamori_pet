@@ -285,6 +285,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
     /**
      * RANGED_VALUE の値は文字盤のハートが打つ間隔（bpm）。文字盤は文字列を数値にできないため、
      * 数値はこの値で渡し、表示用の文字と状況は従来どおり text / title で渡す。
+     * 心拍が高めかどうかは値の小数部に入れる（[WatchFaceHeartRateDisplay.gaugeValue]）。
      * 言葉の下に添える動きは、同じ理由で範囲の下限に入れる（[WatchFaceMovement.code]）。
      */
     private fun buildData(
@@ -303,7 +304,7 @@ class WatchFaceHeartRateComplicationService : SuspendingComplicationDataSourceSe
         val title = PlainComplicationText.Builder(contextLabel).build()
         return if (type == ComplicationType.RANGED_VALUE) {
             RangedValueComplicationData.Builder(
-                value = display.beatBpm.toFloat(),
+                value = display.gaugeValue,
                 min = display.movement.code,
                 max = 200f,
                 contentDescription = description

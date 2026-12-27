@@ -116,28 +116,27 @@ class WatchFaceColorTest {
         }
     }
 
-    /** 心拍のハートは Wear ホームと同じ `onSurfaceVariant`。緑はペットの状態の色なので、目印には使わない。 */
+    /** 左右の目印は白で、ふだんは塗り、心拍が高めか睡眠が短いときだけ輪郭にする。 */
     @Test
-    fun heartMatchesTheHomeScreen() {
-        val expected = "#FF${theme.onSurfaceVariant.rgb()}"
+    fun gaugeIconsAreFilledUnlessHighOrShort() {
         val images = parse(face).getElementsByTagName("PartImage")
-        // 専用心拍・短文・未設定のいずれでも同じ色で描く
-        val hearts = (0 until images.length).map { images.item(it) as Element }
-            .filter { image ->
-                (image.getElementsByTagName("Image").item(0) as Element).getAttribute("resource") == "ic_watchface_heart"
-            }
-        assertEquals(3, hearts.size)
-        for (heart in hearts) {
-            assertEquals(expected, heart.getAttribute("tintColor"))
-            // 図形なので、常時表示の黒地でも 3:1 以上
-            val ratio = contrastOnBlack(expected.removePrefix("#").toLong(16), ambientAlpha(heart) / 255.0)
-            assertTrue("常時表示のハートが ${"%.2f".format(ratio)}:1", ratio >= 3.0)
+        val icons = (0 until images.length).map { images.item(it) as Element }.filter { image ->
+            resource(image).let { it.startsWith("ic_watchface_heart") || it.startsWith("ic_watchface_sleep") }
         }
-
-        val paths = parse(preview).getElementsByTagName("path")
-        val previewHeart = (0 until paths.length).map { paths.item(it) as Element }
-            .single { it.getAttribute("android:pathData").startsWith("M37,108 ") }
-        assertEquals("#${theme.onSurfaceVariant.rgb()}", previewHeart.getAttribute("android:strokeColor"))
+        val outlinedIn = icons.filter { resource(it).endsWith("_outline") }.associate { icon ->
+            resource(icon) to generateSequence(icon.parentNode) { it.parentNode }.filterIsInstance<Element>()
+                .first { it.tagName == "Compare" }.getAttribute("expression")
+        }
+        assertEquals(mapOf("ic_watchface_heart_outline" to "heart_high", "ic_watchface_sleep_outline" to "sleep_short"), outlinedIn)
+        // 専用心拍・短文・未設定、睡眠が足りている・未設定では塗り
+        assertEquals(3, icons.count { resource(it) == "ic_watchface_heart" })
+        assertEquals(2, icons.count { resource(it) == "ic_watchface_sleep" })
+        for (icon in icons) {
+            assertEquals("#FFFFFFFF", icon.getAttribute("tintColor"))
+            // 図形なので、常時表示の黒地でも 3:1 以上
+            val ratio = contrastOnBlack(0xFFFFFFFF, ambientAlpha(icon) / 255.0)
+            assertTrue("常時表示の目印が ${"%.2f".format(ratio)}:1", ratio >= 3.0)
+        }
     }
 
     /** 左右のゲージは下から上へ伸び、値がなければ描かず、常時表示では隠す。 */
