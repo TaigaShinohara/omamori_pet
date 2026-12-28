@@ -64,6 +64,22 @@ class WatchFaceHeartRateDisplayTest {
         }
     }
 
+    /** 0.5 はハートを輪郭にする印。ペットが緑の間と深呼吸中、測れていないときは付けない。 */
+    @Test
+    fun `only a yellow red or purple pet marks the heart rate as high`() {
+        fun valueOf(bpm: Int?, state: OmamoriState, color: PetHeartRateColor?) =
+            resolveWatchFaceHeartRateDisplay(bpm, MotionState.STILL_CONFIRMED, state, petHeartRateColor = color).gaugeValue
+        for (color in PetHeartRateColor.entries) {
+            assertEquals(97.5f, valueOf(97, OmamoriState.ELEVATED_AT_REST, color))
+            assertEquals(97f, valueOf(97, OmamoriState.BREATHING, color))
+            assertEquals(0f, valueOf(null, OmamoriState.ELEVATED_AT_REST, color))
+            // 範囲の上限 200 は越えない
+            assertEquals(199.5f, valueOf(240, OmamoriState.ELEVATED_AT_REST, color))
+        }
+        assertEquals(97f, valueOf(97, OmamoriState.ELEVATED_AT_REST, null))
+        assertEquals(68f, valueOf(68, OmamoriState.CALM, null))
+    }
+
     @Test
     fun `words follow the pet color`() {
         val expectations = mapOf(null to R.string.comp_context_slightly_restless,
@@ -112,7 +128,7 @@ class WatchFaceHeartRateDisplayTest {
         fun displayOf(state: OmamoriState, color: PetHeartRateColor? = null) = resolveWatchFaceHeartRateDisplay(
             97, MotionState.RECENT_MOVEMENT, state, petHeartRateColor = color, activity = ActivityLevel.LIGHT)
         assertEquals(WatchFaceHeartRateDisplay("97", R.string.comp_context_calm, 97), displayOf(OmamoriState.CALM))
-        assertEquals(WatchFaceHeartRateDisplay("97", R.string.comp_context_tense, 97),
+        assertEquals(WatchFaceHeartRateDisplay("97", R.string.comp_context_tense, 97, high = true),
             displayOf(OmamoriState.ELEVATED_AT_REST, PetHeartRateColor.YELLOW))
     }
 }

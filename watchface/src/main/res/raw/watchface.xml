@@ -35,7 +35,7 @@
             <Variant mode="AMBIENT" target="alpha" value="0" />
         </PartDraw>
 
-        <!-- Wearの切り絵を1枚に合成。常時表示には描かない。 -->
+        <!-- Wearの切り絵を1枚に合成。常時表示には描かない。ペットの状態が届くと、スロット1が同じ形の色違いを上に重ねる。 -->
         <PartImage alpha="255" height="116" width="300" x="75" y="22">
             <Image resource="paper_dusk" />
             <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -44,17 +44,19 @@
         <!-- 要素 1（上部）：お守りペット状態スロット（4状態・非威圧） -->
         <ComplicationSlot
             displayName="@string/slot_pet_name"
-            height="96"
+            height="116"
             isCustomizable="TRUE"
             name="omamori_pet_slot"
             slotId="1"
             supportedTypes="RANGED_VALUE SMALL_IMAGE MONOCHROMATIC_IMAGE SHORT_TEXT EMPTY"
-            width="140"
-            x="155"
-            y="32">
-            <BoundingOval
-                height="96"
-                width="140"
+            width="300"
+            x="75"
+            y="22">
+            <!-- 実機は範囲の外を描かないので、背景の切り絵全体を含める。 -->
+            <BoundingRoundBox
+                cornerRadius="58"
+                height="116"
+                width="300"
                 x="0"
                 y="0" />
             <DefaultProviderPolicy
@@ -73,7 +75,7 @@
 
                     <!-- 他社 RANGED_VALUE 差し替え時はテキスト表示へフォールバック -->
                     <Compare expression="is_external_ranged">
-                        <PartDraw height="64" width="140" x="0" y="16">
+                        <PartDraw height="64" width="140" x="80" y="26">
                             <RoundRectangle cornerRadiusX="32" cornerRadiusY="32" height="64" width="140" x="0" y="0">
                                 <Fill color="#FF38263D" />
                             </RoundRectangle>
@@ -83,8 +85,8 @@
                             alpha="255"
                             height="44"
                             width="140"
-                            x="0"
-                            y="26">
+                            x="80"
+                            y="36">
                             <Text align="CENTER" ellipsis="TRUE" maxLines="1">
                                 <Font
                                     color="#FFF9E9D6"
@@ -104,9 +106,65 @@
                         色は式で切り替えられないため、体（色と大きさ）と目（形）を別々に分岐する。
                     -->
                     <Default>
-                        <Group name="pet" height="96" width="140" x="0" y="0" pivotX="0.5" pivotY="0.5">
+                        <!-- 背景：ペットの体と同じ色みの切り絵。Defaultは緑（おだやか・心拍が少し高め）。ペットの動きには合わせない。 -->
+                        <Condition>
+                            <Expressions>
+                                <Expression name="paper_state_yellow">
+                                    <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 1.125]]>
+                                </Expression>
+                                <Expression name="paper_state_red">
+                                    <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 1.25]]>
+                                </Expression>
+                                <Expression name="paper_state_purple">
+                                    <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] == 1.375]]>
+                                </Expression>
+                                <Expression name="paper_state_resting">
+                                    <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] >= 1.5 && [COMPLICATION.RANGED_VALUE_VALUE] < 2.5]]>
+                                </Expression>
+                                <Expression name="paper_state_breathing">
+                                    <![CDATA[[COMPLICATION.RANGED_VALUE_VALUE] >= 2.5]]>
+                                </Expression>
+                            </Expressions>
+                            <Compare expression="paper_state_yellow">
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_yellow" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Compare>
+                            <Compare expression="paper_state_red">
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_red" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Compare>
+                            <Compare expression="paper_state_purple">
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_purple" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Compare>
+                            <Compare expression="paper_state_resting">
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_gray" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Compare>
+                            <Compare expression="paper_state_breathing">
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_mist" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Compare>
+                            <Default>
+                                <PartImage alpha="255" height="116" width="300" x="0" y="0">
+                                    <Image resource="paper_green" />
+                                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                                </PartImage>
+                            </Default>
+                        </Condition>
+                        <Group name="pet" height="96" width="140" x="80" y="10" pivotX="0.5" pivotY="0.5">
                             <!-- 動き：浮き沈み（2%以内）と傾き（3度以内）。強さは状態の値で変える。Ambientでは止める。 -->
-                            <Transform target="y" value="([COMPLICATION.RANGED_VALUE_VALUE] &lt; 0.5 ? 1.9 : (([COMPLICATION.RANGED_VALUE_VALUE] == 1.25 || [COMPLICATION.RANGED_VALUE_VALUE] == 1.375) ? 0.8 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5 ? 1.4 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5 ? 0.9 : 2.4)))) * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4000) * 6.28318 + 0)" />
+                            <Transform target="y" value="10 + ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 0.5 ? 1.9 : (([COMPLICATION.RANGED_VALUE_VALUE] == 1.25 || [COMPLICATION.RANGED_VALUE_VALUE] == 1.375) ? 0.8 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5 ? 1.4 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5 ? 0.9 : 2.4)))) * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 4000) * 6.28318 + 0)" />
                             <Transform target="angle" value="([COMPLICATION.RANGED_VALUE_VALUE] &lt; 0.5 ? 2.5 : (([COMPLICATION.RANGED_VALUE_VALUE] == 1.25 || [COMPLICATION.RANGED_VALUE_VALUE] == 1.375) ? 0 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5 ? 1.5 : ([COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5 ? 0 : 1)))) * sin(((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND])) + 0) / 6000) * 6.28318 + 1)" />
                             <!-- 体：光輪・本体（通常）と輪郭（Ambient）。DefaultはCALM。呼吸中は心拍の色に関わらず青磁。 -->
                             <Condition>
@@ -387,7 +445,7 @@
                                     </PartDraw>
                                 </Default>
                             </Condition>
-                            <Variant mode="AMBIENT" target="y" value="0" />
+                            <Variant mode="AMBIENT" target="y" value="10" />
                             <Variant mode="AMBIENT" target="angle" value="0" />
                             <Variant mode="AMBIENT" target="alpha" value="150" />
                         </Group>
@@ -400,15 +458,15 @@
                     alpha="255"
                     height="84"
                     width="84"
-                    x="28"
-                    y="6">
+                    x="108"
+                    y="16">
                     <Image resource="[COMPLICATION.SMALL_IMAGE]" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
             </Complication>
 
             <Complication type="MONOCHROMATIC_IMAGE">
-                <PartDraw height="92" width="92" x="24" y="2">
+                <PartDraw height="92" width="92" x="104" y="12">
                     <Ellipse height="92" width="92" x="0" y="0">
                         <Fill color="#FF38263D" />
                     </Ellipse>
@@ -419,15 +477,15 @@
                     height="78"
                     tintColor="#FFF9E9D6"
                     width="78"
-                    x="31"
-                    y="9">
+                    x="111"
+                    y="19">
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     <Variant mode="AMBIENT" target="alpha" value="140" />
                 </PartImage>
             </Complication>
 
             <Complication type="SHORT_TEXT">
-                <PartDraw height="64" width="140" x="0" y="16">
+                <PartDraw height="64" width="140" x="80" y="26">
                     <RoundRectangle cornerRadiusX="32" cornerRadiusY="32" height="64" width="140" x="0" y="0">
                         <Fill color="#FF38263D" />
                     </RoundRectangle>
@@ -437,8 +495,8 @@
                     alpha="255"
                     height="56"
                     width="140"
-                    x="0"
-                    y="20">
+                    x="80"
+                    y="30">
                     <Text align="CENTER" ellipsis="TRUE" maxLines="2">
                         <Font
                             color="#FFF9E9D6"
@@ -625,29 +683,55 @@
                         <Expression name="dedicated_bpm">[COMPLICATION.RANGED_VALUE_MAX] == 200</Expression>
                     </Expressions>
                     <Compare expression="dedicated_bpm">
+                        <!-- 心拍の弧は淡い赤み。測れている間（値が0より大きい）だけ、1拍に大小2回、太さ4と先端3度までふくらむ。
+                             先端は140 bpmの上端を越えない。振幅は心拍の高さで大きくしない。 -->
                         <Group name="gaugeL" height="236" width="92" x="0" y="0">
                             <PartDraw height="236" width="92" x="0" y="0">
                                 <Arc centerX="209" centerY="115" height="398" width="398" startAngle="236" endAngle="302" direction="CLOCKWISE">
-                                    <Stroke color="#FFE8D2D7" thickness="8" cap="ROUND" />
-                                    <Transform target="endAngle" value="236 + 66 * ([COMPLICATION.RANGED_VALUE_VALUE] &lt;= 40 ? 0 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= 140 ? 1 : ([COMPLICATION.RANGED_VALUE_VALUE] - 40) / 100))" />
+                                    <Stroke color="#FFEAA6AD" thickness="8" cap="ROUND">
+                                        <Transform target="thickness" value="8 + 4 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    </Stroke>
+                                    <Transform target="endAngle" value="236 + 66 * ([COMPLICATION.RANGED_VALUE_VALUE] &lt;= 40 ? 0 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= 140 ? 1 : ([COMPLICATION.RANGED_VALUE_VALUE] - 40) / 100)) + ([COMPLICATION.RANGED_VALUE_VALUE] &lt;= 135 ? 3 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= 140 ? 0 : (140 - [COMPLICATION.RANGED_VALUE_VALUE]) * 0.6)) * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
                                 </Arc>
                                 <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_VALUE] &lt;= 40 ? 0 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= 140 ? 1 : ([COMPLICATION.RANGED_VALUE_VALUE] - 40) / 100)) &gt; 0 ? 255 : 0" />
                             </PartDraw>
                             <Variant mode="AMBIENT" target="alpha" value="0" />
                         </Group>
-                        <!-- 拍動：値（bpm）の間隔で1拍ごとに7%だけふくらむ。0なら止める。振幅と色は心拍の高さで変えない。 -->
-                        <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="42" y="87">
-                            <Image resource="ic_watchface_heart" />
-                            <Transform target="width" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                            <Transform target="height" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                            <Transform target="x" value="42 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                            <Transform target="y" value="87 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 &amp;&amp; (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.3 ? sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000) - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.3 * 3.14159) : 0)" />
-                            <Variant mode="AMBIENT" target="alpha" value="150" />
-                            <Variant mode="AMBIENT" target="width" value="24" />
-                            <Variant mode="AMBIENT" target="height" value="24" />
-                            <Variant mode="AMBIENT" target="x" value="42" />
-                            <Variant mode="AMBIENT" target="y" value="87" />
-                        </PartImage>
+                        <!-- 拍動：ゲージと同じ間合いで7%だけふくらむ。0なら止める。振幅と色は心拍の高さで変えない。 -->
+                        <!-- 値の小数部は「心拍が高め」の印。ふだんは塗り、ペットが黄・赤・紫のときは輪郭だけにする。 -->
+                        <Condition>
+                            <Expressions>
+                                <Expression name="heart_high">[COMPLICATION.RANGED_VALUE_VALUE] - floor([COMPLICATION.RANGED_VALUE_VALUE]) &gt; 0.25</Expression>
+                            </Expressions>
+                            <Compare expression="heart_high">
+                                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="42" y="87">
+                                    <Image resource="ic_watchface_heart_outline" />
+                                    <Transform target="width" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="height" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="x" value="42 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="y" value="87 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                                    <Variant mode="AMBIENT" target="width" value="24" />
+                                    <Variant mode="AMBIENT" target="height" value="24" />
+                                    <Variant mode="AMBIENT" target="x" value="42" />
+                                    <Variant mode="AMBIENT" target="y" value="87" />
+                                </PartImage>
+                            </Compare>
+                            <Default>
+                                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="42" y="87">
+                                    <Image resource="ic_watchface_heart" />
+                                    <Transform target="width" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="height" value="24 + 1.68 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="x" value="42 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Transform target="y" value="87 - 0.84 * ([COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.18 ? sin(((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) / 0.18 * 3.14159) : (((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &gt; 0.24 &amp;&amp; ((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) &lt; 0.42 ? 0.5 * sin((((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000 - floor((([MINUTE] * 60 + [SECOND]) * 1000 + [SECOND_MILLISECOND]) * [COMPLICATION.RANGED_VALUE_VALUE] / 60000)) - 0.24) / 0.18 * 3.14159) : 0)) : 0)" />
+                                    <Variant mode="AMBIENT" target="alpha" value="150" />
+                                    <Variant mode="AMBIENT" target="width" value="24" />
+                                    <Variant mode="AMBIENT" target="height" value="24" />
+                                    <Variant mode="AMBIENT" target="x" value="42" />
+                                    <Variant mode="AMBIENT" target="y" value="87" />
+                                </PartImage>
+                            </Default>
+                        </Condition>
                     </Compare>
                     <!-- 他社の値。心拍とは限らないので、範囲と文字だけを使う。 -->
                     <Default>
@@ -661,7 +745,7 @@
                             </PartDraw>
                             <Variant mode="AMBIENT" target="alpha" value="0" />
                         </Group>
-                        <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="42" y="87">
+                        <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="42" y="87">
                             <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                             <Variant mode="AMBIENT" target="alpha" value="150" />
                         </PartImage>
@@ -681,7 +765,7 @@
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
-                <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="42" y="87">
+                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="42" y="87">
                     <Image resource="ic_watchface_heart" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
@@ -699,7 +783,7 @@
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
-                <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="42" y="87">
+                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="42" y="87">
                     <Image resource="ic_watchface_heart" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
@@ -735,20 +819,62 @@
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
-                <Group name="gaugeR" height="236" width="92" x="0" y="0">
-                    <PartDraw height="236" width="92" x="0" y="0">
-                        <Arc centerX="-117" centerY="115" height="398" width="398" startAngle="124" endAngle="58" direction="COUNTER_CLOCKWISE">
-                            <Stroke color="#FFE8D2D7" thickness="8" cap="ROUND" />
-                            <Transform target="endAngle" value="124 - 66 * ([COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) : 0)" />
-                        </Arc>
-                        <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) : 0) &gt; 0 ? 255 : 0" />
-                    </PartDraw>
-                    <Variant mode="AMBIENT" target="alpha" value="0" />
-                </Group>
-                <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="26" y="87">
-                    <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
-                    <Variant mode="AMBIENT" target="alpha" value="150" />
-                </PartImage>
+                <!-- 睡眠スコア：下限が-1なら青み、-2（前夜の睡眠が目標より短い）なら赤み。月は、足りていれば塗り、短ければ輪郭だけ。 -->
+                <Condition>
+                    <Expressions>
+                        <Expression name="sleep_enough">[COMPLICATION.RANGED_VALUE_MAX] == 100 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] == -1</Expression>
+                        <Expression name="sleep_short">[COMPLICATION.RANGED_VALUE_MAX] == 100 &amp;&amp; [COMPLICATION.RANGED_VALUE_MIN] == -2</Expression>
+                    </Expressions>
+                    <Compare expression="sleep_enough">
+                        <Group name="gaugeR" height="236" width="92" x="0" y="0">
+                            <PartDraw height="236" width="92" x="0" y="0">
+                                <Arc centerX="-117" centerY="115" height="398" width="398" startAngle="124" endAngle="58" direction="COUNTER_CLOCKWISE">
+                                    <Stroke color="#FF9DBBEA" thickness="8" cap="ROUND" />
+                                    <Transform target="endAngle" value="124 - 66 * [COMPLICATION.RANGED_VALUE_VALUE] / 100" />
+                                </Arc>
+                                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? 255 : 0" />
+                            </PartDraw>
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                        </Group>
+                        <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="26" y="87">
+                            <Image resource="ic_watchface_sleep" />
+                            <Variant mode="AMBIENT" target="alpha" value="150" />
+                        </PartImage>
+                    </Compare>
+                    <Compare expression="sleep_short">
+                        <Group name="gaugeR" height="236" width="92" x="0" y="0">
+                            <PartDraw height="236" width="92" x="0" y="0">
+                                <Arc centerX="-117" centerY="115" height="398" width="398" startAngle="124" endAngle="58" direction="COUNTER_CLOCKWISE">
+                                    <Stroke color="#FFEE8168" thickness="8" cap="ROUND" />
+                                    <Transform target="endAngle" value="124 - 66 * [COMPLICATION.RANGED_VALUE_VALUE] / 100" />
+                                </Arc>
+                                <Transform target="alpha" value="[COMPLICATION.RANGED_VALUE_VALUE] &gt; 0 ? 255 : 0" />
+                            </PartDraw>
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                        </Group>
+                        <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="26" y="87">
+                            <Image resource="ic_watchface_sleep_outline" />
+                            <Variant mode="AMBIENT" target="alpha" value="150" />
+                        </PartImage>
+                    </Compare>
+                    <!-- 他社の値と、記録がないとき。範囲だけを使う。 -->
+                    <Default>
+                        <Group name="gaugeR" height="236" width="92" x="0" y="0">
+                            <PartDraw height="236" width="92" x="0" y="0">
+                                <Arc centerX="-117" centerY="115" height="398" width="398" startAngle="124" endAngle="58" direction="COUNTER_CLOCKWISE">
+                                    <Stroke color="#FFE8D2D7" thickness="8" cap="ROUND" />
+                                    <Transform target="endAngle" value="124 - 66 * ([COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) : 0)" />
+                                </Arc>
+                                <Transform target="alpha" value="([COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]) : 0) &gt; 0 ? 255 : 0" />
+                            </PartDraw>
+                            <Variant mode="AMBIENT" target="alpha" value="0" />
+                        </Group>
+                        <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="26" y="87">
+                            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+                            <Variant mode="AMBIENT" target="alpha" value="150" />
+                        </PartImage>
+                    </Default>
+                </Condition>
                 <PartText height="36" width="70" x="3" y="112">
                     <Text align="CENTER" ellipsis="TRUE" maxLines="1">
                         <Font color="#FFF9E9D6" family="SYNC_TO_DEVICE" size="28" weight="SEMI_BOLD"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
@@ -763,7 +889,7 @@
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
-                <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="26" y="87">
+                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="26" y="87">
                     <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>
@@ -781,7 +907,7 @@
                     </Arc>
                     <Variant mode="AMBIENT" target="alpha" value="0" />
                 </PartDraw>
-                <PartImage height="24" tintColor="#FFE8D2D7" width="24" x="26" y="87">
+                <PartImage height="24" tintColor="#FFFFFFFF" width="24" x="26" y="87">
                     <Image resource="ic_watchface_sleep" />
                     <Variant mode="AMBIENT" target="alpha" value="150" />
                 </PartImage>

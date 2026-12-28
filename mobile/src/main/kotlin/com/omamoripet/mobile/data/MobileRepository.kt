@@ -24,6 +24,7 @@ import com.omamoripet.mobile.sync.PhoneWearSyncClient
 import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
 import com.omamoripet.shared.domain.SignalReview
+import com.omamoripet.shared.domain.SleepScoreCalculator
 import com.omamoripet.shared.domain.SleepScoreSummary
 import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.ReserveLevel
@@ -156,7 +157,9 @@ data class MobileUiState(
     /** 前夜の睡眠スコア（当日の睡眠データがあるときのみ）。 */
     val todaySleepScore: SleepScoreSummary? = null,
     /** 直近 7 日間（今日を含む）の日ごとの睡眠スコア。 */
-    val recentSleepScores: Map<LocalDate, Int> = emptyMap()
+    val recentSleepScores: Map<LocalDate, Int> = emptyMap(),
+    /** 本人が決めた睡眠時間の目標（分）。これより短い日は文字盤の睡眠ゲージが赤みを帯びる。 */
+    val sleepGoalMinutes: Int = SleepScoreCalculator.DEFAULT_GOAL_MINUTES
 ) {
     /** ウォッチから一度も受け取らず、接続もない（体験デモでもない）。スマホだけで使っている状態。 */
     val isWithoutWatch: Boolean
@@ -289,6 +292,7 @@ class MobileRepository(
         val BODY_SIGNS = stringPreferencesKey("reserve_body_signs")
         val SIGN_HISTORY = stringPreferencesKey("reserve_sign_history")
         val SLEEP_SCORE_HISTORY = stringPreferencesKey("sleep_score_history")
+        val SLEEP_GOAL_MINUTES = intPreferencesKey("sleep_goal_minutes")
     }
 
     private data class BaselinePushSignature(
@@ -298,7 +302,8 @@ class MobileRepository(
         val aiSourceLabel: String?,
         val reserveLevel: ReserveLevel,
         val reserveValidUntilEpochMs: Long,
-        val sleepScore: Int?
+        val sleepScore: Int?,
+        val sleepShort: Boolean
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -436,6 +441,7 @@ class MobileRepository(
                 reservePermissionAttempted = permissionAttempts.reserve,
                 hcDismissedOnHome = hcDismissed,
                 watchGuideDismissedOnHome = watchGuideDismissed,
+                sleepGoalMinutes = prefs[Keys.SLEEP_GOAL_MINUTES] ?: SleepScoreCalculator.DEFAULT_GOAL_MINUTES,
                 // 読み込みより先にウォッチから届いていたら、そちらを残す
                 watchSetupCompleted = state.watchSetupCompleted || watchSetupCompleted,
                 isOnboardingLoaded = true,
@@ -641,6 +647,16 @@ class MobileRepository(
         _uiState.update { it.copy(hcDismissedOnHome = true) }
         scope.launch {
             context.mobileDataStore.edit { it[Keys.HC_DISMISSED_HOME] = true }
+        }
+    }
+
+    /** 睡眠時間の目標を変える。前夜の分も、すぐ文字盤に反映する。 */
+    fun updateSleepGoal(minutes: Int) {
+        scope.launch {
+            awaitInitialized()
+            _uiState.update { it.copy(sleepGoalMinutes = minutes) }
+            context.mobileDataStore.edit { it[Keys.SLEEP_GOAL_MINUTES] = minutes }
+            pushBaselineToWatch()
         }
     }
 
@@ -1015,7 +1031,8 @@ class MobileRepository(
             restingMeasuredAtEpochMs = s.healthConnectMeasuredAtMs,
             latestAiAdviceText = adviceText,
             aiSourceLabel = sourceLabel,
-            sleepScore = s.todaySleepScore?.score
+            sleepScore = s.todaySleepScore?.score,
+            sleepShort = s.todaySleepScore?.isShorterThan(s.sleepGoalMinutes) == true
         )
         if (signature == lastPushedSignature) return@withLock
         if (wearSyncClient.pushBaselineAndAdvice(
@@ -1029,7 +1046,8 @@ class MobileRepository(
                 reserveValidUntilEpochMs = signature.reserveValidUntilEpochMs,
                 sleepScore = signature.sleepScore,
                 // 今日の余裕と同じく、次の 0 時に下ろす
-                sleepScoreValidUntilEpochMs = signature.sleepScore?.let { signature.reserveValidUntilEpochMs }
+                sleepScoreValidUntilEpochMs = signature.sleepScore?.let { signature.reserveValidUntilEpochMs },
+                sleepShort = signature.sleepShort
             )
         )) lastPushedSignature = signature
     }

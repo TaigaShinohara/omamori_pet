@@ -144,6 +144,8 @@
     <string name="settings_integrations_section">Health data</string>
     <string name="settings_integrations_connected">In use</string>
     <string name="settings_integrations_not_set">Not set</string>
+    <string name="settings_sleep_goal">Sleep goal</string>
+    <string name="settings_sleep_goal_note">On shorter nights, the sleep gauge on your watch face turns red.</string>
     <string name="settings_data_section">Data</string>
     <string name="settings_usage_section">Guide</string>
     <string name="settings_samples_row">Try sample screens</string>

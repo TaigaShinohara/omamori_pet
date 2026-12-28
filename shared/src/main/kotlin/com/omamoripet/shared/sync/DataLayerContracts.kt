@@ -88,7 +88,9 @@ data class PhoneBaselinePayload(
     /** 前夜の睡眠スコア（0〜100）。記録がない日と古い phone は送らない。 */
     val sleepScore: Int? = null,
     /** この時刻を過ぎたらスコアを使わない（phone の現地時間で次の 0 時）。 */
-    val sleepScoreValidUntilEpochMs: Long? = null
+    val sleepScoreValidUntilEpochMs: Long? = null,
+    /** 前夜の睡眠が目標の時間より短い。スコアと同じ期限で使う。古い phone は送らない。 */
+    val sleepShort: Boolean = false
 )
 
 @Serializable

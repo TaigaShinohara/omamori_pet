@@ -430,6 +430,7 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                 val settingsFlow = remember(repository) {
                     repository.uiState.distinctUntilChanged { old, new ->
                         old.preferences == new.preferences &&
+                            old.sleepGoalMinutes == new.sleepGoalMinutes &&
                             old.healthConnectAvailability == new.healthConnectAvailability &&
                             old.hasHealthConnectPermission == new.hasHealthConnectPermission &&
                             old.feelingHealthPermissionsGranted == new.feelingHealthPermissionsGranted &&
@@ -567,7 +568,8 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                                 context.startActivity(Intent(context, PrivacyRationaleActivity::class.java))
                             },
                             onReplayOnboarding = { forceShowOnboarding = true },
-                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) }
+                            onOpenWatchSetup = { navController.navigate(WATCH_SETUP_ROUTE) },
+                            onUpdateSleepGoal = repository::updateSleepGoal
                         )
                     }
                     composable(SETTINGS_HEALTH_ROUTE) {

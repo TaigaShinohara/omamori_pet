@@ -100,6 +100,7 @@
     <string name="comp_context_take_a_breath">ひと息つこう</string>
     <string name="complication_sleep_label">睡眠スコア</string>
     <string name="comp_sleep_description">睡眠スコア %1$d</string>
+    <string name="comp_sleep_description_short">睡眠スコア %1$d。睡眠は目標より短め</string>
     <string name="comp_sleep_missing">睡眠スコアの記録なし</string>
     <string name="comp_context_calm">おだやか</string>
     <string name="comp_heart_description">心拍 %1$s bpm、%2$s</string>

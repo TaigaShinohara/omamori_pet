@@ -144,6 +144,8 @@
     <string name="settings_integrations_section">健\u2060康\u200Bデ\u2060ー\u2060タ</string>
     <string name="settings_integrations_connected">使用中</string>
     <string name="settings_integrations_not_set">未設定</string>
+    <string name="settings_sleep_goal">睡\u2060眠\u2060の\u200B目\u2060標</string>
+    <string name="settings_sleep_goal_note">これより短い日は、ウォッチフェイスの睡眠ゲージが赤くなります。</string>
     <string name="settings_data_section">データ</string>
     <string name="settings_usage_section">使い方</string>
     <string name="settings_samples_row">見\u2060本\u2060の\u200B画\u2060面\u2060を\u200B試\u2060す</string>

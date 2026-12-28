@@ -23,8 +23,16 @@ internal data class WatchFaceHeartRateDisplay(
     val bpmText: String,
     val contextLabelRes: Int,
     val beatBpm: Int = 0,
-    val movement: WatchFaceMovement = WatchFaceMovement.NONE
-)
+    val movement: WatchFaceMovement = WatchFaceMovement.NONE,
+    val high: Boolean = false
+) {
+    /**
+     * 文字盤へ渡す値。心拍が高め（ペットが黄・赤・紫）なら 0.5 を足し、文字盤はこれでハートを輪郭だけにする。
+     * 整数部は bpm のままなので、小数を見ない古い文字盤でも表示は変わらない。
+     */
+    val gaugeValue: Float
+        get() = if (high && beatBpm > 0) beatBpm.coerceAtMost(BEAT_BPM_MAX - 1) + 0.5f else beatBpm.toFloat()
+}
 
 private const val BEAT_BPM_MIN = 30
 private const val BEAT_BPM_MAX = 200
@@ -69,5 +77,11 @@ internal fun resolveWatchFaceHeartRateDisplay(
         activity == ActivityLevel.RECOVERING -> WatchFaceMovement.RECOVERING
         else -> WatchFaceMovement.MOVING
     }
-    return WatchFaceHeartRateDisplay(bpm.toString(), label, bpm.coerceIn(BEAT_BPM_MIN, BEAT_BPM_MAX), movement)
+    return WatchFaceHeartRateDisplay(
+        bpmText = bpm.toString(),
+        contextLabelRes = label,
+        beatBpm = bpm.coerceIn(BEAT_BPM_MIN, BEAT_BPM_MAX),
+        movement = movement,
+        high = state == OmamoriState.ELEVATED_AT_REST && petHeartRateColor != null
+    )
 }

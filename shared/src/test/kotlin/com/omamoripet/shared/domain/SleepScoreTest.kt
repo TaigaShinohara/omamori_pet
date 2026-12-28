@@ -60,6 +60,13 @@ class SleepScoreTest {
     }
 
     @Test
+    fun sleepIsShortOnlyBelowTheGoal() {
+        val summary = SleepScoreCalculator.calculate(SleepScoreInput(totalMinutes = 419))!!
+        assertEquals(true, summary.isShorterThan(SleepScoreCalculator.DEFAULT_GOAL_MINUTES))
+        assertEquals(false, summary.isShorterThan(419))
+    }
+
+    @Test
     fun missingStagesAndVitalsRenormalizesCleanlyTo100() {
         val result = SleepScoreCalculator.calculate(
             SleepScoreInput(totalMinutes = 450)

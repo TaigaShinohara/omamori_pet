@@ -126,6 +126,8 @@ data class WatchUiState(
     /** phone が出した前夜の睡眠スコアと、その有効期限。 */
     val sleepScore: Int? = null,
     val sleepScoreValidUntilEpochMs: Long = 0L,
+    /** 前夜の睡眠が目標の時間より短い。スコアを出している間だけ使う。 */
+    val sleepShort: Boolean = false,
     /** 通知した日（epoch day）と、その日の回数。 */
     val alertDay: Long = 0L,
     val alertsOnAlertDay: Int = 0
@@ -258,6 +260,7 @@ class WatchStateRepository(
         val RESERVE_VALID_UNTIL = longPreferencesKey("reserve_valid_until_ms")
         val SLEEP_SCORE = intPreferencesKey("sleep_score")
         val SLEEP_SCORE_VALID_UNTIL = longPreferencesKey("sleep_score_valid_until_ms")
+        val SLEEP_SHORT = booleanPreferencesKey("sleep_short")
         val ALERT_DAY = longPreferencesKey("alert_day")
         val ALERT_COUNT = intPreferencesKey("alert_count")
         val LAST_LIVE_BPM = intPreferencesKey("last_live_bpm")
@@ -548,6 +551,7 @@ class WatchStateRepository(
                 reserveValidUntilEpochMs = reserveValidUntil,
                 sleepScore = prefs[Keys.SLEEP_SCORE],
                 sleepScoreValidUntilEpochMs = prefs[Keys.SLEEP_SCORE_VALID_UNTIL] ?: 0L,
+                sleepShort = prefs[Keys.SLEEP_SHORT] ?: false,
                 alertDay = prefs[Keys.ALERT_DAY] ?: 0L,
                 alertsOnAlertDay = prefs[Keys.ALERT_COUNT] ?: 0
             )
@@ -839,7 +843,8 @@ class WatchStateRepository(
                 reserveLevel = reserveLevel,
                 reserveValidUntilEpochMs = reserveValidUntil,
                 sleepScore = sleepScore,
-                sleepScoreValidUntilEpochMs = sleepScoreValidUntil
+                sleepScoreValidUntilEpochMs = sleepScoreValidUntil,
+                sleepShort = payload.sleepShort
             )
             updated.copy(evaluation = updated.evaluate())
         }
@@ -856,6 +861,7 @@ class WatchStateRepository(
             prefs[Keys.RESERVE_VALID_UNTIL] = reserveValidUntil
             if (sleepScore != null) prefs[Keys.SLEEP_SCORE] = sleepScore else prefs.remove(Keys.SLEEP_SCORE)
             prefs[Keys.SLEEP_SCORE_VALID_UNTIL] = sleepScoreValidUntil
+            prefs[Keys.SLEEP_SHORT] = payload.sleepShort
             val adviceText = payload.latestAiAdviceText
             if (!adviceText.isNullOrBlank()) prefs[Keys.LATEST_AI_ADVICE] = adviceText
             val sourceLabel = payload.aiSourceLabel
