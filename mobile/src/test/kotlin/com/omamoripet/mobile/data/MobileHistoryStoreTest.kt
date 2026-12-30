@@ -5,6 +5,8 @@ import com.omamoripet.shared.model.BreathingSessionRecord
 import com.omamoripet.shared.model.CalmEventAction
 import com.omamoripet.shared.model.CalmEventRecord
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,6 +14,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -31,6 +34,42 @@ class MobileHistoryStoreTest {
         BreathingSessionRecord(id, time, 60, null, null, false, simulated)
 
     @After fun closeStore() = runBlocking { job.cancelAndJoin() }
+
+    @Test
+    fun failedCompletionRetriesTheSameSessionOnlyOncePerAction() = runBlocking {
+        val store = MobileHistoryStore(dataStore)
+        val entry = session("retry", 123L)
+        val saved = CompletableDeferred<Unit>()
+        var calls = 0
+        val writer = LocalBreathingWriter(this) {
+            assertEquals(entry, it)
+            // 再試行中に同じ記録が届いた場合も 1 件にする。
+            store.recordSession(it)
+            if (++calls < 3) throw IOException()
+            saved.complete(Unit)
+        }
+        withTimeout(5_000) {
+            writer.submit(entry)
+            repeat(2) {
+                val notification = writer.failures.first {
+                    it.singleOrNull()?.status == LocalBreathingWriter.Status.NOTIFY
+                }.single()
+                writer.resolve(notification, retry = false)
+                val deferred = writer.failures.value.single()
+                assertEquals(entry, deferred.record)
+                assertEquals(LocalBreathingWriter.Status.DEFERRED, deferred.status)
+                writer.resolve(deferred, retry = true)
+                writer.resolve(deferred, retry = true)
+                val retrying = writer.failures.value.single()
+                assertEquals(LocalBreathingWriter.Status.RETRYING, retrying.status)
+                writer.resolve(retrying, retry = true)
+            }
+            saved.await()
+        }
+        assertTrue(writer.failures.value.isEmpty())
+        assertEquals(3, calls)
+        assertEquals(listOf(entry), MobileHistoryStore.read(dataStore.data.first()).sessions)
+    }
 
     @Test
     fun `cold receiver merges into stored history without loading a UI first`() = runBlocking {

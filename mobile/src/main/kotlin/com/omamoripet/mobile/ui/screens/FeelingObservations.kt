@@ -77,6 +77,15 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
         health?.steps30 != null ||
         health?.heart5 != null ||
         health?.heart30 != null
+    // 関連データのない日は、開いても空のボタンを作らない。取得待ちの行は残す。
+    if (!hasAnyHealthConnect && health?.periodDay == null && record.pressure == null) {
+        Text(
+            text = stringResource(R.string.feeling_health_detail_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
     val anyMissingTypical = listOfNotNull(
         health?.sleep?.duration,
         health?.heart5,
@@ -105,20 +114,11 @@ internal fun FeelingObservations(record: FeelingRecord, pendingActivity: Pending
                     .clickable(role = Role.Button) { expanded = !expanded }
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.feeling_health_detail_title),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    // 開く前に中身の有無が分かるよう、何もないときはその旨を見出しの下に出す
-                    if (!hasAnyHealthConnect && health?.periodDay == null && record.pressure == null) {
-                        Text(
-                            text = stringResource(R.string.feeling_health_detail_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.feeling_health_detail_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 Icon(
                     painter = painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
                     contentDescription = null,

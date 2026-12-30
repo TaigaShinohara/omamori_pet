@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,11 +42,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -54,7 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -67,11 +66,15 @@ import com.omamoripet.mobile.ui.components.PaperWindow
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.shared.model.OmamoriState
-import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
-import kotlinx.coroutines.CompletableDeferred
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun HookPage(
@@ -235,14 +238,12 @@ private fun StepRow(
 
 /**
  * 最後のページ。大きなボタン（またはペット）で短い呼吸を 1 回試し、終えたら同じ場所のボタンが
- * 本番の 1 分の深呼吸に変わる。試さずに始めるときは「あとで試す」。
+ * 本番の 1 分の深呼吸に変わる。「あとで試す」は回答を保存せず設定に戻る。
  */
 @Composable
 internal fun TryItBreathingPage(
     completed: Boolean,
     hapticsEnabled: Boolean,
-    praisePool: List<String>,
-    praiseSelector: PraiseSelector,
     animationsEnabled: Boolean,
     onLockChange: (Boolean) -> Unit,
     onCompletedTry: () -> Unit,
@@ -252,16 +253,28 @@ internal fun TryItBreathingPage(
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    var isBreathingMini by remember { mutableStateOf(false) }
-    var praiseText by rememberSaveable { mutableStateOf<String?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var practice by remember { mutableStateOf<Job?>(null) }
     var miniCueLabel by remember { mutableStateOf<String?>(null) }
     val breathAnim = remember { Animatable(0.4f) }
-    var interruptMiniSignal by remember { mutableStateOf<CompletableDeferred<Unit>?>(null) }
+    val isBreathingMini = practice != null
 
-    DisposableEffect(Unit) {
+    fun stopTry() {
+        practice?.cancel()
+        practice = null
+        miniCueLabel = null
+        onLockChange(false)
+    }
+
+    BackHandler(enabled = isBreathingMini) { stopTry() }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE && practice != null) stopTry()
+        }
+        lifecycle.addObserver(observer)
         onDispose {
-            interruptMiniSignal?.cancel()
-            onLockChange(false)
+            lifecycle.removeObserver(observer)
+            if (practice != null) stopTry()
         }
     }
 
@@ -269,69 +282,37 @@ internal fun TryItBreathingPage(
     val holdText = stringResource(R.string.ob_p12_hold)
     val exhaleText = stringResource(R.string.ob_p12_exhale)
     val tryLabel = stringResource(R.string.ob_p12_tap_label)
+    val stopLabel = stringResource(R.string.breathing_stop)
     val title = stringResource(if (completed) R.string.ob_p13_title else R.string.ob_p12_title)
 
-    fun finishTry() {
-        isBreathingMini = false
-        miniCueLabel = null
-        if (hapticsEnabled) {
-            performStandardHaptic(view, PraiseTier.MEDIUM)
-        }
-        praiseText = praisePool[praiseSelector.nextIndex(PraiseTier.MEDIUM, praisePool.size)]
-        onLockChange(false)
-        onCompletedTry()
+    // 動きの倍率に関係なく 2・1・3 秒。中断はジョブごと止め、最後まで進んだ場合だけ完了を返す。
+    suspend fun phase(label: String, durationMs: Int, target: Float? = null) = coroutineScope {
+        miniCueLabel = label
+        if (hapticsEnabled) performStandardHaptic(view, PraiseTier.SMALL)
+        val movement = if (animationsEnabled && target != null) launch {
+            breathAnim.animateTo(target, tween(durationMs, easing = LinearEasing))
+        } else null
+        delay(durationMs.toLong())
+        movement?.cancel()
     }
 
     fun startTry() {
-        if (isBreathingMini || completed) return
-        isBreathingMini = true
+        if (practice != null || completed || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         onLockChange(true)
-        if (hapticsEnabled) {
-            performStandardHaptic(view, PraiseTier.SMALL)
-        }
-        val miniInterrupt = CompletableDeferred<Unit>()
-        interruptMiniSignal = miniInterrupt
-        scope.launch {
-            // 1動作で体験できるミニ呼吸（吸う2s → 止める1s → 吐く3s）
-            miniCueLabel = inhaleText
-            if (animationsEnabled) {
-                breathAnim.snapTo(0.25f)
-                val inhaleJob = launch {
-                    breathAnim.animateTo(1f, tween(2_000, easing = LinearEasing))
-                }
-                withTimeoutOrNull(2_000L) { miniInterrupt.await() }
-                inhaleJob.cancel()
-            } else {
-                withTimeoutOrNull(2_000L) { miniInterrupt.await() }
-            }
-
-            if (!miniInterrupt.isCompleted) {
-                miniCueLabel = holdText
-                if (hapticsEnabled) {
-                    performStandardHaptic(view, PraiseTier.SMALL)
-                }
-                withTimeoutOrNull(1_000L) { miniInterrupt.await() }
-            }
-
-            if (!miniInterrupt.isCompleted) {
-                miniCueLabel = exhaleText
-                if (hapticsEnabled) {
-                    performStandardHaptic(view, PraiseTier.SMALL)
-                }
-                if (animationsEnabled) {
-                    val exhaleJob = launch {
-                        breathAnim.animateTo(0.15f, tween(3_000, easing = LinearEasing))
-                    }
-                    withTimeoutOrNull(3_000L) { miniInterrupt.await() }
-                    exhaleJob.cancel()
-                } else {
-                    withTimeoutOrNull(3_000L) { miniInterrupt.await() }
-                }
-            }
-            finishTry()
+        practice = scope.launch {
+            breathAnim.snapTo(0.25f)
+            phase(inhaleText, 2_000, 1f)
+            phase(holdText, 1_000)
+            phase(exhaleText, 3_000, 0.15f)
+            practice = null
+            miniCueLabel = null
+            onLockChange(false)
+            onCompletedTry()
+            if (hapticsEnabled) performStandardHaptic(view, PraiseTier.MEDIUM)
         }
     }
 
+    val breath = { if (isBreathingMini && animationsEnabled) breathAnim.value else 0.4f }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
@@ -369,20 +350,19 @@ internal fun TryItBreathingPage(
                 modifier = Modifier
                     .size(196.dp)
                     .clip(CircleShape)
-                    .clickable(enabled = !completed, role = Role.Button, onClickLabel = tryLabel) {
-                        // 呼吸中にもう一度押すと、そこで終える
-                        if (isBreathingMini) {
-                            interruptMiniSignal?.complete(Unit)
-                        } else {
-                            startTry()
-                        }
-                    }
+                    .then(
+                        if (completed) Modifier else Modifier
+                            .semantics { contentDescription = if (isBreathingMini) stopLabel else tryLabel }
+                            .clickable(role = Role.Button) {
+                                if (isBreathingMini) stopTry() else startTry()
+                            }
+                    )
             ) {
-                PaperWindow(breath = { breathAnim.value }, compact = true) {
+                PaperWindow(breath = breath, compact = true) {
                     OmamoriPetMobileAvatar(
                         state = if (isBreathingMini || completed) OmamoriState.BREATHING else OmamoriState.CALM,
                         description = null,
-                        breathFractionProvider = { breathAnim.value },
+                        breathFractionProvider = breath,
                         interactive = false,
                         size = 152.dp
                     )
@@ -390,7 +370,7 @@ internal fun TryItBreathingPage(
             }
 
             AnimatedContent(
-                targetState = praiseText ?: miniCueLabel.orEmpty(),
+                targetState = miniCueLabel.orEmpty(),
                 transitionSpec = {
                     if (animationsEnabled) {
                         fadeIn(tween(180)) togetherWith fadeOut(tween(140))
@@ -403,7 +383,7 @@ internal fun TryItBreathingPage(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (praiseText != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
@@ -440,26 +420,22 @@ internal fun TryItBreathingPage(
                     Text(stringResource(R.string.ob_home_secondary))
                 }
             } else {
-                // 呼吸中は、同じ高さを保ったまま見えなくする（ペットの位置を動かさない）
-                Button(
-                    onClick = { startTry() },
-                    enabled = !isBreathingMini,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 56.dp)
-                        .then(if (isBreathingMini) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier)
-                ) {
-                    Text(tryLabel)
-                }
-                TextButton(
-                    onClick = {
-                        interruptMiniSignal?.cancel()
-                        onLockChange(false)
-                        onTryLater()
-                    },
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Text(stringResource(R.string.ob_try_later))
+                // 練習中の操作は停止だけにする。ペットとボタンの位置は保つ。
+                if (isBreathingMini) {
+                    TextButton(
+                        onClick = { stopTry() },
+                        modifier = Modifier.defaultMinSize(minHeight = 56.dp)
+                    ) { Text(stopLabel) }
+                    Spacer(Modifier.height(48.dp))
+                } else {
+                    Button(
+                        onClick = { startTry() },
+                        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
+                    ) { Text(tryLabel) }
+                    TextButton(
+                        onClick = onTryLater,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) { Text(stringResource(R.string.ob_try_later)) }
                 }
             }
         }

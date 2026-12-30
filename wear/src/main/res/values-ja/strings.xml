@@ -42,9 +42,9 @@
     <string name="notif_alert_title">心拍が高めかも</string>
     <string name="notif_alert_body">静止中に %1$d bpm（いつもより +%2$d）です。1分だけ息を整えませんか？</string>
 
-    <string name="permission_title">セ\u2060ン\u2060サ\u2060ー\u2060の\u200B許\u2060可</string>
-    <string name="permission_body">心\u2060拍\u2060と\u200B静\u2060止\u2060状\u2060態\u200Bだ\u2060け\u2060を\u200B端\u2060末\u2060内\u2060で\u200B確\u2060認\u200Bし\u2060ま\u2060す。</string>
-    <string name="permission_denied_recovery">セ\u2060ン\u2060サ\u2060ー\u200B許\u2060可\u2060が\u200Bオ\u2060フ\u2060で\u2060す。\u200B設\u2060定\u2060か\u2060ら\u200B許\u2060可\u200Bす\u2060る\u2060か、\u200B設\u2060定\u2060内\u2060の\u200Bデ\u2060モ\u2060で\n体\u2060験\u200Bで\u2060き\u2060ま\u2060す。</string>
+    <string name="permission_title">心拍の通知</string>
+    <string name="permission_body">心拍と動きを時計で確認します。</string>
+    <string name="permission_denied_recovery">設定でセンサーと身体活動を許可してください。</string>
 
     <string name="notif_permission_off">通\u2060知\u2060の\u200B許\u2060可\u2060が\u200Bオ\u2060フ\u2060で\u2060す</string>
     <string name="notif_permission_off_sub">タ\u2060ッ\u2060プ\u2060し\u2060て\u200B許\u2060可\u2060ま\u2060た\u2060は\u200B設\u2060定\u2060を\u2060開\u2060く</string>
@@ -110,4 +110,5 @@
     <string name="action_allow_heart_rate">心\u2060拍\u2060を\u200B許\u2060可\u2060す\u2060る</string>
     <string name="background_monitoring">ア\u2060プ\u2060リ\u2060を\u200B閉\u2060じ\u2060て\u200B見\u2060守\u2060る</string>
     <string name="background_monitoring_permission">画\u2060面\u2060を\u200B閉\u2060じ\u2060て\u2060も\u200B定\u2060期\u2060的\u2060に\n計\u2060測\u200Bす\u2060る\u2060に\u2060は、\u200B心\u2060拍\u2060の\nバ\u2060ッ\u2060ク\u200Bグ\u2060ラ\u2060ウ\u2060ン\u2060ド\u200B利\u2060用\u2060を\u200B許\u2060可\u2060し\u2060て\u200Bく\u2060だ\u2060さ\u2060い。</string>
+    <string name="sensors_off">計測オフ</string>
 </resources>

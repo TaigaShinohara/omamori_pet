@@ -1,15 +1,12 @@
 package com.omamoripet.mobile.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -42,14 +39,13 @@ import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
 import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.OnboardingPageRole
-import com.omamoripet.shared.model.PraiseSelector
 import com.omamoripet.shared.model.PraiseTier
 import com.omamoripet.shared.sync.OmamoriJson
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * 初回案内の上部。「もどる・窓ドット・スキップ」の 3 つを両端と中央に並べる。
+ * 案内の上部。「もどる・窓ドット・閉じる」の 3 つを両端と中央に並べる。
  * 大きな文字の狭い画面で横に入らないときは、ドットを次の段に回す（ボタンの語を欠けさせない）。
  */
 @Composable
@@ -98,19 +94,6 @@ fun OnboardingScreen(
     var tryItCompleted by rememberSaveable { mutableStateOf(false) }
     var isAutoTransitioning by remember { mutableStateOf(false) }
     var finishedCleanly by remember { mutableStateOf(false) }
-    val praiseSelector = remember { PraiseSelector() }
-
-    val choicePraisePool = listOf(
-        stringResource(R.string.ob_praise_choice_1),
-        stringResource(R.string.ob_praise_choice_2),
-        stringResource(R.string.ob_praise_choice_3)
-    )
-    val tryPraisePool = listOf(
-        stringResource(R.string.ob_praise_try_1),
-        stringResource(R.string.ob_praise_try_2),
-        stringResource(R.string.ob_praise_try_3)
-    )
-
     val roles = remember { OnboardingPageRole.entries }
 
     LaunchedEffect(pagerState.currentPage) {
@@ -145,9 +128,7 @@ fun OnboardingScreen(
     }
 
     BackHandler(enabled = currentPage > 0) {
-        if (!isAutoTransitioning) {
-            scope.launch { goToPage(currentPage - 1) }
-        }
+        if (!isAutoTransitioning) scope.launch { goToPage(currentPage - 1) }
     }
 
     fun performSmallAdvance(targetPage: Int) {
@@ -158,16 +139,13 @@ fun OnboardingScreen(
 
     Surface(
         color = MaterialTheme.colorScheme.background,
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+        modifier = modifier.fillMaxSize()
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize()
         ) {
-            // 固定ヘッダー：もどる（左） / 窓ドット（中央） / スキップ（右）
+            // 固定ヘッダー：もどる（左） / 窓ドット（中央） / 閉じる（右）
             OnboardingHeader(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
@@ -238,8 +216,6 @@ fun OnboardingScreen(
                             stringResource(R.string.ob_p3_opt3)
                         ),
                         selectedIndex = if (deviceAnswered) answers.deviceStyle.ordinal else null,
-                        praisePool = choicePraisePool,
-                        praiseSelector = praiseSelector,
                         animationsEnabled = animationsEnabled,
                         onLockChange = { isAutoTransitioning = it },
                         onAnswered = { idx ->
@@ -258,8 +234,6 @@ fun OnboardingScreen(
                     3 -> TryItBreathingPage(
                         completed = tryItCompleted,
                         hapticsEnabled = answers.hapticChoice != OnboardingHapticChoice.VISUAL_ONLY,
-                        praisePool = tryPraisePool,
-                        praiseSelector = praiseSelector,
                         animationsEnabled = animationsEnabled,
                         onLockChange = { isAutoTransitioning = it },
                         onCompletedTry = { tryItCompleted = true },

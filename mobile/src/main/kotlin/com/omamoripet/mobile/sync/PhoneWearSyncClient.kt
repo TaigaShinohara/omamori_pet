@@ -223,7 +223,7 @@ class PhoneWearSyncListenerService : WearableListenerService() {
 
     override fun onDataChanged(dataEvents: DataEventBuffer) = runBlocking {
         val repo = (application as OmamoriMobileApplication).repository
-        repo.awaitInitialized()
+        if (!repo.readyForWearDelivery()) return@runBlocking
         dataEvents.forEach { event ->
             if (event.type != DataEvent.TYPE_CHANGED) return@forEach
             try {
@@ -259,7 +259,7 @@ class PhoneWearSyncListenerService : WearableListenerService() {
     override fun onMessageReceived(messageEvent: MessageEvent) = runBlocking {
         try {
             val repo = (application as OmamoriMobileApplication).repository
-            repo.awaitInitialized()
+            if (!repo.readyForWearDelivery()) return@runBlocking
             val raw = messageEvent.data.toString(Charsets.UTF_8)
             when (messageEvent.path) {
                 DataLayerPaths.BREATHING_SESSION -> {

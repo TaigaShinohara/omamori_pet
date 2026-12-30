@@ -180,6 +180,7 @@ fun HomeWatchScreen(
                     feeling = feelingFace?.feeling,
                     petHeartRateColor = uiState.evaluation.petHeartRateColor,
                     isSimulated = isSimulated,
+                    needsPermission = needsPermission,
                     animationsEnabled = animationsEnabled,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -242,25 +243,7 @@ fun HomeWatchScreen(
                 }
             }
 
-            if (needsPermission) {
-                item(key = "permission_card") {
-                    val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                    WatchPermissionCard(
-                        title = stringResource(R.string.permission_title),
-                        body = stringResource(
-                            if (permissionDeniedBefore) R.string.permission_denied_recovery else R.string.permission_body
-                        ),
-                        action = stringResource(
-                            if (permissionDeniedBefore) R.string.action_open_settings else R.string.action_grant_permissions
-                        ),
-                        onClick = if (permissionDeniedBefore) onOpenAppSettings else onRequestPermissions,
-                        transformation = transformation,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
-                    )
-                }
-            } else if (!hasBackgroundPermission && !isSimulated) {
+            if (!needsPermission && !hasBackgroundPermission && !isSimulated) {
                 // アプリを開いている間は測れるので、閉じると灰色になる理由はここでしか伝えられない
                 item(key = "background_permission_card") {
                     val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
@@ -279,7 +262,7 @@ fun HomeWatchScreen(
 
             // 純粋な実測表示パネル（非インタラクティブ + Wear M3 SurfaceTransformation 準拠）。
             // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない。未装着は理由として残す
-            if (bpm != null || motionState == MotionState.OFF_BODY) {
+            if (!needsPermission && (bpm != null || motionState == MotionState.OFF_BODY)) {
                 item(key = "biometric_panel") {
                     val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
                     BiometricSummaryPanel(
@@ -306,6 +289,26 @@ fun HomeWatchScreen(
                         .fillMaxWidth()
                         .transformedHeight(this, transformationSpec)
                 )
+            }
+
+            if (needsPermission) {
+                item(key = "permission_card") {
+                    val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
+                    WatchPermissionCard(
+                        title = stringResource(R.string.permission_title),
+                        body = stringResource(
+                            if (permissionDeniedBefore) R.string.permission_denied_recovery else R.string.permission_body
+                        ),
+                        action = stringResource(
+                            if (permissionDeniedBefore) R.string.action_open_settings else R.string.action_grant_permissions
+                        ),
+                        onClick = if (permissionDeniedBefore) onOpenAppSettings else onRequestPermissions,
+                        transformation = transformation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec)
+                    )
+                }
             }
 
             if (isSimulated) {
@@ -370,10 +373,13 @@ private fun WatchPetHeader(
     feeling: Feeling?,
     petHeartRateColor: PetHeartRateColor?,
     isSimulated: Boolean,
+    needsPermission: Boolean,
     animationsEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val title = stringResource(resolvePetStateLabelRes(state, petHeartRateColor))
+    val title = stringResource(
+        if (needsPermission) R.string.sensors_off else resolvePetStateLabelRes(state, petHeartRateColor)
+    )
     val visibleTitle = if (isSimulated) stringResource(R.string.state_title_demo, title, stringResource(R.string.demo_badge)) else title
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

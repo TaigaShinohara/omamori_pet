@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,15 +59,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.ui.components.PaperWindow
+import com.omamoripet.mobile.ui.components.useShortPaperWindow
 import com.omamoripet.mobile.ai.canRegenerateAdvice
 import com.omamoripet.mobile.ai.splitAdviceLead
 import com.omamoripet.mobile.R
+import com.omamoripet.mobile.data.HealthDataAccess
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
@@ -116,7 +118,10 @@ fun HomeMobileScreen(
         uiState.healthConnectAvailability != HealthConnectAvailability.UNAVAILABLE &&
             uiState.needsHealthDataGuide &&
             !uiState.hcDismissedOnHome &&
-            uiState.onboardingAnswers.deviceStyle != OnboardingDeviceStyle.PHONE_ONLY
+            !uiState.isSimulated &&
+            uiState.onboardingAnswers.deviceStyle != OnboardingDeviceStyle.PHONE_ONLY &&
+            (uiState.hasWatchForAlerts || uiState.completedOnboardingVersion > 0 ||
+                uiState.healthDataAccess != HealthDataAccess.NONE)
     val showWatchGuide =
         uiState.onboardingAnswers.deviceStyle == OnboardingDeviceStyle.HAS_WATCH &&
             uiState.needsWatchSetup &&
@@ -124,7 +129,7 @@ fun HomeMobileScreen(
             !uiState.watchGuideDismissedOnHome
     // 状況で出る案内は一度に 1 枚だけ。見守りが止まる許可の不足 → 今日の体の状況 → Watch の接続 → Health Connect の順に譲る
     val notice = when {
-        uiState.needsWatchBackgroundPermission && !uiState.isSimulated -> HomeNotice.WATCH_PERMISSION
+        uiState.needsWatchBackgroundPermission && !uiState.isSimulated -> null // 主表示で伝える
         uiState.dayReserve.isNoteworthy -> HomeNotice.DAY_RESERVE
         showWatchGuide -> HomeNotice.WATCH_GUIDE
         needsHealthConnectAction -> HomeNotice.HEALTH_CONNECT
@@ -161,7 +166,6 @@ fun HomeMobileScreen(
     }
     val support: @Composable () -> Unit = {
         when (notice) {
-            HomeNotice.WATCH_PERMISSION -> WatchPermissionNoticeCard()
             HomeNotice.DAY_RESERVE -> DayReserveCard(
                 reserve = uiState.dayReserve,
                 watchAlerts = uiState.isWatchConnected && uiState.preferences.alertsEnabled
@@ -245,7 +249,7 @@ fun HomeMobileScreen(
 }
 
 /** ホームに状況で出る案内。同時には 1 枚だけ。 */
-private enum class HomeNotice { WATCH_PERMISSION, DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
+private enum class HomeNotice { DAY_RESERVE, WATCH_GUIDE, HEALTH_CONNECT }
 
 /**
  * 主役カード：ペットと今の状態、数値、次の一手（深呼吸）だけを中央に 1 列で並べる。
@@ -267,18 +271,19 @@ private fun HeroStatusCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val animationsEnabled = LocalAnimationsEnabled.current
+    val shortWindow = useShortPaperWindow()
     val hasWatchData = uiState.lastWatchSyncMs != null
     val isPhoneOnlyIdle = !hasWatchData && !uiState.isSimulated
     val visualState = uiState.petVisualState
     val contentColor = cs.onSurface
 
     val heartRate = uiState.currentHeartRateBpm.takeUnless { isPhoneOnlyIdle }
-    // ウォッチがない人には体の状態がないので、見出しと説明のひと続きでアプリの使いどころを言う。
-    // ウォッチとつながって心拍を待つ間は、ほかの画面と同じ「待機中」にする
-    val stateTitle = if (uiState.isWithoutWatch) {
-        stringResource(R.string.state_phone_ready_title)
-    } else {
-        stringResource(resolvePetStateLabelRes(uiState.omamoriState, uiState.petHeartRateColor))
+    val permissionMissing = uiState.needsWatchBackgroundPermission && !uiState.isSimulated
+    val stateTitle = when {
+        permissionMissing && heartRate == null && uiState.omamoriState != OmamoriState.BREATHING ->
+            stringResource(R.string.watch_access_missing)
+        uiState.isWithoutWatch -> stringResource(R.string.state_phone_ready_title)
+        else -> stringResource(resolvePetStateLabelRes(uiState.omamoriState, uiState.petHeartRateColor))
     }
     // 見出し・数値・ボタンが言うことは繰り返さず、状況か気持ちだけを添える
     val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
@@ -288,7 +293,8 @@ private fun HeroStatusCard(
             CalmStateEvaluator.isWithinQuietHours(nowHour, it.quietHoursStartHour, it.quietHoursEndHour)
     }?.quietHoursEndHour
     val stateDesc = when {
-        uiState.isWithoutWatch -> stringResource(R.string.state_phone_ready_desc)
+        permissionMissing -> stringResource(R.string.watch_access_recovery)
+        uiState.isWithoutWatch -> ""
         quietHoursEnd != null ->
             stringResource(R.string.state_quiet_hours_desc, timeFormatter.formatHourUnbroken(quietHoursEnd))
         isPhoneOnlyIdle -> stringResource(R.string.state_watch_paired_waiting_desc)
@@ -333,7 +339,7 @@ private fun HeroStatusCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(horizontal = 20.dp, vertical = if (shortWindow) 12.dp else 20.dp)
         ) {
             if (syncStatusText.isNotEmpty()) {
                 Row(
@@ -375,6 +381,7 @@ private fun HeroStatusCard(
             PaperWindow(
                 reaction = reaction,
                 idle = uiState.omamoriState == OmamoriState.CALM,
+                shortWindow = shortWindow,
                 scroll = scroll,
                 tap = tap
             ) {
@@ -383,7 +390,7 @@ private fun HeroStatusCard(
                     feeling = feeling,
                     description = stringResource(R.string.app_name),
                     onTapReaction = onTapReaction,
-                    size = HERO_PET_SIZE
+                    size = if (shortWindow) 94.dp else HERO_PET_SIZE
                 )
             }
 
@@ -407,6 +414,7 @@ private fun HeroStatusCard(
                 ) { resolvedTitle ->
                     Text(
                         text = resolvedTitle,
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center
                     )
@@ -489,7 +497,6 @@ private fun HeroStatusCard(
                 )
             }
 
-            // ウォッチがない人の見出しと説明はひと続きなので、目安は間に挟まず説明の下に置く
             if (idleHcBaseline != null && uiState.isWithoutWatch) {
                 HealthConnectBaselineText(idleHcBaseline)
             }
@@ -590,40 +597,6 @@ private fun FeelingRecordCard(
             onUndo = onUndo,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
         )
-    }
-}
-
-/** ウォッチで心拍の許可が足りないときの注意。直せるのはウォッチの画面だけなので、ここには操作を置かない。 */
-@Composable
-private fun WatchPermissionNoticeCard() {
-    OutlinedCard(
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_watch_rounded),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = stringResource(R.string.watch_permission_title),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            Text(
-                text = stringResource(R.string.watch_permission_detail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 

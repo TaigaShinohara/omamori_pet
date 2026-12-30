@@ -2,7 +2,6 @@ package com.omamoripet.mobile.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -45,7 +44,6 @@ import com.omamoripet.shared.model.PetVisualState
 import com.omamoripet.shared.model.OnboardingAnalyticsTracker
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
-import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.resolvePetVisualState
 import com.omamoripet.shared.model.visibleForRemainingTime
 import com.omamoripet.shared.sync.OmamoriJson
@@ -144,7 +142,6 @@ data class MobileUiState(
     val hasLiveWatchHeartRate: Boolean = false,
     /** ウォッチから実測の心拍が一度でも届いたか（端末に保存する）。 */
     val watchSetupCompleted: Boolean = false,
-    val isOnboardingLoaded: Boolean = false,
     val completedOnboardingVersion: Int = 0,
     val onboardingAnswers: OnboardingAnswers = OnboardingAnswers(),
     val hasCompletedFirstBreathing: Boolean = false,
@@ -225,10 +222,25 @@ data class MobileUiState(
             shouldOpenFeelingHealthSettings &&
             shouldOpenReserveSettings
 
+    /** 旧版で一部だけ許可を求めていても、断られた項目を別のグループから再要求しない。 */
+    internal fun unaskedHealthPermissions(
+        resting: Set<String>, feeling: Set<String>, reserve: Set<String>
+    ): Set<String> {
+        val handled = buildSet {
+            if (hasHealthConnectPermission || hcPermissionAttempted) addAll(resting)
+            if (shouldOpenFeelingHealthSettings) addAll(feeling)
+            if (shouldOpenReserveSettings) addAll(reserve)
+        }
+        // 睡眠は「気持ち」「今日の余裕」の両方に含まれる。
+        return (resting + feeling + reserve) - handled
+    }
+
     /** ホームで読み取りの許可を案内するか。安静時心拍だけ許可していて、睡眠をまだ尋ねていない人にも出す。 */
     val needsHealthDataGuide: Boolean
         get() = !hasHealthConnectPermission || (!hasSleepPermission && !feelingHealthPermissionAttempted)
 }
+
+internal enum class StartupState { LOADING, READ_FAILED, READY }
 
 enum class HealthDataAccess { NONE, PARTIAL, ALL }
 
@@ -345,14 +357,10 @@ class MobileRepository(
         publish = wearSyncClient::pushPreferences
     )
 
-    private suspend fun savePreferences(
-        snapshot: PreferencesSyncPayload,
-        extra: (MutablePreferences) -> Unit = {}
-    ) {
+    private suspend fun savePreferences(snapshot: PreferencesSyncPayload) {
         context.mobileDataStore.edit { prefs ->
             prefs[Keys.PREFERENCE_SYNC] = OmamoriJson.encode(snapshot)
             prefs[Keys.ALERT_PREFS] = OmamoriJson.encode(snapshot.preferences)
-            extra(prefs)
         }
     }
 
@@ -368,7 +376,31 @@ class MobileRepository(
         }
     }
 
-    private val initialLoadJob = scope.launch { restoreFromDisk() }
+    private val _startup = MutableStateFlow(StartupState.LOADING)
+    internal val startup = _startup.asStateFlow()
+
+    // 読み取れなかった設定を初期値で上書きしない。再試行を重ねても読込処理はこの 1 本だけ。
+    private val initialLoadJob = scope.launch {
+        while (true) {
+            try {
+                restoreFromDisk()
+                _startup.value = StartupState.READY
+                break
+            } catch (_: IOException) {
+                _startup.value = StartupState.READ_FAILED
+                _startup.first { it == StartupState.LOADING }
+            }
+        }
+    }
+
+    internal fun retryStartup() {
+        _startup.compareAndSet(StartupState.READ_FAILED, StartupState.LOADING)
+    }
+
+    // Wear の受信サービスでは、人が再試行を押すまで runBlocking を保留しない。
+    internal suspend fun readyForWearDelivery() =
+        startup.first { it != StartupState.LOADING } == StartupState.READY
+
     private val feelingLoadJob = scope.launch {
         val records = try {
             feelingHistory.records.first()
@@ -379,7 +411,7 @@ class MobileRepository(
         updateDayReserve()
     }
 
-    suspend fun awaitInitialized() = initialLoadJob.join()
+    private suspend fun awaitInitialized() = initialLoadJob.join()
 
     init {
         scope.launch { syncCurrentFeelingFace() }
@@ -444,7 +476,6 @@ class MobileRepository(
                 sleepGoalMinutes = prefs[Keys.SLEEP_GOAL_MINUTES] ?: SleepScoreCalculator.DEFAULT_GOAL_MINUTES,
                 // 読み込みより先にウォッチから届いていたら、そちらを残す
                 watchSetupCompleted = state.watchSetupCompleted || watchSetupCompleted,
-                isOnboardingLoaded = true,
                 completedOnboardingVersion = onboardingVersion,
                 onboardingAnswers = onboardingAnswers,
                 hasCompletedFirstBreathing = history.firstBreathingDone
@@ -835,12 +866,7 @@ class MobileRepository(
     }
 
     fun completeOnboarding(answers: OnboardingAnswers, version: Int = CURRENT_ONBOARDING_VERSION) {
-        val hapticsEnabled = when (answers.hapticChoice) {
-            OnboardingHapticChoice.VISUAL_ONLY -> false
-            OnboardingHapticChoice.WITH_HAPTICS, OnboardingHapticChoice.UNDECIDED -> true
-        }
-        val before = _uiState.value.preferences
-        val updatedPrefs = before.copy(breathingHapticsEnabled = hapticsEnabled)
+        // 案内では触覚を選ばない。案内を開いた後に変わった振動設定は上書きしない。
         _uiState.update { state ->
             state.copy(
                 completedOnboardingVersion = version,
@@ -849,12 +875,10 @@ class MobileRepository(
             )
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            preferenceSync.edit(before, updatedPrefs) { snapshot ->
-                savePreferences(snapshot) { prefs ->
-                    prefs[Keys.ONBOARDING_VERSION] = version
-                    prefs[Keys.ONBOARDING_ANSWERS] = OmamoriJson.encode(answers)
-                    prefs[Keys.WATCH_GUIDE_DISMISSED] = false
-                }
+            context.mobileDataStore.edit { prefs ->
+                prefs[Keys.ONBOARDING_VERSION] = version
+                prefs[Keys.ONBOARDING_ANSWERS] = OmamoriJson.encode(answers)
+                prefs[Keys.WATCH_GUIDE_DISMISSED] = false
             }
         }
     }
@@ -1003,9 +1027,7 @@ class MobileRepository(
         }
     }
 
-    fun addLocalBreathingCompletion(record: BreathingSessionRecord) {
-        scope.launch { recordBreathingSession(record) }
-    }
+    internal val localBreaths = LocalBreathingWriter(scope, ::recordBreathingSession)
 
     fun clearSimulatedHistory() {
         scope.launch {
