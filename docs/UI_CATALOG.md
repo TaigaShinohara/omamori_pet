@@ -1,10 +1,10 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新　2026-12-30。初回ホーム、時計の許可、案内、設定、記録を実装と照合。[レビューと確認範囲](UX_REVIEW_2026-12-30.md)
+- 最終更新　2026-12-30。Wear の計測中の主操作と実測表示を改訂。初回ホーム、時計の許可、案内、設定、記録を実装と照合。[レビューと確認範囲](UX_REVIEW_2026-12-30.md)
 - 過去の更新　2026-12-15（専門用語を言い換え、`HeroStatusCard` の心拍を「心拍 80 bpm」にして差の数値を外した。`DayReserveCard`・`HealthConnectRecoveryCard` などの文言も更新。スマホの「デモ」を「見本」にそろえた。）。2026-12-15（設定を「緑は押せない見出し、押すものは行」にそろえ、健康データと見本を別の画面に分けた。`SettingsNavigationRow`・`SettingsSubScreen`・`AlertAmountChoices` を足し、`SettingsThresholdSlider` と `CollapsibleSectionHeader` を廃止した。`SectionHeader`・`DemoModeFilterGroup`・`HealthDataItem`・`SignalReviewItem` を更新）。2026-12-15（ウォッチがない人のホームは灰色の寝顔にせず、見出しと説明で使いどころを言うようにし、`OmamoriPetAvatar`・`HeroStatusCard` を更新）。きろくの「この 7 日」に顔と点の説明を足して `WeekGlanceCard` を更新。「前後のようす」はウォッチの記録を QR コードで取り込む方式をやめて自動で届くようにし、時間軸は記録があるときだけにした。`WatchStatusSurface` から QR の行を外した）。2026-12-15（「ウォッチをつなぐ」画面 `WatchSetupScreen` を足し、`WatchSetupGuideCard` を入口だけの形にした。初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）、`04041de`（静止の帯と静止の行）、`3436b3d`（Wear の完了の言葉とウォッチフェイスのハート）。`master` は `93be8e4` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.41` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.42` に準拠
 
 ---
 
@@ -116,13 +116,13 @@
 
 ### WatchPetHeader
 - センサー未許可は「計測オフ」。許可なしで使える深呼吸を次に置き、その下に心拍の通知の案内を置く。
-- 役割：Wear ホームの主役。ペット、状態の見出し（「おだやか」「心拍が高め」「待機中」など）を縦に並べ、スマホで気持ちを記録した直後の 3 分だけ、ペットの下に気持ちの名前を添える。
+- 役割：Wear ホームの主役。ペット、状態の見出し（「おだやか」「心拍が高め」「待機中」など）を縦に並べ、スマホで気持ちを記録した直後の 3 分だけ、ペットの下か横に気持ちの名前を添える。
 - 使う場面：`HomeWatchScreen` の先頭。
 - 使わない場面：呼吸・完了・設定の画面。
-- 状態：状態の見出し（見本の表示中は、いちばん上の同期の行に「見本を表示中」を出す）／気持ちあり（見出しは残し、名前は見出しより小さく `onSurfaceVariant`。ペットは目だけが気持ちに従い、体の色は心拍のまま）。TalkBack は気持ちの名前を追加の読み上げで知らせる。
+- 状態：状態の見出し（見本の表示中は見出しに見本の印を添える）／気持ちあり（見出しは残し、名前は見出しより小さく `onSurfaceVariant`。ペットは目だけが気持ちに従い、体の色は心拍のまま）。TalkBack は気持ちの名前を追加の読み上げで知らせる。
 - 狙い：スマホの「ホーム」と同じく、実測の状態と自己申告の気持ちを別のものとして同時に読めるようにする。
 - アート方針との対応：§3「気持ちを記録したときの表情」。見出しが主役で、気持ちの名前は従属させる。
-- バリエーション：なし。
+- バリエーション：画面高 224dp 未満か文字倍率 1.15 倍超では、気持ちをペットの横に添え、深呼吸ボタンの葉を省く。長い実測見出しが折り返す分を待機時から確保する。
 - 実装の場所：`wear/.../ui/WatchScreens.kt` (`WatchPetHeader`)
 - 登録日と経緯：2026-12-14 の監査で、Wear だけ気持ちの名前が状態の見出しに置き換わっていたため、スマホと同じ形にして登録。
 
@@ -132,14 +132,14 @@
 - 使わない場面：タップ操作が必要な設定やボタン。心拍が届くのを待つ間（見出しの「待機中」が伝えるので枠ごと出さない）。
 - 状態：実測あり（数値は `onSurface`、ハートは `onSurfaceVariant`）／未装着（「未装着」の 1 行）。状態の色は数値に使わず、ペットの体と見出しが伝える（スマホの主役カードと同じ）。
 - 狙い：誤って押して呼吸画面に飛ばさず、実測根拠だけを静かに伝える。
-- アート方針との対応：Wear M3 `SurfaceTransformation` + `transformedHeight` 準拠、`ic_favorite_rounded` と `tnum` 統一。面は `WatchStatusSurface`。§5 の改行の決まり。
+- アート方針との対応：1.42。深呼吸の下で中央揃え。現在値にだけ単位を添え、動きと目安は狭いときに行を分ける。心拍差の括弧と背景を省く。
 - バリエーション：心拍の行が 1 行に入らないとき（小さい画面の大きな文字）は、飾りのハートを外して数値を優先する（`HeartRateLine`）。
 - 実装の場所：`wear/.../ui/WatchScreens.kt` (`HomeWatchScreen` 内 `biometric_panel`)
 - 登録日と経緯：2026-11-17 既存の手書き背景から Wear M3 `SurfaceTransformation` ベースへ統一して登録。2026-12-14 の監査対応で、心拍待ちの「計測を待っています」を外し、数値の色をミント（`primary`）から `onSurface` にした。
 
 ### WatchStatusSurface
 - 役割：Wear の一覧で、押すものではない状況や結果（目安の計測中など）を読ませる面。
-- 使う場面：`HomeWatchScreen` と `DemoSettingsWatchScreen` の目安の計測中（`CalibrationProgressPanel`）、`BiometricSummaryPanel` の土台。
+- 使う場面：`HomeWatchScreen` と `DemoSettingsWatchScreen` の目安の計測中（`CalibrationProgressPanel`）。
 - 使わない場面：押すと何かが起きるもの（`Button`・`Card` を使う）。1 行で足りる状況は面を持たない文にする（1 時間休止した後の「休止しました」、目安を測れない理由）。
 - 状態：一覧の端で縮む形（`SurfaceTransformation` を渡す）と、渡さない形。色は中立の `surfaceContainer`、計測中は `secondaryContainer`。
 - 狙い：読ませる文が無効の薄さ（約 2.9:1）にならず、読み上げでも「無効なボタン」にならないこと。
