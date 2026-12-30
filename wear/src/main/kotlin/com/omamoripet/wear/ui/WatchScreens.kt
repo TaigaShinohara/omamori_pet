@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,8 +63,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.Lifecycle
@@ -134,10 +139,11 @@ fun HomeWatchScreen(
     val isElevated = state == OmamoriState.ELEVATED_AT_REST
     val needsPermission = !hasSensorPermission && uiState.simulationScenario == SimulationScenario.LIVE_SENSORS
     val bpm = uiState.snapshot.currentHeartRateBpm
-    val delta = uiState.evaluation.deltaFromRestingBpm
     val motionState = uiState.snapshot.motionState
     val baselineBpm = uiState.snapshot.restingBaselineBpm
     val isSimulated = uiState.snapshot.isSimulated
+    val window = LocalWindowInfo.current.containerSize
+    val compact = with(LocalDensity.current) { window.height.toDp() < 224.dp || fontScale > 1.15f }
 
     var showCalibrationBanner by remember { mutableStateOf(CalibrationResult.NONE) }
     var snoozedFeedback by remember { mutableStateOf(false) }
@@ -166,8 +172,19 @@ fun HomeWatchScreen(
 
     ScreenScaffold(
         scrollState = listState,
-        timeText = { TimeText() }
+        // 深呼吸のボタンが上端を通る間に時刻を重ねない。先頭に戻れば再表示する。
+        timeText = { if (!listState.canScrollBackward) TimeText() }
     ) { contentPadding ->
+        val direction = LocalLayoutDirection.current
+        val density = LocalDensity.current
+        val width = with(density) {
+            window.width - contentPadding.calculateLeftPadding(direction).roundToPx() -
+                contentPadding.calculateRightPadding(direction).roundToPx()
+        }
+        val titleLayout = rememberLongestStateTitle(width.coerceAtLeast(1))
+        val titleHeight = with(density) { titleLayout.size.height.toDp() }
+        // 小さい丸画面で見出しが2行のとき、数値の上半分だけが円周に出ないようにする。
+        val readingGap = if (compact && titleLayout.lineCount > 1) 14.dp else 0.dp
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
@@ -181,6 +198,8 @@ fun HomeWatchScreen(
                     petHeartRateColor = uiState.evaluation.petHeartRateColor,
                     isSimulated = isSimulated,
                     needsPermission = needsPermission,
+                    compact = compact,
+                    titleHeight = titleHeight,
                     animationsEnabled = animationsEnabled,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -260,35 +279,37 @@ fun HomeWatchScreen(
                 }
             }
 
-            // 純粋な実測表示パネル（非インタラクティブ + Wear M3 SurfaceTransformation 準拠）。
-            // 心拍を待つ間は見出しの「待機中」がそれを伝えるので、同じ意味を重ねない。未装着は理由として残す
+            item(key = "breathe_cta") {
+                // 丸い画面の下端で主操作が欠けたり、無効なボタンのように薄くなったりしない幅にする。
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    WatchBreathingCtaButton(
+                        onClick = onStartBreathing,
+                        showIcon = !compact,
+                        modifier = Modifier.fillMaxWidth(if (compact) 0.74f else 0.84f)
+                    )
+                }
+            }
+
+            // 実測が届いても主操作を押し下げない。待機中は見出しだけ、未装着は理由を残す。
             if (!needsPermission && (bpm != null || motionState == MotionState.OFF_BODY)) {
                 item(key = "biometric_panel") {
                     val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
                     BiometricSummaryPanel(
                         bpm = bpm,
-                        delta = delta,
                         motionState = motionState,
                         activity = uiState.snapshot.activityLevel,
                         baselineBpm = baselineBpm,
-                        transformation = transformation,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
+                        stackDetails = compact || feelingFace != null,
+                        modifier = if (compact) {
+                            Modifier.fillMaxWidth()
+                                .transformedHeight(this, transformationSpec)
+                                .graphicsLayer { with(transformation) { applyContentTransformation() } }
+                                .padding(top = readingGap)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
                     )
                 }
-            }
-
-            // 1分触覚呼吸ボタン
-            item(key = "breathe_cta") {
-                val transformation = remember(this, transformationSpec) { SurfaceTransformation(transformationSpec) }
-                WatchBreathingCtaButton(
-                    onClick = onStartBreathing,
-                    transformation = transformation,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec)
-                )
             }
 
             if (needsPermission) {
@@ -366,6 +387,21 @@ fun HomeWatchScreen(
     }
 }
 
+/** 待機から長い見出しに変わっても、深呼吸の位置を保つ。 */
+@Composable
+private fun rememberLongestStateTitle(width: Int): TextLayoutResult {
+    val style = MaterialTheme.typography.titleMedium
+    val measurer = rememberTextMeasurer()
+    val slightlyHigh = stringResource(R.string.pet_state_slightly_high)
+    val veryHigh = stringResource(R.string.pet_state_very_high)
+    val extremelyHigh = stringResource(R.string.pet_state_extremely_high)
+    return remember(width, style, measurer, slightlyHigh, veryHigh, extremelyHigh) {
+        listOf(slightlyHigh, veryHigh, extremelyHigh)
+            .map { measurer.measure(it, style, constraints = Constraints(maxWidth = width)) }
+            .maxBy { it.size.height }
+    }
+}
+
 @Composable
 private fun WatchPetHeader(
     state: OmamoriState,
@@ -374,6 +410,8 @@ private fun WatchPetHeader(
     petHeartRateColor: PetHeartRateColor?,
     isSimulated: Boolean,
     needsPermission: Boolean,
+    compact: Boolean,
+    titleHeight: Dp,
     animationsEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -385,78 +423,96 @@ private fun WatchPetHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(top = 2.dp, bottom = 2.dp)
     ) {
-        OmamoriPetWearAvatar(
-            modifier = Modifier.watchPaper(),
-            visualState = visualState,
-            feeling = feeling,
-            contentDescriptionText = stringResource(R.string.app_name),
-            size = 48.dp
-        )
-        Spacer(Modifier.height(2.dp))
-        // 自己申告の気持ちは実測の状態と混ぜない。名前はペットの下に添え、状態の見出しは残す（スマホと同じ）
-        if (feeling != null) {
-            Text(
-                text = stringResource(
-                    when (feeling) {
-                        Feeling.GOOD -> R.string.feeling_good
-                        Feeling.ANXIOUS -> R.string.feeling_anxious
-                        Feeling.LOW -> R.string.feeling_low
-                        Feeling.IRRITATED -> R.string.feeling_irritated
-                    }
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        // 狭い時計ではペットの操作領域を保ったまま、自己申告を横に並べて実測の見出しと分ける。
+        val inlineFeeling = compact && feeling != null
+        val avatar = @Composable {
+            OmamoriPetWearAvatar(
+                modifier = if (inlineFeeling) Modifier else Modifier.watchPaper(),
+                visualState = visualState,
+                feeling = feeling,
+                contentDescriptionText = stringResource(R.string.app_name),
+                size = 48.dp
             )
         }
-        AnimatedContent(
-            targetState = visibleTitle,
-            transitionSpec = {
-                if (animationsEnabled) {
-                    fadeIn(tween(200)) togetherWith fadeOut(tween(150))
-                } else {
-                    EnterTransition.None togetherWith ExitTransition.None
-                }
-            },
-            label = "watchStateTitle"
-        ) { resolvedTitle ->
-            Text(
-                text = resolvedTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
+        if (inlineFeeling) {
+            Row(
+                modifier = Modifier.fillMaxWidth(0.8f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+            ) {
+                avatar()
+                WatchFeelingName(feeling, Modifier.weight(1f, fill = false))
+            }
+        } else {
+            avatar()
+            Spacer(Modifier.height(2.dp))
+            if (feeling != null) WatchFeelingName(feeling)
+        }
+        Box(
+            modifier = Modifier.heightIn(min = titleHeight),
+            contentAlignment = Alignment.Center
+        ) {
+            AnimatedContent(
+                targetState = visibleTitle,
+                transitionSpec = {
+                    if (animationsEnabled) {
+                        fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                    } else {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    }
+                },
+                label = "watchStateTitle"
+            ) { resolvedTitle ->
+                Text(
+                    text = resolvedTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun WatchFeelingName(feeling: Feeling, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(
+            when (feeling) {
+                Feeling.GOOD -> R.string.feeling_good
+                Feeling.ANXIOUS -> R.string.feeling_anxious
+                Feeling.LOW -> R.string.feeling_low
+                Feeling.IRRITATED -> R.string.feeling_irritated
+            }
+        ),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+@Composable
 private fun BiometricSummaryPanel(
     bpm: Int?,
-    delta: Int?,
     motionState: MotionState,
     activity: ActivityLevel?,
     baselineBpm: Int,
-    transformation: SurfaceTransformation,
+    stackDetails: Boolean,
     modifier: Modifier = Modifier
 ) {
     val hasLiveReading = bpm != null && motionState != MotionState.OFF_BODY
-    // 数値と単位は行をまたがせない（U+00A0）。大きな文字で 1 行に入らないときは「(+15)」の前で折り返す
-    val bpmLine = if (hasLiveReading && delta != null) {
-        val sign = if (delta >= 0) "+" else ""
-        "$bpm\u00A0bpm ($sign$delta)"
-    } else if (hasLiveReading) {
-        "$bpm\u00A0bpm"
-    } else {
-        null
-    }
+    // スマホと同じく、現在値・目安を残し、同じ値から求めた差の括弧は省く。
+    val bpmLine = if (hasLiveReading) "$bpm\u00A0bpm" else null
     val motionText = stringResource(resolveMotionLabelRes(motionState, activity))
 
-    WatchStatusSurface(transformation = transformation, modifier = modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(horizontal = 14.dp).semantics(mergeDescendants = true) {}
+    ) {
         if (bpmLine != null) {
             HeartRateLine(bpmLine)
-            BaselineLine(motionText, stringResource(R.string.baseline_label, baselineBpm))
+            BaselineLine(motionText, stringResource(R.string.baseline_label, baselineBpm), stackDetails)
         } else {
             // この枠は、心拍を待つだけのときは出ない（ここに来るのは未装着だけ）
             Text(
@@ -599,8 +655,8 @@ private fun CalibrationProgressPanel(
 }
 
 /**
- * 心拍の行。小さい画面で文字を大きくすると「80 bpm (+15)」がハートの横に収まらないので、
- * そのときは飾りのハートを外して 1 行を保つ（ハートの読み上げ名は持たない）。
+ * 心拍の行。文字を大きくしたときに数値がハートの横に収まらなければ、
+ * 飾りのハートを外して 1 行を保つ（ハートの読み上げ名は持たない）。
  */
 @Composable
 private fun HeartRateLine(text: String) {
@@ -610,7 +666,7 @@ private fun HeartRateLine(text: String) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val iconSpace = remember(density) { with(density) { (HEART_ICON_SIZE + HEART_ICON_GAP).roundToPx() } }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val maxWidthPx = constraints.maxWidth
         val showIcon = remember(text, style, maxWidthPx, iconSpace, textMeasurer) {
             val textWidth = textMeasurer.measure(text, style, softWrap = false, maxLines = 1).size.width
@@ -633,24 +689,21 @@ private fun HeartRateLine(text: String) {
     }
 }
 
-/**
- * 静止と目安の行。狭いときは「·」の後ろで折り返す。「目安 65 bpm」はまたがせないが、
- * それだけで 1 行に入らない大きな文字では、数値の前でも折り返せるようにする（単位は数値から離さない）。
- */
+/** 数値と単位は直上で一度。円の下端に長い行がかかるときは動きと目安を別の行にする。 */
 @Composable
-private fun BaselineLine(motionText: String, baseline: String) {
+private fun BaselineLine(motionText: String, baseline: String, stack: Boolean) {
     val baseStyle = MaterialTheme.typography.labelSmall
     val style = remember(baseStyle) { baseStyle.copy(fontFeatureSettings = "tnum") }
-    val textMeasurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val maxWidthPx = constraints.maxWidth
-        val shown = remember(baseline, style, maxWidthPx, textMeasurer) {
-            val width = textMeasurer.measure(baseline, style, softWrap = false, maxLines = 1).size.width
-            // 日本語の文言は、最初の U+00A0 が「目安」と数値の間
-            if (width <= maxWidthPx) baseline else baseline.replaceFirst('\u00A0', ' ')
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val line = "$motionText · $baseline"
+        val width = constraints.maxWidth
+        val split = stack || remember(line, width, style, measurer) {
+            measurer.measure(line, style, softWrap = false).size.width > width * 0.76f
         }
         Text(
-            text = "$motionText\u00A0· $shown",
+            text = if (split) "$motionText\n$baseline" else line,
+            textAlign = TextAlign.Center,
             style = style,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -662,21 +715,29 @@ private val HEART_ICON_GAP = 6.dp
 
 @Composable
 private fun WatchBreathingCtaButton(
+    showIcon: Boolean,
     onClick: () -> Unit,
-    transformation: SurfaceTransformation,
     modifier: Modifier = Modifier
 ) {
     Button(
         onClick = onClick,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_spa_rounded),
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize)
-            )
+        contentPadding = PaddingValues(horizontal = if (showIcon) 8.dp else 4.dp, vertical = 4.dp),
+        label = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (showIcon) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_spa_rounded),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                }
+                Text(stringResource(R.string.action_breathe_1m), textAlign = TextAlign.Center)
+            }
         },
-        label = { Text(stringResource(R.string.action_breathe_1m)) },
-        transformation = transformation,
         modifier = modifier
     )
 }

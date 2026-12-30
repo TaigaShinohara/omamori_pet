@@ -58,7 +58,7 @@
     <string name="baseline_watch">ウ\u2060ォ\u2060ッ\u2060チ\u200Bで\u200B学\u2060習</string>
     <string name="baseline_default">初期値</string>
 
-    <string name="baseline_label">目\u2060安\u00A0%1$d\u00A0bpm</string>
+    <string name="baseline_label">目\u2060安\u00A0%1$d</string>
     <string name="still_confirmed">静\u2060止\u00A03\u2060分+</string>
     <string name="motion_light">軽\u2060い\u200B動\u2060き</string>
     <string name="motion_active">活\u2060動\u2060中</string>

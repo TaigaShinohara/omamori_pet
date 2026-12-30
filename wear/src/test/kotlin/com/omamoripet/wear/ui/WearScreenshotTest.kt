@@ -4,11 +4,13 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -28,6 +30,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.omamoripet.shared.model.BaselineSource
+import com.omamoripet.shared.model.ActivityLevel
 import com.omamoripet.shared.model.BiometricSnapshot
 import com.omamoripet.shared.model.Feeling
 import com.omamoripet.shared.model.FeelingFace
@@ -122,6 +125,16 @@ class WearScreenshotTest {
         denied: Boolean = false,
         beforeCapture: () -> Unit = {}
     ) = capture(beforeCapture = beforeCapture) {
+        HomeContent(uiState, hasBackgroundPermission, hasSensorPermission, denied)
+    }
+
+    @Composable
+    private fun HomeContent(
+        uiState: WatchUiState,
+        hasBackgroundPermission: Boolean = true,
+        hasSensorPermission: Boolean = true,
+        denied: Boolean = false
+    ) {
         HomeWatchScreen(
             uiState = uiState,
             hasSensorPermission = hasSensorPermission,
@@ -336,12 +349,79 @@ class WearScreenshotTest {
     fun home_default() = captureHome(WatchUiState())
 
     @Test
+    @Config(qualifiers = "+en-w192dp-h192dp", fontScale = 1.3f)
+    fun home_en_compactFeeling() {
+        captureHome(veryHighOnWrist().withFeeling(Feeling.LOW))
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+        composeRule.onNodeWithText(string(R.string.feeling_low)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+en-w192dp-h192dp", fontScale = 1.3f)
+    fun home_en_compactMeasurements() {
+        captureHome(veryHighOnWrist().withFeeling(Feeling.LOW)) {
+            composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(2)
+        }
+        composeRule.onNodeWithText("98\u00A0bpm").assertIsDisplayed()
+        val baseline = composeRule.activity.getString(R.string.baseline_label, 65)
+        composeRule.onNodeWithText(baseline, substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+en-w240dp-h240dp", fontScale = 1.12f)
+    fun home_en_live() {
+        val live = mutableStateOf(veryHighOnWrist())
+        capture { HomeContent(live.value) }
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+        val button = composeRule.onNodeWithText(string(R.string.action_breathe_1m))
+        val position = button.fetchSemanticsNode().positionInRoot
+        composeRule.runOnIdle { live.value = WatchUiState() }
+        assertNoHeartPanel()
+        assertEquals(position, button.fetchSemanticsNode().positionInRoot)
+    }
+
+    @Test
     @Config(qualifiers = "+ja")
-    fun home_ja() = captureHome(calmOnWrist())
+    fun home_ja() {
+        captureHome(calmOnWrist())
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w240dp-h240dp", fontScale = 1.12f)
+    fun home_ja_liveOnLargeWatch() {
+        val live = mutableStateOf(stillOnWrist(bpm = 108, sustainedSeconds = 0))
+        capture { HomeContent(live.value) }
+        assertShown(R.string.action_breathe_1m)
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+        composeRule.onNodeWithText("108\u00A0bpm").assertIsDisplayed()
+        val button = composeRule.onNodeWithText(string(R.string.action_breathe_1m))
+        val position = button.fetchSemanticsNode().positionInRoot
+        composeRule.runOnIdle { live.value = calmOnWrist() }
+        composeRule.onNodeWithText("62\u00A0bpm").assertIsDisplayed()
+        assertEquals(position, button.fetchSemanticsNode().positionInRoot)
+        composeRule.runOnIdle { live.value = WatchUiState() }
+        assertNoHeartPanel()
+        assertEquals(position, button.fetchSemanticsNode().positionInRoot)
+    }
+
+    @Test
+    @Config(qualifiers = "+en-w224dp-h224dp", fontScale = 1.15f)
+    fun home_en_moving() {
+        val snapshot = calmOnWrist().snapshot.copy(
+            motionState = MotionState.RECENT_MOVEMENT,
+            activityLevel = ActivityLevel.LIGHT
+        )
+        captureHome(WatchUiState(snapshot = snapshot, evaluation = WatchUiState().evaluate(snapshot)))
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+    }
 
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
-    fun home_ja_smallLargeText() = captureHome(calmOnWrist())
+    fun home_ja_smallLargeText() {
+        captureHome(calmOnWrist())
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+    }
 
     @Test
     @Config(qualifiers = "+ja")
@@ -422,7 +502,10 @@ class WearScreenshotTest {
 
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
-    fun home_ja_veryHigh_smallLargeText() = captureHome(veryHighOnWrist())
+    fun home_ja_veryHigh_smallLargeText() {
+        captureHome(veryHighOnWrist())
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
+    }
 
     /** 気持ちを記録していても、状態の見出しは残り、気持ちの名前はペットの下に添える（スマホと同じ）。 */
     @Test
@@ -439,6 +522,7 @@ class WearScreenshotTest {
         captureHome(veryHighOnWrist().withFeeling(Feeling.LOW))
         assertShown(R.string.pet_state_very_high)
         assertShown(R.string.feeling_low)
+        assertFitsRoundScreen(string(R.string.action_breathe_1m))
     }
 
     @Test

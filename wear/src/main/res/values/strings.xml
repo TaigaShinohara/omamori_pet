@@ -58,9 +58,9 @@
     <string name="baseline_watch">watch</string>
     <string name="baseline_default">default</string>
 
-    <string name="baseline_label">Base %1$d bpm</string>
+    <string name="baseline_label">Base\u00A0%1$d</string>
     <string name="still_confirmed">Still 3m+</string>
-    <string name="motion_light">Light movement</string>
+    <string name="motion_light">Light activity</string>
     <string name="motion_active">Active</string>
     <string name="motion_recovering">Settling down</string>
     <string name="off_body">Off wrist</string>
