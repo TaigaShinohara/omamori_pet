@@ -42,9 +42,9 @@
     <string name="notif_alert_title">Your heart rate may be elevated</string>
     <string name="notif_alert_body">You\'ve been still, and HR is %1$d bpm (+%2$d). Want a 1-minute breath?</string>
 
-    <string name="permission_title">Sensor Permission</string>
-    <string name="permission_body">Reads heart rate and stillness locally on-device.</string>
-    <string name="permission_denied_recovery">Sensors are off. Grant access in Settings or try Demo Mode.</string>
+    <string name="permission_title">Heart rate alerts</string>
+    <string name="permission_body">Uses heart rate and activity on this watch.</string>
+    <string name="permission_denied_recovery">Allow sensors and activity in Settings.</string>
 
     <string name="notif_permission_off">Notifications are off</string>
     <string name="notif_permission_off_sub">Tap to allow or open Settings</string>
@@ -110,4 +110,5 @@
     <string name="action_allow_heart_rate">Allow heart rate</string>
     <string name="background_monitoring">Monitor while the app is closed</string>
     <string name="background_monitoring_permission">Allow background heart rate access for periodic readings.</string>
+    <string name="sensors_off">Sensors off</string>
 </resources>

@@ -5,12 +5,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import com.omamoripet.mobile.ai.AiBackendStatus
 import com.omamoripet.mobile.data.FeelingRecord
@@ -124,6 +127,40 @@ class MobileNavigationTest {
     }
 
     @Test
+    fun practice_stopDoesNotCountAsCompletionAndCanRestart() {
+        var completions = 0
+        var locked = false
+        composeRule.setContent {
+            OmamoriM3Theme {
+                com.omamoripet.mobile.ui.screens.TryItBreathingPage(
+                    completed = false,
+                    hapticsEnabled = false,
+                    animationsEnabled = false,
+                    onLockChange = { locked = it },
+                    onCompletedTry = { completions++ },
+                    onStartBreathing = {}, onGoHome = {}, onTryLater = {}
+                )
+            }
+        }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText("Try one breath").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.advanceTimeBy(5_800)
+        assertTrue(locked)
+        composeRule.onNodeWithText("Stop").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        assertEquals(false, locked)
+        assertEquals(0, completions)
+        composeRule.onNodeWithText("Try one breath").assertIsDisplayed()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText("Try one breath").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.advanceTimeBy(6_200)
+        assertEquals(1, completions)
+        assertEquals(false, locked)
+    }
+
+    @Test
     fun home_undoRemovesTheLatestRecordAndASecondTapDoesNotAddOne() {
         var recorded = 0
         var undone: String? = null
@@ -147,7 +184,7 @@ class MobileNavigationTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Anxious").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Anxious").performScrollTo().assertIsNotEnabled().performClick()
         composeRule.onNodeWithText("Undo").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(0, recorded)
@@ -160,7 +197,7 @@ class MobileNavigationTest {
         var openedWatchSetup = 0
         setSettings(state = { state }, onOpenWatchSetup = { openedWatchSetup++ })
         composeRule.onNodeWithText("Heart rate alerts while still").assertDoesNotExist()
-        composeRule.onNodeWithText("Heart rate alerts need a Pixel Watch").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Connect Pixel Watch").assertIsDisplayed().performClick()
         assertEquals(1, openedWatchSetup)
 
         // つながっていても心拍が届くまでは、つなぎ方の入口を残す
@@ -177,6 +214,8 @@ class MobileNavigationTest {
     fun settings_alertAmountIsChosenByName() {
         var saved: AlertPreferences? = null
         setSettings(state = { MobileUiState(isWatchConnected = true) }, onUpdate = { saved = it })
+        composeRule.onNodeWithText("Fewer alerts").assertDoesNotExist()
+        composeRule.onNodeWithText("Standard · Alert at 15 bpm above usual").performScrollTo().performClick()
         composeRule.onNodeWithText("Standard").assertIsSelected()
         composeRule.onNodeWithText("Fewer alerts").performScrollTo().performClick()
         assertEquals(20, saved?.elevationThresholdBpm)

@@ -1,9 +1,10 @@
 # UIカタログ：お守りペット（Omamori Pet）
 
-- 最終更新：2026-12-15（専門用語を言い換え、`HeroStatusCard` の心拍を「心拍 80 bpm」にして差の数値を外した。`DayReserveCard`・`HealthConnectRecoveryCard` などの文言も更新。スマホの「デモ」を「見本」にそろえた。）。2026-12-15（設定を「緑は押せない見出し、押すものは行」にそろえ、健康データと見本を別の画面に分けた。`SettingsNavigationRow`・`SettingsSubScreen`・`AlertAmountChoices` を足し、`SettingsThresholdSlider` と `CollapsibleSectionHeader` を廃止した。`SectionHeader`・`DemoModeFilterGroup`・`HealthDataItem`・`SignalReviewItem` を更新）。2026-12-15（ウォッチがない人のホームは灰色の寝顔にせず、見出しと説明で使いどころを言うようにし、`OmamoriPetAvatar`・`HeroStatusCard` を更新）。きろくの「この 7 日」に顔と点の説明を足して `WeekGlanceCard` を更新。「前後のようす」はウォッチの記録を QR コードで取り込む方式をやめて自動で届くようにし、時間軸は記録があるときだけにした。`WatchStatusSurface` から QR の行を外した）。2026-12-15（「ウォッチをつなぐ」画面 `WatchSetupScreen` を足し、`WatchSetupGuideCard` を入口だけの形にした。初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
+- 最終更新　2026-12-30。初回ホーム、時計の許可、案内、設定、記録を実装と照合。[レビューと確認範囲](UX_REVIEW_2026-12-30.md)
+- 過去の更新　2026-12-15（専門用語を言い換え、`HeroStatusCard` の心拍を「心拍 80 bpm」にして差の数値を外した。`DayReserveCard`・`HealthConnectRecoveryCard` などの文言も更新。スマホの「デモ」を「見本」にそろえた。）。2026-12-15（設定を「緑は押せない見出し、押すものは行」にそろえ、健康データと見本を別の画面に分けた。`SettingsNavigationRow`・`SettingsSubScreen`・`AlertAmountChoices` を足し、`SettingsThresholdSlider` と `CollapsibleSectionHeader` を廃止した。`SectionHeader`・`DemoModeFilterGroup`・`HealthDataItem`・`SignalReviewItem` を更新）。2026-12-15（ウォッチがない人のホームは灰色の寝顔にせず、見出しと説明で使いどころを言うようにし、`OmamoriPetAvatar`・`HeroStatusCard` を更新）。きろくの「この 7 日」に顔と点の説明を足して `WeekGlanceCard` を更新。「前後のようす」はウォッチの記録を QR コードで取り込む方式をやめて自動で届くようにし、時間軸は記録があるときだけにした。`WatchStatusSurface` から QR の行を外した）。2026-12-15（「ウォッチをつなぐ」画面 `WatchSetupScreen` を足し、`WatchSetupGuideCard` を入口だけの形にした。初回案内を 4 ページにし、見本の部品 `OnboardingHomeMock`・`OnboardingWeekGlanceMock` を廃止した。気持ちの記録に「取り消す」を足し `FeelingQuickRecordRow`・`HeroStatusCard` を更新。ウォッチがない人には設定の通知の操作を出さないようにし `SettingsSwitchRow` に追記）。2026-12-14（監査の指摘：深呼吸の進み具合を `BreathingCycleDots` にそろえ、設定画面のまとまりを整えて `CollapsibleSectionHeader`・`HealthDataItem` を追加した。`HistoryTimelineRow`・`WeekGlanceCard` も同日に更新。深呼吸の時間の色を青磁にそろえ `OmamoriPetAvatar`・`BreathingCycleDots` を更新。ホームの文言の重複を減らし `HeroStatusCard`・`AiReflectionCard` の役割分担を追記。Wear ホームの待機表示・気持ちの出し方・心拍の色を整え、`WatchPetHeader` を登録し `BiometricSummaryPanel` を更新。深呼吸の完了は小さい画面でも 1 画面に収める。アイコンと意味を 1 対 1 にそろえ、`DayReserveCard`・`SignalReviewItem`・`HealthDataItem`・`HistoryTimelineRow`・`OmamoriTopAndNavChrome` の記述を直した。呼び名を `docs/ART_DIRECTION.md` §5「呼び名の表」にそろえて記述を直した。ホームの主役カードを状態と次の一手に絞り、`FeelingRecordCard` を登録して `HeroStatusCard`・`FeelingQuickRecordRow`・`OmamoriPetAvatar`・`OnboardingHomeMock`・案内 3 枚の出し方を更新。日本語の改行の決まりに合わせ、`FeelingQuickRecordRow`・`HealthDataItem`・`SettingsSwitchRow`・`BiometricSummaryPanel` に狭い画面の組み方を追記。ひとことは中身があるときだけ出すようにし、`AiReflectionCard` の出す条件と状態を書き直した。透明度で薄めた文字をなくし、`FeelingQuickRecordRow`・`OnboardingChoiceCard`・ウォッチフェイスの記述を直した。Wear の読ませる情報を押せない部品から出して `WatchStatusSurface` を登録し、ウォッチフェイスの色をテーマの値にそろえた。気持ちの詳細の時間軸の静止の帯を背景と 3:1 以上にして凡例を足し、狭い画面のホームの静止の行を組み直して `HeroStatusCard` に追記。Wear の深呼吸の完了は言葉を 1 回にし、ウォッチフェイスのハートをホームと同じ色にそろえた。大きな文字で主ボタン・曜日・「スキップ」が欠けないようにし、時間軸の目安の破線と時刻の組み方を「前後のようす」に追記）
 - 対象コミット：`c4445bc`（設定画面）、`0e6376c`（深呼吸の画面の進み具合）、`763eaba`（深呼吸の時間の色）、`730b93a`（ホームの文言の重複）、`de25e4d`（Wear の待機表示・気持ち・色）、`78f6a00`（アイコンの対応）、`ddf83b1`（ホームの主役カード）、`7b6f0b0`・`4cd36aa`（呼び名と表記）、`e93ebe3`（透明度の文字）、`c3538de`（ひとことの出し方）、`04041de`（静止の帯と静止の行）、`3436b3d`（Wear の完了の言葉とウォッチフェイスのハート）。`master` は `93be8e4` まで取り込み済み
 - 実装との照合：`./scripts/check_ui_catalog.sh`（手順は `docs/UI_VERIFICATION.md`）
-- アート方針：`docs/ART_DIRECTION.md` の版 `1.25` に準拠
+- アート方針：`docs/ART_DIRECTION.md` の版 `1.41` に準拠
 
 ---
 
@@ -28,11 +29,10 @@
 | SettingsNavigationRow | 設定から別の画面を開く行 | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`SettingsNavigationRow`) | 使用中（2026-12-15 新規） |
 | SettingsSubScreen | 設定から開く画面の題・もどる・本文の枠 | `mobile/.../ui/screens/SettingsMobileScreen.kt` (`SettingsSubScreen`) | 使用中（2026-12-15 新規） |
 | BreathingCycleDots | 深呼吸が何回目かを示す 5 つの点 | `mobile/.../ui/screens/BreathingMobileScreen.kt` (`BreathingCycleDots`) / `wear/.../WatchScreens.kt` (`WearBreathCycleDots`) | 使用中 |
-| OmamoriTopAndNavChrome | モバイルの TopAppBar と画面幅適応型ナビゲーション | `mobile/.../MainActivity.kt`（`CenterAlignedTopAppBar`＋`NavigationBar` / `NavigationRail`） | 使用中 |
+| OmamoriTopAndNavChrome | 現在地と画面幅に応じた移動 | `mobile/.../MainActivity.kt`（`NavigationBar` / `NavigationRail`） | 使用中 |
 | OnboardingWindowDots | 最大5ドットの窓進捗表示（総ページ数を数えさせない） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
-| OnboardingChoiceCard | 初回オンボーディング用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
+| OnboardingChoiceCard | 設定から開く案内用の3択カード（弾み反応付き） | `mobile/.../ui/screens/OnboardingComponents.kt` | 使用中（新規） |
 | WatchSetupGuideCard | ウォッチの持ち主で心拍がまだ届かないときの、つなぎ方への入口 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中 |
-| WatchPermissionNoticeCard | ウォッチでバックグラウンドの心拍の許可がないことを伝える注意 | `mobile/.../ui/screens/HomeMobileScreen.kt` | 使用中（2026-12-22 新規） |
 | WatchPermissionCard | Wear ホームで、センサーや心拍の許可を頼むカード | `wear/.../ui/WatchScreens.kt` | 使用中（2026-12-22 に共通化） |
 | WatchSetupScreen | ウォッチの状況を見分けて次の一手を出す 3 手順（「ウォッチをつなぐ」画面） | `mobile/.../ui/screens/WatchSetupScreen.kt` | 使用中（新規） |
 | FeelingQuickRecordRow | 「ホーム」の `FeelingRecordCard` に常設する、気持ちを 1 タップで記録する顔の列 | `mobile/.../FeelingRecordUi.kt` | 使用中（2026-12-11 新規） |
@@ -41,7 +41,7 @@
 | SignalReviewItem | 体のサインが本人の気持ちの記録と合っているかの答え合わせ行 | `mobile/.../ui/screens/SettingsHealthScreen.kt` | 使用中 |
 | HealthDataItem | 健康データの読み取りをまとめて許可し、状況を文で示す行 | `mobile/.../ui/screens/SettingsHealthScreen.kt` (`HealthDataItem`) | 使用中（2026-12-14 新規） |
 
-> **オンボーディング図版に関する注記**：初回案内の「使い方は 3 つだけ」の 3 行と最後の試し呼吸は画面固有の構成で、他画面で流用するパーツではないためカタログ単体登録は行わない（`OmamoriPetMobileAvatar`、`pet_*` の静止画、既存の M3 アイコンのみ流用）。
+> **オンボーディング図版に関する注記**：設定から開く案内の「使い方は 3 つだけ」の 3 行と最後の試し呼吸は画面固有の構成で、他画面で流用するパーツではないためカタログ単体登録は行わない（`OmamoriPetMobileAvatar`、`pet_*` の静止画、既存の M3 アイコンのみ流用）。
 
 ---
 
@@ -85,8 +85,8 @@
 - 表示名：心拍の色に合わせて「心拍が少し高め／心拍が高め／心拍がかなり高め／心拍がとても高め」を使い、スマホ・ウォッチ・タイル・ウォッチフェイス・表情プレビューで共通リソースを参照する。
 - 狙い：開いて 3 秒で、ペットと今の状態が目に入り、「今はこれだけで大丈夫」と感じられるようにする（仮説）。
 - アート方針との対応：ElevatedCard を主役 1 枚に限定し、状態ごとに穏やかな色遷移を適用。主ボタン（`Button`）＋副導線（`TextButton`）の強弱を徹底。
-- 文言の役割分担：同じ語・数値・提案は 1 回だけ出す。見出し＝状態（ウォッチの心拍待ちは「待機中」。ウォッチなしは状態がないので、使いどころ「落ち着かないときに」とし、説明「ペットと一緒に、呼吸を整えます。」とひと続きで読ませる）、数値＝心拍と差だけ、説明＝状況か気持ち（数値や提案は書かない。おだやか・深呼吸中は出さない）、主ボタン＝行動。「1分」「深呼吸」の導入は主ボタンに任せ、初回ヒントは置かない。
-- バリエーション：CTA は `primary`。
+- ウォッチなしでは「ペットと、ひと息」と主ボタンで誘う。高さ 640dp 未満、または 760dp 未満で文字倍率 1.5 倍以上では深呼吸と共通で窓を 120dp、ペットを 94dp にする。開始の色は tertiary。
+- ウォッチを閉じている間の権限不足は、ここに統合する。「待機中」を許可が必要な旨に替え、ウォッチで押すものを示す。受信中の心拍と呼吸中の状態名は残す。許可の案内と他の提案は同時に出さない。
 - 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`HeroStatusCard`)
 - 登録日と経緯：2026-11-17 棚卸し・3問テストにより「動作状態ピル枠の廃止」「副ボタンの TextButton 化」を実施して登録。2026-12-11（PR-B）：ペットを 92dp → 128dp に拡大し、気持ちの記録を `FeelingQuickRecordRow` に置き換えた。2026-12-14（監査の指摘）：1 枚に 7 段が重なっていたため、気持ちの記録を `FeelingRecordCard` に分け、ペットを中央で 152dp にし、主ボタンを文字幅にした。
 
@@ -115,6 +115,7 @@
 - 登録日と経緯：2026-12-11 PR-B で `FeelingRecordDialog` を廃止して新設。2026-12-14 記録直後の名前の重複をなくした。
 
 ### WatchPetHeader
+- センサー未許可は「計測オフ」。許可なしで使える深呼吸を次に置き、その下に心拍の通知の案内を置く。
 - 役割：Wear ホームの主役。ペット、状態の見出し（「おだやか」「心拍が高め」「待機中」など）を縦に並べ、スマホで気持ちを記録した直後の 3 分だけ、ペットの下に気持ちの名前を添える。
 - 使う場面：`HomeWatchScreen` の先頭。
 - 使わない場面：呼吸・完了・設定の画面。
@@ -208,6 +209,7 @@
 - 登録日と経緯：2026-11-17 `SingleChoiceSegmentedButtonRow` の文字切れ懸念解消のため変更・登録。2026-12-15 設定の最初の画面から別の画面に移した（偽の高い心拍が使い方と同じ場所に出て怖い、という指摘）。
 
 ### WeekGlanceCard
+- 記録がまったくなければ空の見出しと深呼吸への入口だけを出す。週の深呼吸が 0 回のときは回数の行を省く。
 - 役割：直近 7 日（今日を含む）の自分の状態を「流れ」として眺める。曜日ごとに記録した気持ちの顔（最新 1 つ。ほかの記録は下の一覧で見る）と深呼吸の葉、下に顔と点の意味（「残した気持ち」「気持ちの記録なし」）、「🌱深呼吸N回（今日n回）」と「心拍が高めの通知K回」。回数の行の葉が、日の下の葉の凡例を兼ねる（文字は絵文字ではなく同じアイコン）。顔と点の説明は出ている印の分だけ出し、読み上げは日ごとの内容（気持ちの名前・記録なし）で伝わるので対象にしない。
 - 使う場面：`HistoryMobileScreen` の最上部（記録が 1 件でもあるとき）。
 - 使わない場面：「ホーム」（主役カードと競合させない）、記録詳細。
@@ -244,11 +246,11 @@
 - 役割：睡眠・心拍などの Health Connect の読み取りを、まとめて許可する行。許可の状況は件数の記号ではなく文で伝える。
 - 使う場面：`SettingsHealthScreen`（設定の「健康データ」）の先頭。
 - 使わない場面：ホーム（未許可の復旧は `HealthConnectRecoveryCard`）。月経の記録はとくに個人的なため、この行にまとめず別の行で許可する。
-- 状態：未許可／一部だけ許可／許可済み（いつもの心拍が分かれば添える）／拒否が続くと「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
+- 状態：未許可／一部だけ許可／許可済み（いつもの心拍が分かれば添える）／必要な項目を一度尋ねた後は「設定を開く」／Health Connect の更新が必要／使えない端末（ボタンなし）。
 - 狙い：並んだ「許可」ボタンのどれを押すかで迷わせない。どのデータを読ませるかは、OS の許可画面で一つずつ選べる。
 - アート方針との対応：標準の `ListItem`（アイコン `ic_health_and_safety_rounded`。月経の記録の行は `ic_water_drop_rounded`）＋ `FilledTonalButton`（緑の文字だけのボタンは見出しと紛れるので使わない）。数値を前に出さず、言葉で示す。
 - バリエーション：操作ボタンは行の右。大きな文字の狭い画面では本文の下（`ActionListItem`。月経の記録の行と、ひとことの言葉づくりの行も同じ）。ひとことの言葉づくりの行は、端末AIが使えない端末では出さない。準備できるときだけ「準備する」を出し、使えるときは状態の文だけにする（「生成を試す」は 2026-12-15 に廃止）。
-- 実装の場所：`mobile/.../ui/screens/SettingsHealthScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../health/HealthConnectManager.kt` (`healthDataPermissions`)
+- 実装の場所：`mobile/.../ui/screens/SettingsHealthScreen.kt` (`HealthDataItem`)、権限の集合は `mobile/.../data/MobileRepository.kt` (`unaskedHealthPermissions`)
 - 登録日と経緯：2026-12-14 設定の「許可」ボタン 4 つを、この行と月経の記録の行に整理して登録。
 
 ### HistoryTimelineRow
@@ -277,7 +279,7 @@
 ### SettingsSwitchRow
 - 役割：即時反映される ON/OFF 設定を提供する。
 - 使う場面：`SettingsMobileScreen`（通知・おやすみ時間など）、`DemoSettingsWatchScreen`（`SwitchButton`）。
-- 出し分け：心拍の通知はウォッチに届くため、スマホではウォッチがある人（接続中、心拍を受け取り済み、または初回に「持っている」と回答）にだけ通知の行を出し、補足に「通知はウォッチに届きます」を添える。それ以外は、押せない案内の行「心拍の通知には Pixel Watch が必要です」1 つに置き換える。
+- 出し分け：心拍の通知はウォッチに届くため、スマホではウォッチがある人（接続中、心拍を受け取り済み、または案内で「持っている」と回答）にだけ通知の行を出し、補足に「通知はウォッチに届きます」を添える。それ以外は、押せない案内の行「心拍の通知には Pixel Watch が必要です」1 つに置き換える。
 - 使わない場面：複数値の選択。
 - 状態：ON / OFF（行全体 `Modifier.toggleable` または Wear `SwitchButton`）。
 - 狙い：小さなトグルを狙わせず、どの領域をタップ・音声操作しても確実に切り替えられる。
@@ -287,6 +289,7 @@
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 
 ### AlertAmountChoices
+- ふだんは選択名と差の値を表示。押すと 4 択と詳細の入口を開く。折りたたんでも選択を保つ。
 - 役割：通知の回数を、言葉で書いた 4 つから選ぶ（多め +10／ふつう +15／少なめ +20／かなり少なめ +25 bpm）。
 - 使う場面：`SettingsMobileScreen` の通知セクション（通知がオンのとき）。
 - 使わない場面：Wear 画面（手首の狭い操作面には不向きなため Mobile 側へ集約）。
@@ -299,7 +302,7 @@
 
 ### SettingsNavigationRow
 - 役割：設定から別の画面を開く行。
-- 使う場面：`SettingsMobileScreen`（健康データ・データとプライバシー・はじめの案内を見る・見本の画面を試す）。
+- 使う場面：`SettingsMobileScreen`（健康データ・データとプライバシー・使い方と呼吸の練習・見本の画面を試す）。
 - 使わない場面：その場で開閉する行（下向きの矢印にする）、ON/OFF（`SettingsSwitchRow`）。
 - 状態：通常／状況の 1 行あり（未設定・連携中、表示中の見本）。
 - 狙い：押せる行はすべて同じ形（黒い文字＋アイコン＋右向きの矢印）にし、緑の見出しと分ける。
@@ -336,12 +339,13 @@
 - 使わない場面：`BreathingMobileScreen`（集中タスクのため隠す）、`PrivacyRationaleActivity`（標準戻る `TopAppBar`）。
 - 状態：Compact（`NavigationBar`）／Medium・Expanded（`NavigationRail`）、選択中（Rounded）／非選択（Outlined）。アイコンは いま＝`home`、きろく＝`history`、設定＝`settings`。
 - 狙い：画面幅が変わってもナビゲーション順と選択状態を維持し、タブ名・タイトルを明確にする。
-- アート方針との対応：スクロール連動 `CenterAlignedTopAppBar`＋兄弟間クロスフェード遷移。
+- 画面名は選択中のタブで示す。上部の重複見出しを省き、システムバーの余白は外側に一度だけ取る。
 - バリエーション：ウィンドウ幅 `< 600dp` vs `>= 600dp`。
 - 実装の場所：`mobile/.../MainActivity.kt`
 - 登録日と経緯：2026-11-17 棚卸しにより登録。
 
 ### OnboardingWindowDots
+- 初回から通常のホームを開く。設定の「使い方と呼吸の練習」から開いた場合だけ表示する。練習中は停止できる。中断時は完了を示さない。
 - 役割：総ページ数を意識させず、現在地と前後ページの存在だけを静かに示す。
 - 使う場面：`OnboardingScreen` 上部ヘッダー中央のみ。
 - 使わない場面：本体の呼吸画面・設定・履歴画面。
@@ -349,7 +353,7 @@
 - 動き：点灯位置が動くか、窓がずれる区間ではドットの列全体が 1 つ分滑る。どのページでも必ずどちらかが起きる（止まって見えるページを作らない）。
 - 狙い：ページ数を数えて離脱する認知負荷を防ぎ、「1歩ずつ進んでいる」テンポ感を保つ。
 - アート方針との対応：主色 `primary`（現在・完了）＋ `outlineVariant`（未到達）、240ms の穏やかな位置・幅・色の遷移（Reduced Motion 時は即時）。
-- バリエーション：文字が大きく「もどる」「スキップ」と横に並ばないときは、`OnboardingScreen` の上部（`OnboardingHeader`）がドットを次の段に回す。ボタンの語は欠けさせない。
+- バリエーション：文字が大きく「もどる」「閉じる」と横に並ばないときは、`OnboardingScreen` の上部（`OnboardingHeader`）がドットを次の段に回す。ボタンの語は欠けさせない。
 - 実装の場所：`mobile/.../ui/screens/OnboardingComponents.kt` (`OnboardingWindowDots`)。各ドットの位置・大きさ・濃さは `:shared` の `computeWindowDotLayout` が決める。
 - 登録日と経緯：2026-11-17 初心者向けオンボーディング新設に伴い新規ゲート（狙い・流用検討・統一感確認）を通過して登録。2026-12-13 に列が滑る動きを追加（中間ページで進捗が止まって見えたため）。
 
@@ -375,20 +379,9 @@
 - 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`WatchSetupGuideCard`)
 - 登録日と経緯：2026-11-17 情報削減監査により初期折りたたみ式へ改善して登録。2026-12-15（苦手な人の目線のレビュー）：折りたたみの 3 行と「非表示」だけで先へ進めなかったため、「ウォッチをつなぐ」画面への入口にした。
 
-### WatchPermissionNoticeCard
-- 役割：ウォッチでバックグラウンドの心拍の許可がなく、アプリを閉じている間は測れないことを伝える。スマホからは許可できないので、ウォッチでやることを 1 文で言う。
-- 使う場面：`HomeMobileScreen`（ウォッチが「許可がない」と知らせてきた間だけ。体験デモでは出さない）。ほかの案内（`DayReserveCard`・`WatchSetupGuideCard`・Health Connect）より先に出す。設定の通知欄の先頭にも、同じ文を押せない行で出す。
-- 使わない場面：おやすみ時間で休んでいるとき（ホームの状態の説明文が「おやすみ時間です。7:00から見守ります。」と言う）。
-- 状態：見出し＋説明。ボタンと「閉じる」は置かない（ウォッチで許可すると消える）。
-- 狙い：文字盤のペットが灰色のままになる理由と、直し方をスマホでも分かるようにする。
-- アート方針との対応：`HealthConnectRecoveryCard` と同じ `OutlinedCard`。押せるものがないので塗りと影は足さない。
-- バリエーション：なし。
-- 実装の場所：`mobile/.../ui/screens/HomeMobileScreen.kt` (`WatchPermissionNoticeCard`)
-- 登録日と経緯：2026-12-22 新規。許可がないと文字盤が灰色のままになるのに、スマホには何も出ていなかった。
-
 ### WatchPermissionCard
 - 役割：Wear ホームで、足りない許可と、押すと頼めるボタンを 1 枚にまとめる。
-- 使う場面：`HomeWatchScreen`。センサーの許可がないとき（「センサーを許可してください」）と、バックグラウンドの心拍の許可がないとき（「閉じている間は測れません」「文字盤のペットが灰色のままになります。」「心拍を許可する」）。センサーの許可を先に出し、2 枚は同時に出さない。
+- センサー未許可時は深呼吸の後に置く。一度拒否した場合はアプリ設定への操作に切り替える。センサー許可済みでバックグラウンドの心拍だけが未許可なら、実測表示の前に原因と「心拍を許可する」を示す。
 - 使わない場面：体験デモ。設定画面（設定には「アプリを閉じて見守る」のボタンがある）。
 - 状態：見出し＋説明＋操作の語。カード全体が押せる。
 - 狙い：アプリを開いている間は測れてしまうので、閉じると灰色になることをホームで先に伝える。

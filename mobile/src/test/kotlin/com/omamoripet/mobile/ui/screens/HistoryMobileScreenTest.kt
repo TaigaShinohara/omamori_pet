@@ -4,11 +4,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.omamoripet.mobile.R
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileUiState
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
@@ -39,6 +43,44 @@ class HistoryMobileScreenTest {
 
     private fun at(daysAgo: Long, hour: Int): Long =
         today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+
+    @Test
+    fun firstFailedSaveOffersRetryEvenWhenHistoryIsEmpty() {
+        var retries = 0
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HistoryMobileScreen(
+                    uiState = MobileUiState(), onTryBreathing = {}, onOpenFeeling = {},
+                    unsavedAt = at(0, 12), onRetry = { retries++ }
+                )
+            }
+        }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.history_empty_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.action_retry)).performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun twoHundredFeelingsKeepTheOldestReachableWithoutZeroBreaths() {
+        var opened: String? = null
+        val records = List(200) { FeelingRecord("id$it", Feeling.GOOD, at(0, 12) - it * 60_000L) }
+        composeRule.setContent {
+            OmamoriM3Theme {
+                HistoryMobileScreen(
+                    uiState = MobileUiState(feelingRecords = records),
+                    onTryBreathing = {},
+                    onOpenFeeling = { opened = it.id },
+                    initialToday = today,
+                    zoneId = zone,
+                    todayProvider = { today }
+                )
+            }
+        }
+        onVisibleText("深呼吸0回").assertDoesNotExist()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(201)
+        composeRule.onNodeWithText("8:41", substring = true).performClick()
+        assertEquals("id199", opened)
+    }
 
     private fun showHistory() {
         composeRule.setContent {

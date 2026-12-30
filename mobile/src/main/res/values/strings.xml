@@ -6,11 +6,10 @@
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="state_phone_ready_title">When you feel restless</string>
+    <string name="state_phone_ready_title">Breathe with your pet</string>
 
     <string name="state_elevated_desc">No need to rush right now.</string>
     <string name="state_off_wrist_desc">Sensing resumes once you\'re wearing it.</string>
-    <string name="state_phone_ready_desc">Breathe along with your pet.</string>
     <string name="state_watch_paired_waiting_desc">Sensing starts when your heart rate arrives.</string>
     <string name="state_quiet_hours_desc">Quiet hours. Watching resumes at %1$s.</string>
 
@@ -82,7 +81,6 @@
     <string name="hc_later_btn">Later</string>
     <string name="hc_unavailable">Health Connect isn\'t available here. Watch heart rate and breathing still work.</string>
 
-    <string name="history_title">History</string>
     <string name="history_demo_summary">Sample · Breaths: %1$d</string>
     <string name="history_week_title">Last 7 days</string>
     <string name="history_week_breaths">Breaths: %1$d</string>
@@ -100,7 +98,6 @@
     <string name="history_section_today">Today</string>
     <string name="history_section_earlier">Earlier</string>
     <string name="history_empty_title">No records yet</string>
-    <string name="history_empty_body">Breathing, heart rate alerts and the feelings you note appear here.</string>
     <string name="history_try_breathing">1-min Breath</string>
     <string name="history_breath_item">Breath</string>
     <string name="history_breath_delta">%1$d\u00A0→\u00A0%2$d\u00A0bpm</string>
@@ -114,8 +111,7 @@
     <string name="settings_alerts_section">Alerts</string>
     <string name="settings_alerts_toggle">Heart rate alerts while still</string>
     <string name="settings_alerts_on_watch">Alerts appear on your watch</string>
-    <string name="settings_alerts_needs_watch">Heart rate alerts need a Pixel Watch</string>
-    <string name="settings_alerts_needs_watch_detail">Install this app on your watch and connect it to set up alerts here.</string>
+    <string name="settings_alerts_needs_watch_detail">For heart rate alerts</string>
     <string name="settings_watch_not_connected">No heart rate from your watch yet</string>
     <string name="settings_threshold_title">How often to alert</string>
     <string name="settings_threshold_more">More alerts</string>
@@ -155,7 +151,7 @@
     <string name="settings_samples_show_now">See it on Home</string>
     <string name="settings_back">Back</string>
     <string name="settings_privacy_item">Data &amp; Privacy</string>
-    <string name="settings_replay_onboarding">View beginner guide</string>
+    <string name="settings_replay_onboarding">Guide and practice breath</string>
     <string name="demo_live">Live</string>
     <string name="demo_calm">Calm</string>
     <string name="demo_elevated">Elevated at rest</string>
@@ -181,7 +177,7 @@
     <string name="breathing_hold">Hold gently</string>
     <string name="breathing_exhale">Exhale slowly</string>
     <string name="breathing_seconds_left">%1$ds left</string>
-    <string name="breathing_complete">Saved your 1-min breath</string>
+    <string name="breathing_complete">One minute complete</string>
     <string name="breathing_done_back">Done</string>
     <string name="breathing_restart">Again</string>
     <string name="breathing_stop">Stop</string>
@@ -190,10 +186,9 @@
     <string name="section_collapsed">Collapsed</string>
 
     <!-- Onboarding -->
-    <string name="ob_skip">Skip</string>
+    <string name="ob_skip">Close</string>
     <string name="ob_next">Next</string>
     <string name="ob_try_later">Try later</string>
-    <string name="ob_try_later_snackbar">You can try a calm breath from Home anytime.</string>
     <string name="ob_home_secondary">Go to Home</string>
     <string name="ob_select_hint">Tap one to continue</string>
 
@@ -219,16 +214,10 @@
     <string name="ob_p12_hold">Hold softly…</string>
     <string name="ob_p12_exhale">Let it out slowly…</string>
 
-    <string name="ob_p13_title">That was a calm breath.</string>
+    <string name="ob_p13_title">One breath complete</string>
     <string name="ob_p15_cta">Start 1-min Breath</string>
 
-    <string name="ob_praise_choice_1">Thanks for sharing—tailoring your guide.</string>
-    <string name="ob_praise_choice_2">Got it. Matching this to your pace.</string>
-    <string name="ob_praise_choice_3">Understood. Setting up what fits you best.</string>
 
-    <string name="ob_praise_try_1">Gentle and steady—that felt calm.</string>
-    <string name="ob_praise_try_2">Nice rhythm. You have got the feel of it.</string>
-    <string name="ob_praise_try_3">Calm and unhurried—nicely done.</string>
 
     <string name="ob_praise_complete_2">Well done. You can return to this breath anytime.</string>
     <string name="pet_expression_preview">Pet expression preview</string>
@@ -265,7 +254,7 @@
     <string name="feeling_period_settings_title">Period records</string>
     <string name="feeling_period_settings_summary">Days since last period</string>
     <string name="feeling_health_detail_title">Data around this record</string>
-    <string name="feeling_health_detail_empty">There is no sleep, step or heart rate data for this record.</string>
+    <string name="feeling_health_detail_empty">No health data for this entry.</string>
     <string name="feeling_health_sync_pending">Not read yet</string>
     <string name="feeling_health_sleep">Previous night’s sleep</string>
     <string name="feeling_health_wake">Woke at %1$s</string>
@@ -322,4 +311,13 @@
     <string name="sleep_score_note">Estimated from your Health Connect records. Not a medical assessment.</string>
     <string name="history_week_sleep_score_a11y">sleep score %1$d</string>
     <string name="feeling_health_sleep_with_score">%1$s (%2$d)</string>
+    <string name="watch_access_missing">Watch access needed</string>
+    <string name="watch_access_recovery">Open the watch app and tap “Allow heart rate” for background readings.</string>
+    <string name="action_retry">Retry</string>
+    <string name="breathing_save_failed">Could not save this breath to History.</string>
+    <string name="open_watch_failed">Open Google Play and search for Google Pixel Watch.</string>
+    <string name="open_health_failed">Could not open Health Connect. Check it in Android settings.</string>
+    <string name="startup_read_failed">Could not read your settings and history.</string>
+    <string name="breathing_unsaved">Breath at %1$s was not saved.</string>
+    <string name="breathing_retrying">Saving breath at %1$s…</string>
 </resources>

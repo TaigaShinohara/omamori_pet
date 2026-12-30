@@ -139,8 +139,8 @@ internal fun FeelingQuickRecordRow(
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.medium)
-                                    .clickable(enabled = !saving, role = Role.Button, onClickLabel = clickLabel) {
-                                        if (isActive) return@clickable
+                                    .clickable(enabled = !saving && !isActive, role = Role.Button, onClickLabel = clickLabel) {
+                                        if (saving || isActive) return@clickable
                                         saving = true
                                         failedMessage = null
                                         scope.launch {
@@ -220,6 +220,7 @@ internal fun FeelingQuickRecordRow(
                 TextButton(
                     enabled = !saving,
                     onClick = {
+                        if (saving) return@TextButton
                         saving = true
                         failedMessage = null
                         scope.launch {

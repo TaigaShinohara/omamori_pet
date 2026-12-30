@@ -35,7 +35,6 @@ import com.omamoripet.shared.domain.SleepScoreSummary
 import com.omamoripet.shared.domain.SleepStages
 import com.omamoripet.shared.model.OnboardingAnswers
 import com.omamoripet.shared.model.OnboardingDeviceStyle
-import com.omamoripet.shared.model.PraiseSelector
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -146,7 +145,7 @@ class MobileLineBreakTest {
     )
 
     private fun healthConnectGuide() =
-        MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE)
+        MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE, completedOnboardingVersion = 1)
 
     private fun checkHome(uiState: MobileUiState, @StringRes heading: Int) {
         setScreen {
@@ -213,9 +212,11 @@ class MobileLineBreakTest {
             )
         }
         if (deviceStyle != OnboardingDeviceStyle.HAS_WATCH) {
-            assertBreaksAtWordEnds(R.string.settings_alerts_needs_watch)
+            assertBreaksAtWordEnds(R.string.watch_guide_title)
             return
         }
+        composeRule.onNode(hasExactVisibleText(visible(R.string.settings_threshold_title)) and hasClickAction())
+            .performScrollTo().performClick()
         assertBreaksAtWordEnds(
             R.string.settings_alerts_section,
             R.string.settings_alerts_toggle,
@@ -311,8 +312,6 @@ class MobileLineBreakTest {
             TryItBreathingPage(
                 completed = true,
                 hapticsEnabled = false,
-                praisePool = listOf("a", "b", "c"),
-                praiseSelector = PraiseSelector(),
                 animationsEnabled = false,
                 onLockChange = {},
                 onCompletedTry = {},

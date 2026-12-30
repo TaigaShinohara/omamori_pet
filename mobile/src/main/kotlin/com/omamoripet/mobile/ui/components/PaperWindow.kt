@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import androidx.lifecycle.Lifecycle
@@ -150,12 +152,22 @@ private fun cut(x: Float, y: Float, i: Int) = Path().apply {
     close()
 }
 
+/** 開始と停止の両方を見せるため、文字サイズに先立って絵の面積を調整する。 */
+@Composable
+internal fun useShortPaperWindow(): Boolean {
+    val height = LocalWindowInfo.current.containerSize.height
+    return with(LocalDensity.current) {
+        height > 0 && (height.toDp() < 640.dp || (height.toDp() < 760.dp && fontScale >= 1.5f))
+    }
+}
+
 @Composable
 internal fun PaperWindow(
     breath: (() -> Float)? = null,
     reaction: Int = 0,
     idle: Boolean = false,
     compact: Boolean = false,
+    shortWindow: Boolean = false,
     scroll: ScrollState? = null,
     tap: Int = 0,
     content: @Composable () -> Unit
@@ -201,7 +213,13 @@ internal fun PaperWindow(
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxWidth().height(if (breath == null || compact) 196.dp else 276.dp)
+        modifier = Modifier.fillMaxWidth().height(
+            when {
+                shortWindow -> 120.dp
+                breath == null || compact -> 196.dp
+                else -> 276.dp
+            }
+        )
             .clipToBounds()
     ) {
         // ペットの瞬きや視線移動では切り絵を再描画しない。
@@ -362,6 +380,7 @@ internal fun PaperWindow(
 @Composable
 internal fun PaperHills(
     compact: Boolean = false,
+    shortWindow: Boolean = false,
     moon: Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
     watch: Boolean = false
 ) {

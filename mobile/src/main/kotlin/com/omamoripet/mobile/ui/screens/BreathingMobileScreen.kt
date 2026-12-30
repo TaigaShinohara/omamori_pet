@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.ui.components.PaperWindow
+import com.omamoripet.mobile.ui.components.useShortPaperWindow
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.components.OmamoriPetMobileAvatar
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
@@ -114,6 +115,8 @@ fun BreathingMobileScreen(
     }
 
     val wasFirstBreathing = rememberSaveable { isFirstBreathing }
+    val shortWindow = useShortPaperWindow()
+    val showWelcome = wasFirstBreathing && !shortWindow
     val latestHapticsEnabled by rememberUpdatedState(hapticsEnabled)
     val latestAnimationsEnabled by rememberUpdatedState(animationsEnabled)
     val latestOnCompleted by rememberUpdatedState(onCompleted)
@@ -207,19 +210,19 @@ fun BreathingMobileScreen(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (shortWindow) 8.dp else 18.dp),
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(if (shortWindow) 12.dp else 24.dp)
         ) {
-            PaperWindow(breath = breathFractionProvider, reaction = celebrateCount) {
+            PaperWindow(breath = breathFractionProvider, reaction = celebrateCount, shortWindow = shortWindow) {
                 OmamoriPetMobileAvatar(
                     visualState = if (running) visualState.copy(mode = PetExpressionMode.BREATHING) else visualState,
                     description = null,
                     breathFractionProvider = breathFractionProvider,
                     interactive = false,
-                    size = 160.dp,
+                    size = if (shortWindow) 94.dp else 160.dp,
                     celebrateTrigger = celebrateCount,
                     // 完了のよろこびまで青磁のまま。よろこぶ瞬間に心拍の色へ戻さない
                     inBreathingSession = true
@@ -228,7 +231,7 @@ fun BreathingMobileScreen(
 
             val shownPhase = if (completed) -1 else phaseIndex
             val cueText = breathingCueText(shownPhase)
-            val praiseText = if (completed && wasFirstBreathing) stringResource(R.string.ob_praise_complete_2) else null
+            val praiseText = if (completed && showWelcome) stringResource(R.string.ob_praise_complete_2) else null
             val cycleSummary = stringResource(R.string.breathing_cycle_progress, cycle, totalCycles)
             // 読み上げは「吸う」の始まりで何回目かも一緒に伝える（読み上げ同士が打ち消し合わないように 1 文にする）
             val announcement = when {
@@ -261,7 +264,7 @@ fun BreathingMobileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (targetPhase == -1 && wasFirstBreathing) {
+                        if (targetPhase == -1 && showWelcome) {
                             Text(
                                 text = stringResource(R.string.ob_praise_complete_2),
                                 style = MaterialTheme.typography.titleSmall,

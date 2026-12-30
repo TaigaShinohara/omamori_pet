@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -91,9 +90,8 @@ fun SettingsMobileScreen(
     val hasAnyIntegration = uiState.healthDataAccess != HealthDataAccess.NONE || uiState.hasPeriodPermission
 
     SettingsColumn(modifier) {
-        SectionHeader(text = stringResource(R.string.settings_alerts_section))
-
         if (uiState.hasWatchForAlerts) {
+            SectionHeader(text = stringResource(R.string.settings_alerts_section))
             // 直せるのはウォッチの画面だけなので、押せる行にはしない
             if (uiState.needsWatchBackgroundPermission) {
                 ListItem(
@@ -142,13 +140,6 @@ fun SettingsMobileScreen(
 
             // おやすみ時間は計測も休むので、通知を切っていても文字盤に効く。通知の折りたたみには入れない
             QuietHoursSettings(prefs = prefs, onUpdatePreferences = onUpdatePreferences)
-        } else {
-            SettingsNavigationRow(
-                icon = R.drawable.ic_watch_rounded,
-                headline = stringResource(R.string.settings_alerts_needs_watch),
-                supporting = stringResource(R.string.settings_alerts_needs_watch_detail),
-                onClick = onOpenWatchSetup
-            )
         }
 
         SectionHeader(text = stringResource(R.string.settings_breathing_section))
@@ -171,6 +162,14 @@ fun SettingsMobileScreen(
 
         SectionHeader(text = stringResource(R.string.settings_data_section))
 
+        if (!uiState.hasWatchForAlerts) {
+            SettingsNavigationRow(
+                icon = R.drawable.ic_watch_rounded,
+                headline = stringResource(R.string.watch_guide_title),
+                supporting = stringResource(R.string.settings_alerts_needs_watch_detail),
+                onClick = onOpenWatchSetup
+            )
+        }
         SettingsNavigationRow(
             icon = R.drawable.ic_health_and_safety_rounded,
             headline = stringResource(R.string.settings_integrations_section),
@@ -394,23 +393,38 @@ private fun OptionPickerDialog(
 @Composable
 private fun AlertAmountChoices(selectedBpm: Int, onSelect: (Int) -> Unit) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    var detailExpanded by rememberSaveable { mutableStateOf(false) }
-    val detailState = stringResource(if (detailExpanded) R.string.section_expanded else R.string.section_collapsed)
-    // 下向きが「ここで開く」、上向きが「閉じる」。右向きは別の画面に移る行に残す
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val expandedLabel = stringResource(R.string.section_expanded)
+    val collapsedLabel = stringResource(R.string.section_collapsed)
+    val detailState = if (expanded) expandedLabel else collapsedLabel
     val arrowRotation by animateFloatAsState(
-        targetValue = if (detailExpanded) -90f else 90f,
+        targetValue = if (expanded) -90f else 90f,
         animationSpec = if (animationsEnabled) tween(180) else snap(),
         label = "alertDetailArrowRotation"
     )
-
+    val selectedLabel = ALERT_AMOUNT_OPTIONS.firstOrNull { it.first == selectedBpm }?.second
     Column {
-        Text(
-            text = stringResource(R.string.settings_threshold_title),
-            style = MaterialTheme.typography.bodyLarge,
+        ListItem(
+            leadingContent = { Icon(painterResource(R.drawable.ic_waves_rounded), contentDescription = null) },
+            headlineContent = { Text(stringResource(R.string.settings_threshold_title)) },
+            supportingContent = if (expanded) null else {
+                {
+                    val threshold = stringResource(R.string.settings_threshold_from, selectedBpm)
+                    Text(if (selectedLabel == null) threshold else "${stringResource(selectedLabel)} · $threshold")
+                }
+            },
+            trailingContent = {
+                Icon(
+                    painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
+                    contentDescription = null,
+                    modifier = Modifier.rotate(arrowRotation)
+                )
+            },
             modifier = Modifier
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                .semantics { heading() }
+                .semantics { stateDescription = detailState }
+                .clickable(role = Role.Button) { expanded = !expanded }
         )
+        if (!expanded) return@Column
         Column(modifier = Modifier.selectableGroup()) {
             ALERT_AMOUNT_OPTIONS.forEach { (bpm, label) ->
                 val selected = bpm == selectedBpm
@@ -432,35 +446,16 @@ private fun AlertAmountChoices(selectedBpm: Int, onSelect: (Int) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
-        ListItem(
-            leadingContent = { Icon(painterResource(R.drawable.ic_waves_rounded), contentDescription = null) },
-            headlineContent = {
-                Text(
-                    stringResource(
-                        if (detailExpanded) {
-                            R.string.settings_threshold_detail_hide
-                        } else {
-                            R.string.settings_threshold_detail_show
-                        }
-                    )
-                )
-            },
-            trailingContent = {
-                Icon(
-                    painterResource(R.drawable.ic_keyboard_arrow_right_rounded),
-                    contentDescription = null,
-                    modifier = Modifier.rotate(arrowRotation)
-                )
-            },
-            modifier = Modifier
-                .semantics { stateDescription = detailState }
-                .clickable(role = Role.Button) { detailExpanded = !detailExpanded }
-        )
-        AnimatedVisibility(
-            visible = detailExpanded,
-            enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
-            exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
+        var detailExpanded by rememberSaveable { mutableStateOf(false) }
+        TextButton(
+            onClick = { detailExpanded = !detailExpanded },
+            modifier = Modifier.padding(horizontal = 8.dp).semantics {
+                stateDescription = if (detailExpanded) expandedLabel else collapsedLabel
+            }
         ) {
+            Text(stringResource(if (detailExpanded) R.string.settings_threshold_detail_hide else R.string.settings_threshold_detail_show))
+        }
+        if (detailExpanded) {
             Text(
                 text = stringResource(R.string.settings_threshold_reserve_note),
                 style = MaterialTheme.typography.bodySmall,

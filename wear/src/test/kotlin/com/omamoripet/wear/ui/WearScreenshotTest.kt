@@ -118,13 +118,15 @@ class WearScreenshotTest {
     private fun captureHome(
         uiState: WatchUiState,
         hasBackgroundPermission: Boolean = true,
+        hasSensorPermission: Boolean = true,
+        denied: Boolean = false,
         beforeCapture: () -> Unit = {}
     ) = capture(beforeCapture = beforeCapture) {
         HomeWatchScreen(
             uiState = uiState,
-            hasSensorPermission = true,
+            hasSensorPermission = hasSensorPermission,
             hasBackgroundPermission = hasBackgroundPermission,
-            permissionDeniedBefore = false,
+            permissionDeniedBefore = denied,
             onRequestPermissions = {},
             onOpenAppSettings = {},
             onStartBreathing = {},
@@ -353,6 +355,26 @@ class WearScreenshotTest {
     @Test
     @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
     fun breathing_ja_smallLargeText() = captureBreathing()
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_noSensors() {
+        captureHome(WatchUiState(), hasSensorPermission = false)
+        assertNotShown(R.string.pet_state_resting)
+        assertShown(R.string.sensors_off)
+        assertShown(R.string.action_breathe_1m)
+        assertNoHeartPanel()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w192dp-h192dp", fontScale = 1.3f)
+    fun home_ja_denied_largeText() {
+        captureHome(WatchUiState(), hasSensorPermission = false, denied = true)
+        assertNotShown(R.string.pet_state_resting)
+        assertShown(R.string.action_breathe_1m)
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(2)
+        assertShown(R.string.action_open_settings)
+    }
 
     /** 待機中は見出しだけが待っていることを伝え、下に同じ意味を重ねない。 */
     @Test

@@ -3,6 +3,7 @@ package com.omamoripet.mobile.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isDialog
@@ -112,7 +113,6 @@ import com.omamoripet.shared.model.PetBodyTone
 import com.omamoripet.shared.model.PetExpressionMode
 import com.omamoripet.shared.model.PetHeartRateColor
 import com.omamoripet.shared.model.PetVisualState
-import com.omamoripet.shared.model.PraiseSelector
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -479,6 +479,7 @@ class MobileScreenshotTest {
         withAiNote(
             MobileUiState(
                 healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                completedOnboardingVersion = 1,
                 hasCompletedFirstBreathing = true
             ),
             text = "Today is a quiet moment to stay at your own pace and let the evening settle around you. " +
@@ -764,8 +765,6 @@ class MobileScreenshotTest {
                         stringResource(R.string.ob_p3_opt3)
                     ),
                     selectedIndex = null,
-                    praisePool = listOf("a", "b", "c"),
-                    praiseSelector = PraiseSelector(),
                     animationsEnabled = false,
                     onLockChange = {},
                     onAnswered = {},
@@ -797,8 +796,6 @@ class MobileScreenshotTest {
                 TryItBreathingPage(
                     completed = completed,
                     hapticsEnabled = false,
-                    praisePool = listOf("a", "b", "c"),
-                    praiseSelector = PraiseSelector(),
                     animationsEnabled = false,
                     onLockChange = {},
                     onCompletedTry = {},
@@ -1107,7 +1104,9 @@ class MobileScreenshotTest {
                 dayReserve = DayReserve(sleepShortMinutes = 110, restingAboveBpm = 6)
             )
         )
-        assertShownOnce("ウォッチで心拍の許可が必要です", "「心拍を許可する」を押すと")
+        assertShownOnce("心拍の許可が必要です", "「心拍を許可する」を押すと")
+        composeRule.onAllNodes(hasVisibleText("心拍が届くと")).assertCountEquals(0)
+        composeRule.onAllNodes(hasVisibleText("待機中")).assertCountEquals(0)
     }
 
     /** おやすみ時間の中で心拍がないときは、灰色の理由と、いつ戻るかを伝える。 */
@@ -1213,10 +1212,10 @@ class MobileScreenshotTest {
     @Config(qualifiers = "+ja")
     fun home_ja_phoneOnly() {
         captureHome(phoneOnly(japanese = true))
-        assertShownOnce("深呼吸", "1分", "落ち着かない", "ペット")
+        assertShownOnce("深呼吸", "1分", "ペットと、ひと息")
     }
 
-    /** ウォッチがない人の見出しと説明はひと続きの文。Health Connect の目安は間に挟まず、説明の下に置く。 */
+    /** ウォッチがない人の呼びかけの下に Health Connect の目安を置く。 */
     @Test
     @Config(qualifiers = "+ja")
     fun home_ja_phoneOnly_healthConnectBaseline() {
@@ -1224,7 +1223,7 @@ class MobileScreenshotTest {
             AppSurface { Home(phoneOnly(japanese = true).copy(healthConnectRestingBpm = 62)) }
         }
         val context = composeRule.activity
-        val desc = composeRule.onNodeWithText(context.getString(R.string.state_phone_ready_desc))
+        val desc = composeRule.onNodeWithText(context.getString(R.string.state_phone_ready_title))
             .fetchSemanticsNode()
         val baseline = composeRule.onNodeWithText(context.getString(R.string.baseline_hc_only, 62))
             .fetchSemanticsNode()
@@ -1244,7 +1243,7 @@ class MobileScreenshotTest {
             )
         )
         composeRule.onAllNodes(hasExactVisibleText("Pixel Watch とつなぐ")).assertCountEquals(1)
-        composeRule.onAllNodes(hasVisibleText("落ち着かないときに")).assertCountEquals(1)
+        composeRule.onAllNodes(hasVisibleText("ペットと、ひと息")).assertCountEquals(1)
         composeRule.onAllNodes(hasVisibleText("なくても")).assertCountEquals(0)
         composeRule.onAllNodes(hasVisibleText("ウォッチなし")).assertCountEquals(0)
     }
@@ -1330,6 +1329,35 @@ class MobileScreenshotTest {
         composeRule.onAllNodes(hasVisibleText("いつもは")).assertCountEquals(0)
         composeRule.onAllNodes(hasVisibleText("じっと")).assertCountEquals(0)
         assertShownOnce("手首")
+    }
+
+    @Test
+    @Config(qualifiers = "+ja")
+    fun home_ja_permissionGuidanceFollowsContext() {
+        var state by mutableStateOf(MobileUiState(healthConnectAvailability = HealthConnectAvailability.AVAILABLE))
+        composeRule.setContent { AppSurface { Home(state) } }
+        fun assertHealthGuide(count: Int) {
+            composeRule.onAllNodes(hasExactVisibleText("睡眠や心拍の読み取り")).assertCountEquals(count)
+        }
+        assertHealthGuide(0)
+        state = state.copy(hcPermissionAttempted = true, feelingHealthPermissionAttempted = true)
+        assertHealthGuide(0)
+        state = state.copy(completedOnboardingVersion = 1)
+        assertHealthGuide(1)
+        state = state.copy(hcDismissedOnHome = true)
+        assertHealthGuide(0)
+        state = state.copy(hcDismissedOnHome = false, completedOnboardingVersion = 0, isWatchConnected = true)
+        assertHealthGuide(1)
+        state = state.copy(onboardingAnswers = OnboardingAnswers(deviceStyle = OnboardingDeviceStyle.PHONE_ONLY))
+        assertHealthGuide(0)
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h1200dp-night", fontScale = 2f)
+    fun home_ja_watchPermission_largeDark() {
+        captureHome(waitingForWatch().copy(watchMonitoringPause = MonitoringPause.NO_BACKGROUND_PERMISSION))
+        assertNoTextCut()
+        assertShownOnce("心拍の許可が必要です", "ウォッチでアプリを開き")
     }
 
     @Test
@@ -1487,6 +1515,14 @@ class MobileScreenshotTest {
     fun breathing_ja_narrowLargeText() = captureBreathing()
 
     @Test
+    @Config(qualifiers = "+ja-w320dp-h576dp-night", fontScale = 2f)
+    fun breathing_ja_shortDoubleText() {
+        captureBreathing()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.breathing_stop)).assertIsDisplayed()
+        assertSecondsShown(1)
+    }
+
+    @Test
     @Config(qualifiers = "+ja-night")
     fun history_ja_dark() = captureWeekGlance()
 
@@ -1530,7 +1566,7 @@ class MobileScreenshotTest {
 
     private fun hasExactVisibleText(text: String) = SemanticsMatcher("見える文が「$text」") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty()
-            .any { it.text.withoutLineBreakControls() == text }
+            .any { it.text.withoutLineBreakControls() == text.withoutLineBreakControls() }
     }
 
     private fun textLayoutOf(node: SemanticsNode): TextLayoutResult {

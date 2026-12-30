@@ -46,7 +46,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -176,6 +178,9 @@ fun HistoryMobileScreen(
     onTryBreathing: () -> Unit,
     onOpenFeeling: (FeelingRecord) -> Unit,
     modifier: Modifier = Modifier,
+    unsavedAt: Long? = null,
+    saving: Boolean = false,
+    onRetry: () -> Unit = {},
     initialToday: LocalDate = LocalDate.now(),
     zoneId: ZoneId = ZoneId.systemDefault(),
     /** 画面に戻ったときの「今日」。テストでは固定日付を返して決定的にする。 */
@@ -230,7 +235,7 @@ fun HistoryMobileScreen(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier.fillMaxSize()
     ) {
-        if (prepared.isEmpty) {
+        if (prepared.isEmpty && unsavedAt == null) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -245,13 +250,6 @@ fun HistoryMobileScreen(
                 Text(
                     text = stringResource(R.string.history_empty_title),
                     style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.history_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
@@ -272,7 +270,26 @@ fun HistoryMobileScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    item(key = "week_glance") {
+                    if (unsavedAt != null) {
+                        item(key = "unsaved") {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp)
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (saving) R.string.breathing_retrying else R.string.breathing_unsaved,
+                                        formatter.format(Date(unsavedAt))
+                                    ),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                )
+                                if (!saving) FilledTonalButton(onClick = onRetry) {
+                                    Text(stringResource(R.string.action_retry))
+                                }
+                            }
+                        }
+                    }
+                    if (!prepared.isEmpty) item(key = "week_glance") {
                         WeekGlanceCard(
                             week = prepared.week,
                             demoTodayBreaths = prepared.demoTodayBreaths,
@@ -394,7 +411,7 @@ private fun WeekGlanceCard(
             }
             if (week.hasAnyRecord) {
                 WeekGlanceLegend(week)
-                WeekGlanceCounts(week)
+                if (week.breathTotal > 0 || week.elevatedTotal > 0) WeekGlanceCounts(week)
             } else {
                 Text(
                     text = stringResource(R.string.history_week_empty),
@@ -535,7 +552,7 @@ private fun BreathMark() {
 
 /**
  * この 7 日の回数。深呼吸の行は葉を添えて、日の下の葉が深呼吸の印だとわかるようにする。
- * 深呼吸は常に出し、心拍が高めの通知は 1 回以上あるときだけ添える（ウォッチを使わない人に「0回」を見せない）。
+ * 気持ちだけを残した日も、使っていない機能の「0回」を並べない。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -548,19 +565,21 @@ private fun WeekGlanceCounts(week: WeekGlance) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.height(firstLineHeight)) {
-                BreathMark()
+        if (week.breathTotal > 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.height(firstLineHeight)) {
+                    BreathMark()
+                }
+                Text(
+                    text = if (week.breathToday > 0) {
+                        stringResource(R.string.history_week_breaths_today, week.breathTotal, week.breathToday)
+                    } else {
+                        stringResource(R.string.history_week_breaths, week.breathTotal)
+                    },
+                    style = style,
+                    color = color
+                )
             }
-            Text(
-                text = if (week.breathToday > 0) {
-                    stringResource(R.string.history_week_breaths_today, week.breathTotal, week.breathToday)
-                } else {
-                    stringResource(R.string.history_week_breaths, week.breathTotal)
-                },
-                style = style,
-                color = color
-            )
         }
         if (week.elevatedTotal > 0) {
             Text(

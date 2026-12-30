@@ -16,6 +16,20 @@ class HealthDataAccessTest {
     )
 
     @Test
+    fun mixedAttemptHistoryDoesNotAskForSleepTwice() {
+        fun remaining(state: MobileUiState) = state.unaskedHealthPermissions(
+            setOf("resting"), setOf("steps", "pulse", "sleep"), setOf("sleep", "hrv")
+        )
+        val older = MobileUiState(feelingHealthPermissionAttempted = true)
+        assertEquals(setOf("resting", "hrv"), remaining(older))
+        assertEquals(setOf("steps", "pulse"), remaining(MobileUiState(
+            hasHealthConnectPermission = true, reservePermissionAttempted = true
+        )))
+        assertTrue(remaining(allAllowed).isEmpty())
+        assertTrue(remaining(older.copy(hcPermissionAttempted = true, reservePermissionAttempted = true)).isEmpty())
+    }
+
+    @Test
     fun nothingAllowedYet() {
         val state = MobileUiState(reservePermissionsTotal = 4)
         assertEquals(HealthDataAccess.NONE, state.healthDataAccess)
