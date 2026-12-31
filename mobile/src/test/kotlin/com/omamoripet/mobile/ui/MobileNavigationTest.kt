@@ -1,9 +1,11 @@
 package com.omamoripet.mobile.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,10 +17,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
+import com.omamoripet.mobile.rememberWatchBreathingAction
 import com.omamoripet.mobile.ai.AiBackendStatus
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import com.omamoripet.mobile.data.FeelingRecord
 import com.omamoripet.mobile.data.MobileDemoMode
 import com.omamoripet.mobile.data.MobileUiState
+import com.omamoripet.mobile.health.HealthConnectAvailability
 import com.omamoripet.mobile.ui.screens.HomeMobileScreen
 import com.omamoripet.mobile.ui.screens.OnboardingScreen
 import com.omamoripet.mobile.ui.screens.SettingsHealthScreen
@@ -72,6 +79,79 @@ class MobileNavigationTest {
         composeRule.onNodeWithText("Next").performClick()
         // The only question (watch or not) appears after advancing.
         composeRule.onNodeWithText("Do you have a Pixel Watch?").assertIsDisplayed()
+    }
+
+    @Test
+    fun watchRetryAndLateWatchStartDismissOldFailure() {
+        val snackbar = SnackbarHostState()
+        var canOfferPhone by mutableStateOf(true)
+        var reply = false
+        var phoneStarts = 0
+        lateinit var send: () -> Unit
+        composeRule.setContent {
+            send = rememberWatchBreathingAction(
+                start = { CompletableDeferred(reply) },
+                canOfferPhone = canOfferPhone,
+                snackbar = snackbar,
+                openPhone = { phoneStarts++ }
+            )
+        }
+        composeRule.runOnIdle { send() }
+        val old = composeRule.runOnIdle { checkNotNull(snackbar.currentSnackbarData) }
+        composeRule.runOnIdle {
+            reply = true
+            send()
+        }
+        composeRule.runOnIdle {
+            assertEquals(null, snackbar.currentSnackbarData)
+            old.performAction()
+            reply = false
+            send()
+        }
+        composeRule.runOnIdle {
+            checkNotNull(snackbar.currentSnackbarData)
+            canOfferPhone = false
+        }
+        composeRule.runOnIdle {
+            assertEquals(null, snackbar.currentSnackbarData)
+            canOfferPhone = true
+        }
+        composeRule.runOnIdle {
+            assertEquals(0, phoneStarts)
+            assertEquals(null, snackbar.currentSnackbarData)
+            send()
+        }
+        composeRule.runOnIdle { checkNotNull(snackbar.currentSnackbarData).performAction() }
+        composeRule.runOnIdle { assertEquals(1, phoneStarts) }
+    }
+
+    @Test
+    fun successfulRetryRemovesQueuedWatchFailureOnly() {
+        val snackbar = SnackbarHostState()
+        lateinit var scope: CoroutineScope
+        lateinit var send: () -> Unit
+        var reply = false
+        composeRule.setContent {
+            scope = rememberCoroutineScope()
+            send = rememberWatchBreathingAction(
+                start = { CompletableDeferred(reply) },
+                canOfferPhone = true,
+                snackbar = snackbar,
+                openPhone = { error("No phone launch expected") }
+            )
+        }
+        composeRule.runOnIdle { scope.launch { snackbar.showSnackbar("Other message") } }
+        composeRule.runOnIdle { send() }
+        composeRule.runOnIdle {
+            reply = true
+            send()
+        }
+        composeRule.runOnIdle {
+            val other = checkNotNull(snackbar.currentSnackbarData)
+            assertEquals("Other message", other.visuals.message)
+            other.dismiss()
+        }
+        composeRule.runOnIdle { assertEquals(null, snackbar.currentSnackbarData) }
     }
 
     @Test
@@ -232,6 +312,42 @@ class MobileNavigationTest {
         composeRule.onNodeWithText("Health data").performScrollTo().performClick()
         composeRule.onNodeWithText("Try sample screens").performScrollTo().performClick()
         assertEquals(listOf("health", "samples"), opened)
+    }
+
+    @Test
+    fun settingsHealth_recoveryAndPeriodPermissionsStaySeparate() {
+        var state by mutableStateOf(
+            MobileUiState(
+                healthConnectAvailability = HealthConnectAvailability.AVAILABLE,
+                hcPermissionAttempted = true,
+                feelingHealthPermissionAttempted = true,
+                reservePermissionAttempted = true
+            )
+        )
+        val actions = mutableListOf<String>()
+        composeRule.setContent {
+            OmamoriM3Theme {
+                SettingsHealthScreen(
+                    uiState = state,
+                    onBack = {},
+                    onRequestHealthData = { actions += "health" },
+                    onRequestFeelingPeriod = { actions += "period" },
+                    onOpenHealthConnectSettings = { actions += "settings" },
+                    onUpdateHealthConnect = { actions += "update" },
+                    onPrepareGeminiNano = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Permission off. Breathing still works.").assertExists()
+        composeRule.onNodeWithText("Open Settings").performScrollTo().performClick()
+        composeRule.onNodeWithText("Allow").performScrollTo().performClick()
+        state = state.copy(healthConnectAvailability = HealthConnectAvailability.UPDATE_REQUIRED)
+        composeRule.onNodeWithText("Update").performScrollTo().performClick()
+        composeRule.onNodeWithText("Allow").assertDoesNotExist()
+        state = state.copy(healthConnectAvailability = HealthConnectAvailability.UNAVAILABLE)
+        composeRule.onNodeWithText("Update").assertDoesNotExist()
+        composeRule.onNodeWithText("Open Settings").assertDoesNotExist()
+        assertEquals(listOf("settings", "period", "update"), actions)
     }
 
     @Test

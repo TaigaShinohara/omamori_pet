@@ -32,6 +32,7 @@ import com.omamoripet.shared.model.CalmEventAction
 import com.omamoripet.shared.model.CalmEventRecord
 import com.omamoripet.wear.breathing.HapticBreathingController
 import com.omamoripet.wear.data.SimulationScenario
+import com.omamoripet.wear.data.forDisplay
 import com.omamoripet.wear.sensor.BiometricMonitorService
 import com.omamoripet.wear.sync.WatchBreathingLaunch
 import com.omamoripet.wear.sync.WatchSyncClient
@@ -171,7 +172,9 @@ class MainActivity : ComponentActivity() {
                 val req = openRequest ?: return@LaunchedEffect
                 WatchBreathingLaunch.consume(req.remoteId) {
                     breathingController.start(triggeredByAlert = req.fromAlert)
-                    navController.navigate("breathing") { launchSingleTop = true }
+                    if (navController.currentDestination?.route != "breathing") {
+                        navController.navigate("breathing") { launchSingleTop = true }
+                    }
                 }
                 intent.removeExtra(EXTRA_OPEN_BREATHING)
                 openBreathingRequests.value = null
@@ -203,8 +206,9 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable("home") {
                             val uiState by repository.uiState.collectAsStateWithLifecycle()
+                            // 文字盤から戻った直後も、アプリでは期限切れの値を使わない。
                             HomeWatchScreen(
-                                uiState = uiState,
+                                uiState = uiState.forDisplay(),
                                 hasSensorPermission = hasSensorPermission,
                                 hasBackgroundPermission = hasBackgroundPermission,
                                 onRequestBackgroundPermission = requestBackgroundPermission,

@@ -95,6 +95,7 @@ fun HomeMobileScreen(
     isExpanded: Boolean = false,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
+    sendingToWatch: Boolean = false,
     onRefreshAi: () -> Unit,
     onRequestHealthConnect: () -> Unit,
     onOpenHealthConnectSettings: () -> Unit,
@@ -153,6 +154,7 @@ fun HomeMobileScreen(
             nowHour = nowHour,
             onOpenBreathing = onOpenBreathing,
             onTriggerWatchBreathing = onTriggerWatchBreathing,
+            sendingToWatch = sendingToWatch,
             onExitDemo = onExitDemo
         )
         FeelingRecordCard(
@@ -177,7 +179,7 @@ fun HomeMobileScreen(
             else -> Unit
         }
         uiState.todaySleepScore?.let { sleepScore ->
-            SleepScoreCard(summary = sleepScore)
+            SleepScoreCard(summary = sleepScore, scroll = scroll)
         }
         AiReflectionCard(
             uiState = uiState,
@@ -267,6 +269,7 @@ private fun HeroStatusCard(
     nowHour: Int,
     onOpenBreathing: () -> Unit,
     onTriggerWatchBreathing: () -> Unit,
+    sendingToWatch: Boolean,
     onExitDemo: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -317,7 +320,7 @@ private fun HeroStatusCard(
             stringResource(R.string.watch_badge_connected, formattedWatchSyncTime)
         else -> ""
     }
-    // 手首で呼吸している間は、もう一度始める操作を出さず、画面をスマホで開くだけにする
+    // 時計の進行はリセットしない。スマホで始めた場合は別のセッションになる。
     val isBreathing = uiState.omamoriState == OmamoriState.BREATHING
     val canOpenOnWatch = uiState.isWatchConnected && !uiState.isSimulated && !isBreathing &&
         (!hasWatchData || uiState.motionState != MotionState.OFF_BODY)
@@ -547,7 +550,15 @@ private fun HeroStatusCard(
                         Text(stringResource(R.string.cta_breathe_phone), textAlign = TextAlign.Center)
                     }
                 }
-                if (canOpenOnWatch) {
+                if (sendingToWatch && !isBreathing && !uiState.isSimulated) {
+                    Box(
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(stringResource(R.string.watch_breathing_opening), textAlign = TextAlign.Center)
+                    }
+                } else if (canOpenOnWatch) {
                     TextButton(
                         onClick = onTriggerWatchBreathing,
                         colors = ButtonDefaults.textButtonColors(

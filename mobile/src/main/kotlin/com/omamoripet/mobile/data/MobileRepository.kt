@@ -1036,7 +1036,7 @@ class MobileRepository(
         }
     }
 
-    suspend fun triggerWatchBreathing(): Boolean = wearSyncClient.sendStartBreathingToWatch()
+    internal val watchBreathing = WatchBreathingRequest(scope, uiState, wearSyncClient::sendStartBreathingToWatch)
 
     private suspend fun pushBaselineToWatch() = baselineSyncMutex.withLock {
         // 起動直後に、気持ちの記録を含まない段階を送らない

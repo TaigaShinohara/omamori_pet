@@ -138,7 +138,9 @@ fun HomeWatchScreen(
     val state = uiState.evaluation.state
     val isElevated = state == OmamoriState.ELEVATED_AT_REST
     val needsPermission = !hasSensorPermission && uiState.simulationScenario == SimulationScenario.LIVE_SENSORS
-    val bpm = uiState.snapshot.currentHeartRateBpm
+    val bpm = uiState.snapshot.currentHeartRateBpm.takeIf {
+        uiState.snapshot.isWatchOnBody && state != OmamoriState.RESTING
+    }
     val motionState = uiState.snapshot.motionState
     val baselineBpm = uiState.snapshot.restingBaselineBpm
     val isSimulated = uiState.snapshot.isSimulated
@@ -448,6 +450,7 @@ private fun WatchPetHeader(
             Spacer(Modifier.height(2.dp))
             if (feeling != null) WatchFeelingName(feeling)
         }
+        val waiting = stringResource(R.string.pet_state_resting)
         Box(
             modifier = Modifier.heightIn(min = titleHeight),
             contentAlignment = Alignment.Center
@@ -455,7 +458,8 @@ private fun WatchPetHeader(
             AnimatedContent(
                 targetState = visibleTitle,
                 transitionSpec = {
-                    if (animationsEnabled) {
+                    // 数値の出入りと「待機中」を同じフレームで切り替える。
+                    if (animationsEnabled && initialState != waiting && targetState != waiting) {
                         fadeIn(tween(200)) togetherWith fadeOut(tween(150))
                     } else {
                         EnterTransition.None togetherWith ExitTransition.None
