@@ -403,6 +403,11 @@ class WearScreenshotTest {
         composeRule.runOnIdle { live.value = WatchUiState() }
         assertNoHeartPanel()
         assertEquals(position, button.fetchSemanticsNode().positionInRoot)
+
+        // 文字盤から戻る際に、直前の値が残っていても待機中の表示に混ぜない。
+        composeRule.runOnIdle { live.value = WatchUiState(snapshot = calmOnWrist().snapshot) }
+        assertShown(R.string.pet_state_resting)
+        assertNoHeartPanel()
     }
 
     @Test

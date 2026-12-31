@@ -3,8 +3,10 @@ package com.omamoripet.wear.breathing
 import android.content.Context
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.annotation.MainThread
 import com.omamoripet.shared.model.BreathingSessionRecord
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,7 +44,7 @@ class HapticBreathingController(
     private val isSimulatedMode: () -> Boolean,
     private val isHapticsEnabled: () -> Boolean = { true },
     private val onActiveChanged: (Boolean) -> Unit,
-    private val onSessionCompleted: suspend (BreathingSessionRecord) -> Unit
+    private val onSessionCompleted: (BreathingSessionRecord) -> Unit
 ) {
     private companion object {
         val INHALE_EFFECT by lazy { VibrationEffect.createWaveform(longArrayOf(0, 70, 90, 90), intArrayOf(0, 45, 0, 75), -1) }
@@ -57,13 +59,15 @@ class HapticBreathingController(
 
     private var job: Job? = null
 
+    /** 同じ要求が再送されても、進行中の呼吸を一拍目に戻さない。 */
+    @MainThread
     fun start(triggeredByAlert: Boolean, totalCycles: Int = 5) {
-        job?.cancel()
+        if (job?.isActive == true) return
         val startedAt = System.currentTimeMillis()
         val preBpm = readCurrentBpm()
         onActiveChanged(true)
 
-        job = scope.launch {
+        job = scope.launch(Dispatchers.Main.immediate) {
             for (cycle in 1..totalCycles) {
                 runPhase(BreathPhase.INHALE, 4_000L, cycle, totalCycles, preBpm)
                 runPhase(BreathPhase.HOLD, 2_000L, cycle, totalCycles, preBpm)
@@ -96,11 +100,13 @@ class HapticBreathingController(
                 completedRecord = record
             )
             if (!record.isSimulated) {
+                // 保存は Application が独立したジョブで引き受ける。
                 onSessionCompleted(record)
             }
         }
     }
 
+    @MainThread
     fun stop() {
         val wasActive = job?.isActive == true || _state.value.isRunning
         job?.cancel()

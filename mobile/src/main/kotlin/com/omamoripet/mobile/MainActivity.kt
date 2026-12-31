@@ -49,7 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.runtime.remember
@@ -92,8 +94,10 @@ import com.omamoripet.mobile.ui.screens.WatchSetupScreen
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.mobile.ui.theme.OmamoriM3Theme
 import com.omamoripet.shared.model.CURRENT_ONBOARDING_VERSION
+import com.omamoripet.shared.model.OmamoriState
 import com.omamoripet.shared.model.OnboardingHapticChoice
 import com.omamoripet.shared.model.PetVisualState
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -395,26 +399,21 @@ private fun OmamoriMobileRoot(repository: com.omamoripet.mobile.data.MobileRepos
                     popExitTransition = { topExit },
                     modifier = Modifier.weight(1f)
                 ) {
-                    composable(TopDestination.NOW.route) {
+                    composable(TopDestination.NOW.route) { home ->
                         val uiState by repository.uiState.collectAsStateWithLifecycle()
-                        val notConnectedMsg = stringResource(R.string.snackbar_watch_not_connected)
-                        val openPhoneAction = stringResource(R.string.snackbar_watch_open_phone)
+                        val sending by repository.watchBreathing.sending.collectAsStateWithLifecycle()
                         HomeMobileScreen(
                             uiState = uiState,
                             isExpanded = isExpanded,
                             onOpenBreathing = { navController.navigate("breathing") { launchSingleTop = true } },
-                            onTriggerWatchBreathing = {
-                                scope.launch {
-                                    val sent = repository.triggerWatchBreathing()
-                                    if (!sent) {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = notConnectedMsg,
-                                            actionLabel = openPhoneAction
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            navController.navigate("breathing") { launchSingleTop = true }
-                                        }
-                                    }
+                            sendingToWatch = sending,
+                            onTriggerWatchBreathing = rememberWatchBreathingAction(
+                                start = repository.watchBreathing::start,
+                                canOfferPhone = navBackStackEntry === home && uiState.omamoriState != OmamoriState.BREATHING,
+                                snackbar = snackbarHostState
+                            ) {
+                                if (navController.currentBackStackEntry === home) {
+                                    navController.navigate("breathing") { launchSingleTop = true }
                                 }
                             },
                             onRefreshAi = { scope.launch { repository.refreshAiAdvice(keepPreviousIfEmpty = true) } },
@@ -681,4 +680,26 @@ private fun openStore(context: Context, appId: String) {
     if (!launchExternal { context.startActivity(market) }) {
         context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$appId".toUri()))
     }
+}
+
+/** 再試行・時計での開始・ホームからの移動で、表示待ちを含む古い失敗通知を取り消す。 */
+@Composable
+internal fun rememberWatchBreathingAction(
+    start: () -> Deferred<Boolean>?,
+    canOfferPhone: Boolean,
+    snackbar: SnackbarHostState,
+    openPhone: () -> Unit
+): () -> Unit {
+    var request by remember { mutableStateOf<Deferred<Boolean>?>(null) }
+    val message = stringResource(R.string.snackbar_watch_not_connected)
+    val action = stringResource(R.string.snackbar_watch_open_phone)
+    LaunchedEffect(request, canOfferPhone) {
+        val current = request ?: return@LaunchedEffect
+        if (canOfferPhone && !current.await()) {
+            val result = snackbar.showSnackbar(message = message, actionLabel = action)
+            if (result == SnackbarResult.ActionPerformed && request === current) openPhone()
+        }
+        if (request === current) request = null
+    }
+    return { start()?.let { request = it } }
 }

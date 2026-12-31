@@ -30,7 +30,8 @@
 
     <string name="cta_breathe_phone">1-min Breath</string>
     <string name="cta_breathe_watch">Open on Watch</string>
-    <string name="cta_breathe_open_phone">Open on phone</string>
+    <string name="watch_breathing_opening">Opening on watch…</string>
+    <string name="cta_breathe_open_phone">Start on phone too</string>
     <string name="snackbar_watch_not_connected">Could not reach watch. Open on phone?</string>
     <string name="snackbar_watch_open_phone">Open on Phone</string>
 
@@ -289,6 +290,10 @@
     <string name="reserve_reason_hrv">Heart rate variability is %1$d%% below usual</string>
     <string name="review_title">Do the signs match your feelings?</string>
     <string name="review_summary">Checks sleep and heart signs against the days you noted a feeling.</string>
+    <plurals name="review_no_pairs">
+        <item quantity="one">Each sign needs at least %1$d day with both a reading and a feeling recorded.</item>
+        <item quantity="other">Each sign needs at least %1$d days with both a reading and a feeling recorded.</item>
+    </plurals>
     <string name="review_line">%1$s: %2$s</string>
     <string name="review_signal_sleep">Short sleep</string>
     <string name="review_signal_resting">Resting heart rate</string>

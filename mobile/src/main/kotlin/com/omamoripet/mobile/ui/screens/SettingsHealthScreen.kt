@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
@@ -199,7 +201,7 @@ private fun ActionListItem(
             headlineContent = { Text(headline) },
             supportingContent = if (stacked) {
                 {
-                    Column {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         supporting()
                         Box(modifier = Modifier.align(Alignment.End)) { action?.invoke() }
                     }
@@ -212,8 +214,8 @@ private fun ActionListItem(
     }
 }
 
-/** 文字の拡大率を掛けたこの幅より狭いと、操作ボタンを本文の下に置く（360dp・1.3 倍で切り替わる）。 */
-private val STACKED_ACTION_WIDTH = 300.dp
+/** 文字の拡大率を掛けたこの幅より狭いと、操作ボタンを本文の下に置く（411dp・文字1.3倍でも本文を優先）。 */
+private val STACKED_ACTION_WIDTH = 360.dp
 
 /** 許可の状況を、件数の記号ではなく文で伝える。 */
 @Composable
@@ -244,6 +246,11 @@ private fun SignalReviewItem(reviews: List<SignalReview>) {
         headlineContent = { Text(stringResource(R.string.review_title)) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (reviews.all { it.comparedDays == 0 && it.verdict == SignalVerdict.NOT_ENOUGH }) {
+                    val minimum = ReserveReviewRules.MIN_DAYS
+                    Text(pluralStringResource(R.plurals.review_no_pairs, minimum, minimum))
+                    return@Column
+                }
                 Text(stringResource(R.string.review_summary))
                 reviews.forEach { review ->
                     val name = stringResource(

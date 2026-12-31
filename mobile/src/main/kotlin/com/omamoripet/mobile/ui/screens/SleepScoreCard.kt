@@ -4,6 +4,7 @@ import com.omamoripet.mobile.ui.components.PaperHills
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -11,7 +12,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +28,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,15 +52,36 @@ import androidx.compose.ui.unit.dp
 import com.omamoripet.mobile.R
 import com.omamoripet.mobile.ui.theme.LocalAnimationsEnabled
 import com.omamoripet.shared.domain.SleepScoreSummary
+import kotlinx.coroutines.flow.first
 
 /**
  * 前夜の睡眠スコアと睡眠時間を静かに見せる折りたたみカード。
  * 評価ラベルや警告色は付けず、タップしたときだけステージ内訳と注記を開く。
  */
 @Composable
-internal fun SleepScoreCard(summary: SleepScoreSummary) {
+internal fun SleepScoreCard(summary: SleepScoreSummary, scroll: ScrollState) {
     val animationsEnabled = LocalAnimationsEnabled.current
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val visibility = remember { MutableTransitionState(expanded) }
+    val requester = remember { BringIntoViewRequester() }
+    var cardSize by remember { mutableStateOf(IntSize.Zero) }
+    var reveal by remember { mutableStateOf(false) }
+
+    // 開いたときだけ展開後の高さを使う。復元やデータ更新で読んでいる位置を動かさない。
+    LaunchedEffect(reveal) {
+        if (!reveal) return@LaunchedEffect
+        try {
+            snapshotFlow { visibility.isIdle || scroll.isScrollInProgress }.first { it }
+            if (scroll.isScrollInProgress) return@LaunchedEffect
+            withFrameNanos { } // 最終フレームのレイアウトを待つ
+            if (!expanded || scroll.isScrollInProgress) return@LaunchedEffect
+            val height = minOf(cardSize.height, scroll.viewportSize)
+            requester.bringIntoView(Rect(0f, 0f, cardSize.width.toFloat(), height.toFloat()))
+        } finally {
+            reveal = false
+        }
+    }
+
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
         animationSpec = if (animationsEnabled) tween(180) else snap(),
@@ -63,7 +95,10 @@ internal fun SleepScoreCard(summary: SleepScoreSummary) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .onSizeChanged { cardSize = it }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (expanded) PaperHills(compact = true, moon = true)
@@ -77,7 +112,11 @@ internal fun SleepScoreCard(summary: SleepScoreSummary) {
                         contentDescription = a11ySummary
                         stateDescription = if (expanded) expandedLabel else collapsedLabel
                     }
-                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .clickable(role = Role.Button) {
+                        expanded = !expanded
+                        visibility.targetState = expanded
+                        reveal = expanded
+                    }
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Icon(
@@ -104,7 +143,7 @@ internal fun SleepScoreCard(summary: SleepScoreSummary) {
                 )
             }
             AnimatedVisibility(
-                visible = expanded,
+                visibleState = visibility,
                 enter = if (animationsEnabled) fadeIn() + expandVertically() else EnterTransition.None,
                 exit = if (animationsEnabled) fadeOut() + shrinkVertically() else ExitTransition.None
             ) {

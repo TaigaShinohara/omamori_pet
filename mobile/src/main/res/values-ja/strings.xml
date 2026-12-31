@@ -30,7 +30,8 @@
 
     <string name="cta_breathe_phone">1\u2060分\u2060間\u2060の\u200B深\u2060呼\u2060吸</string>
     <string name="cta_breathe_watch">ウ\u2060ォ\u2060ッ\u2060チ\u2060で\u200B開\u2060く</string>
-    <string name="cta_breathe_open_phone">ス\u2060マ\u2060ホ\u2060で\u200B開\u2060く</string>
+    <string name="watch_breathing_opening">ウォッチで開いています…</string>
+    <string name="cta_breathe_open_phone">スマホでも始める</string>
     <string name="snackbar_watch_not_connected">ウォッチに届きませんでした。スマホで開きますか？</string>
     <string name="snackbar_watch_open_phone">ス\u2060マ\u2060ホ\u2060で\u200B開\u2060く</string>
 
@@ -289,6 +290,9 @@
     <string name="reserve_reason_hrv">心拍の揺らぎが、いつもより%1$d%%⁠小⁠さ⁠め</string>
     <string name="review_title">サ\u2060イ\u2060ン\u2060と\u200B気\u2060持\u2060ち\u2060の\u200B答\u2060え\u2060合\u2060わ\u2060せ</string>
     <string name="review_summary">睡眠や心拍のサインが気持ちと合うかを、記録した日で比べます。</string>
+    <plurals name="review_no_pairs">
+        <item quantity="other">睡眠や心拍と気持ちを比べるには、両方の記録がある日が項目ごとに%1$d日以上必要です。</item>
+    </plurals>
     <string name="review_line">%1$s：%2$s</string>
     <string name="review_signal_sleep">睡\u2060眠\u2060の\u200B短\u2060さ</string>
     <string name="review_signal_resting">休⁠ん⁠で⁠い⁠る​と⁠き⁠の​心⁠拍</string>

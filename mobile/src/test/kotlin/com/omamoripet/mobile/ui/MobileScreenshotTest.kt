@@ -98,6 +98,7 @@ import com.omamoripet.mobile.ui.components.LocalPaperScene
 import com.omamoripet.mobile.ui.components.sceneAt
 import com.omamoripet.shared.domain.DayReserve
 import com.omamoripet.shared.domain.ReserveSignal
+import com.omamoripet.shared.domain.ReserveReviewRules
 import com.omamoripet.shared.domain.SignalReview
 import com.omamoripet.shared.domain.SignalVerdict
 import com.omamoripet.shared.domain.SleepScoreSummary
@@ -236,6 +237,7 @@ class MobileScreenshotTest {
         uiState: MobileUiState,
         isExpanded: Boolean = false,
         nowHour: Int = 12,
+        sendingToWatch: Boolean = false,
         onRefreshAi: () -> Unit = {}
     ) {
         HomeMobileScreen(
@@ -245,6 +247,7 @@ class MobileScreenshotTest {
             nowHour = nowHour,
             onOpenBreathing = {},
             onTriggerWatchBreathing = {},
+            sendingToWatch = sendingToWatch,
             onRefreshAi = onRefreshAi,
             onRequestHealthConnect = {},
             onOpenHealthConnectSettings = {},
@@ -475,6 +478,22 @@ class MobileScreenshotTest {
     fun home_calmWatchConnected() = captureHome(calmOnWatch())
 
     @Test
+    @Config(qualifiers = "+ja-w411dp-h918dp-night", fontScale = 1.3f)
+    fun home_ja_sendingToWatch() {
+        composeRule.setContent { AppSurface { Home(calmOnWatch(japanese = true), sendingToWatch = true) } }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cta_breathe_watch)).assertDoesNotExist()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.watch_breathing_opening)).assertExists()
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test
+    @Config(qualifiers = "+ja-w411dp-h918dp-night", fontScale = 1.3f)
+    fun home_ja_breathingOnWatch() {
+        captureHome(calmOnWatch(japanese = true).copy(omamoriState = OmamoriState.BREATHING))
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cta_breathe_watch)).assertDoesNotExist()
+    }
+
+    @Test
     fun home_phoneOnly_longNoteAndHealthConnect() = captureHome(
         withAiNote(
             MobileUiState(
@@ -667,6 +686,39 @@ class MobileScreenshotTest {
         assertShownOnce("深い睡眠 · 1時間30分", "浅い睡眠 · 3時間35分", "レム睡眠 · 1時間40分", "途中覚醒 · 30分")
     }
 
+    /** 下端から開いたときも、追加スワイプなしで見出しと内訳が見える。 */
+    @Test
+    @Config(qualifiers = "+ja-w411dp-h740dp-night", fontScale = 1.3f)
+    fun home_ja_sleepScore_revealAtBottom() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent { AppSurface { Home(state) } }
+        val heading = composeRule.onNode(hasExactVisibleText("前夜の睡眠") and hasClickAction())
+        heading.performScrollTo().performClick()
+        composeRule.onRoot().captureRoboImage()
+        heading.assertIsDisplayed()
+        composeRule.onNode(hasExactVisibleText("途中覚醒 · 30分")).assertIsDisplayed()
+        heading.performClick()
+        composeRule.onAllNodes(hasVisibleText("深い睡眠")).assertCountEquals(0)
+    }
+
+    /** 画面よりカードが長くても先頭から読め、閉じる操作を見失わない。 */
+    @Test
+    @Config(qualifiers = "+ja-w320dp-h360dp", fontScale = 2.0f)
+    fun sleepScore_shortWindow_keepsHeading() {
+        val state = calmOnWatch(japanese = true).copy(todaySleepScore = sampleSleepScore())
+        composeRule.setContent {
+            AppSurface {
+                CompositionLocalProvider(LocalAnimationsEnabled provides false) { Home(state) }
+            }
+        }
+        val heading = composeRule.onNode(hasExactVisibleText("前夜の睡眠") and hasClickAction())
+        heading.performScrollTo().performClick()
+        heading.assertIsDisplayed()
+        composeRule.onNode(hasExactVisibleText("深い睡眠 · 1時間30分")).assertIsDisplayed()
+        heading.performClick()
+        composeRule.onAllNodes(hasVisibleText("深い睡眠")).assertCountEquals(0)
+    }
+
     @Test
     @Config(qualifiers = "+ja-night")
     fun home_ja_dark_sleepScore_expanded() {
@@ -725,6 +777,24 @@ class MobileScreenshotTest {
     fun settings_ja_dark_healthData() = captureSettingsHealth(
         partlyAllowedHealthData().copy(aiBackendStatus = AiBackendStatus.GEMINI_NANO_DOWNLOADABLE)
     )
+
+    /** Pixel 10 Pro で読み取りの説明が細い列になり、0 日が繰り返された条件。 */
+    @Test
+    @Config(qualifiers = "+ja-w411dp-h918dp-night", fontScale = 1.3f)
+    fun settings_ja_healthData_largeText_noPairs() {
+        val state = partlyAllowedHealthData()
+        captureSettingsHealth(
+            state.copy(
+                feelingHealthPermissionsGranted = 3,
+                signalReviews = state.signalReviews.map { it.copy(verdict = SignalVerdict.NOT_ENOUGH, comparedDays = 0) }
+            )
+        )
+        val minimum = ReserveReviewRules.MIN_DAYS
+        composeRule.onNodeWithText(
+            composeRule.activity.resources.getQuantityString(R.plurals.review_no_pairs, minimum, minimum)
+        ).assertExists()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.review_summary)).assertDoesNotExist()
+    }
 
     /** 見本を選ぶと、「いま」で見るボタンが出る。 */
     @Test
@@ -1305,7 +1375,7 @@ class MobileScreenshotTest {
                 aiAdviceText = templateAdvice(OmamoriState.BREATHING, MotionState.STILL_CONFIRMED, japanese = true)
             )
         )
-        assertShownOnce("深呼吸", "スマホで開く")
+        assertShownOnce("深呼吸", "スマホでも始める")
         composeRule.onAllNodes(hasExactVisibleText("ウォッチで開く")).assertCountEquals(0)
     }
 
